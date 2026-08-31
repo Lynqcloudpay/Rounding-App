@@ -1,0 +1,488 @@
+#!/usr/bin/env python3
+"""
+Rounding List — HTTPS server + AI dictation bridge.
+
+Serves the app over HTTPS (so the iPad can install it offline) AND exposes:
+
+    POST /transcribe   (audio blob → local Whisper → Ollama Cloud → structured JSON)
+
+The bridge is the ONLY thing that talks to the network. The app on the iPad
+posts audio to it over the LAN; the Mac transcribes locally with whisper.cpp
+(audio never leaves the Mac), then sends the *transcript text* to Ollama
+Cloud for parsing into fields. The structured JSON comes back to the iPad,
+which shows a preview the user accepts before anything is written.
+
+Prereqs (installed by setup-ai.command, run once):
+  - whisper.cpp  (brew install whisper-cpp)
+  - ffmpeg       (brew install ffmpeg)
+  - .ollama_key  (a file containing your Ollama Cloud API key, chmod 600)
+  - .ai-config.json (auto-written by setup-ai.command; you can edit model/path)
+"""
+import http.server
+import ssl
+import os
+import subprocess
+import sys
+import json
+import urllib.request
+import urllib.error
+import tempfile
+import shutil
+import re
+import threading
+import mimetypes
+
+PORT = 8443
+DIR = os.path.dirname(os.path.abspath(__file__))
+CERT = os.path.join(DIR, "cert.pem")
+KEY  = os.path.join(DIR, "key.pem")
+KEYFILE  = os.path.join(DIR, ".ollama_key")
+CFGFILE  = os.path.join(DIR, ".ai-config.json")
+
+DEFAULT_CFG = {
+    "ollama_url": "https://api.ollama.com/v1/chat/completions",
+    "model": "glm-5.3-flash:cloud",
+    "whisper_model": os.path.join(DIR, ".models", "ggml-small.en.bin"),
+}
+
+
+def load_cfg():
+    cfg = dict(DEFAULT_CFG)
+    if os.path.exists(CFGFILE):
+        try:
+            cfg.update(json.load(open(CFGFILE)))
+        except Exception as e:
+            print("WARN: bad .ai-config.json:", e, file=sys.stderr)
+    cfg["ollama_url"]     = os.environ.get("OLLAMA_URL", cfg["ollama_url"])
+    cfg["model"]          = os.environ.get("OLLAMA_MODEL", cfg["model"])
+    cfg["whisper_model"]  = os.environ.get("WHISPER_MODEL", cfg["whisper_model"])
+    wb = os.environ.get("WHISPER_BIN") or cfg.get("whisper_bin") \
+         or shutil.which("whisper-cli") or shutil.which("whisper") \
+         or "/opt/homebrew/bin/whisper-cli"
+    cfg["whisper_bin"] = wb
+    return cfg
+
+
+CFG = load_cfg()
+mimetypes.add_type("application/x-x509-ca-cert", ".pem")
+
+# --- auto-generate self-signed cert if missing (same as serve-https.py) ----
+if not os.path.exists(CERT) or not os.path.exists(KEY):
+    print("Generating self-signed certificate (one-time)…")
+    subprocess.run(
+        ["openssl", "req", "-x509", "-newkey", "rsa:2048",
+         "-keyout", KEY, "-out", CERT, "-sha256", "-days", "3650", "-nodes",
+         "-subj", "/CN=Rounding-List-Local"],
+        check=True, capture_output=True,
+    )
+    print("Certificate generated.\n")
+
+# --- detect Mac LAN IP ----------------------------------------------------
+IP = None
+try:
+    for iface in ("en0", "en1", "en2"):
+        r = subprocess.run(["ipconfig", "getifaddr", iface],
+                           capture_output=True, text=True)
+        if r.stdout.strip():
+            IP = r.stdout.strip()
+            break
+except Exception:
+    pass  # non-macOS or ipconfig missing — user can still read the IP manually
+
+
+SYSTEM_PROMPT = (
+    "You are an expert cardiologist and clinical rounding AI assistant. You parse a "
+    "cardiologist's spoken chart review into a structured JSON object describing fields to fill on a "
+    "rounding card with high cardiology fidelity. Return ONLY a JSON object — no prose, no markdown fences.\n\n"
+    "CARDIOLOGY TERMINOLOGY & PHONETIC NORMALIZATION:\n"
+    "- Coronary: 'non-stemi'/'n stemmy'/'instemi' → NSTEMI; 'stemi'/'stemmy' → STEMI; 'cabbage' → CABG (LIMA-LAD, SVG); "
+    "'des' → DES; 'bms' → BMS; 'pci' → PCI; 'cto' → CTO; Vessels: LM, LAD (prox/mid/dist, D1, D2), LCx (OM1/OM2), RCA (PDA/PLV); DAPT.\n"
+    "- Heart Failure: 'hef-ref'/'hf ref' → HFrEF; 'hef-pef'/'hf pef' → HFpEF; HFmrEF; ICM, NICM, DCM, HCM/HOCM, Cardiac Amyloidosis (ATTR/AL), Takotsubo; "
+    "NYHA I-IV; Shock: Cardiogenic shock SCAI A-E; Impella (CP/5.5), IABP, ECMO, LVAD (HeartMate 3); RHC ('swan', 'wedge'/PCWP, CO/CI, PVR, SVR).\n"
+    "- EP: 'a-fib'/'afib' → AFib; 'a-flutter' → A-Flutter; 'rvr' → RVR; 'v-tach'/'vtach' → VT; 'v-fib' → VF; SVT (AVNRT/AVRT/WPW); "
+    "AV block (1st deg, Mobitz I/II, 3rd deg/CHB), LBBB, RBBB, LAFB, BiV/CRT-D, PPM, ICD, PVI ablation, DCCV, Watchman/LAAC.\n"
+    "- Valvular / Structural: 'tavor'/'tav-r' → TAVR; SAVR, TMVR; 'mitraclip' → MitraClip (TEER); AS, AR/AI, MR, MS, TR; PFO/ASD; Endocarditis (IE).\n"
+    "- Pharmacology / GDMT Dosing: Entresto (24/26, 49/51, 97/103 BID), Carvedilol (Coreg 3.125-25 BID), Metoprolol succinate (Toprol XL 25-200 daily), "
+    "Spironolactone (12.5-50 daily), Eplerenone (25-50 daily), Farxiga/Jardiance (10/25 daily), Lasix (20-80 IV/PO/gtt), Bumex (0.5-2), Demadex, Zaroxolyn, "
+    "Eliquis (2.5/5 BID), Xarelto (15/20 daily), Warfarin, Heparin gtt, Lovenox, ASA (81/325), Plavix (75), Brilinta (90 BID), Amiodarone (200/400/gtt), "
+    "Diltiazem CD/gtt, Levophed gtt, Milrinone gtt, Dobutamine gtt, Vasopressin gtt, Nicardipine gtt, Clevidipine gtt, Nitroglycerin.\n\n"
+    "Use these keys; omit any you did not hear:\n"
+    '  "oneliner": string — high-yield concise cardiology sign-out summary (~15-20 words, e.g. "NSTEMI s/p DES to LAD, EF 35%, c/p resolved, on DAPT + GDMT")\n'
+    '  "consult": string — consult reason (e.g. "chest pain / NSTEMI", "HF exacerbation", "syncope / AS eval")\n'
+    '  "pmh": array of short strings — past medical history with standard cardiology abbreviations (e.g. ["HFrEF 30%","CAD s/p CABG","AFib","HTN","DM2"])\n'
+    '  "medsAdd": array of strings — medications with dose AND frequency EXACTLY as spoken (e.g. ["Entresto 49/51 BID","Carvedilol 25 BID","Farxiga 10 daily","Lasix 40 BID"]). Keep brand names as spoken.\n'
+    '  "drips": string — active drips if any (e.g. "heparin gtt · furosemide gtt")\n'
+    '  "code": string — code status if mentioned (e.g. "Full code", "DNR", "DNR/DNI", "CMO")\n'
+    '  "tele": boolean — true if on telemetry mentioned\n'
+    '  "echo": {"date":"YYYY-MM-DD" or year, "ef":"EF 35%", "note":"key findings e.g. severe AS, mod MR, PASP 45"}\n'
+    '  "cath": {"date":"YYYY-MM-DD" or year, "note":"finding e.g. 90% prox LAD s/p DES, 70% RCA"}\n'
+    '  "labs": {"cr":string,"tn":string,"bnp":string,"ekg":string} — only mentioned labs; ekg as a concise phrase\n'
+    '  "todos": array of strings — forward-looking plan items (e.g. ["Follow serial troponins","TTE tomorrow AM","Titrate Entresto"])\n'
+    '  "log": array of strings — events completed today (e.g. ["Cath completed — DES to LAD","Echo performed — EF 35%"])\n'
+    "Rules: convert spoken dates to ISO (April 1st → YYYY-04-01 using current year; 'last year' → previous year). "
+    "Preserve clinical meaning with cardiology precision. ALWAYS include medication dose and frequency. Do NOT invent values."
+)
+
+# --- Medical vocabulary prompt for Whisper initial context ---
+# Priming Whisper with domain-specific terms dramatically improves recognition
+# of medical jargon, drug names, and cardiology abbreviations.
+WHISPER_MEDICAL_PROMPT = (
+    "NSTEMI, STEMI, HFrEF, HFpEF, AFib, atrial fibrillation, RVR, "
+    "CABG, TAVR, SAVR, PCI, DES, BMS, catheterization, echocardiogram, "
+    "ejection fraction, troponin, BNP, NT-proBNP, creatinine, "
+    "LAD, LCx, RCA, left main, LIMA, SVG, DAPT, CTO, "
+    "Entresto, sacubitril, valsartan, Carvedilol, Coreg, Metoprolol, "
+    "Toprol, Lopressor, Spironolactone, Aldactone, Eplerenone, "
+    "Farxiga, dapagliflozin, Jardiance, empagliflozin, "
+    "Lasix, furosemide, Bumex, bumetanide, Demadex, torsemide, "
+    "Zaroxolyn, metolazone, Eliquis, apixaban, Xarelto, rivaroxaban, "
+    "Warfarin, Coumadin, heparin, Lovenox, enoxaparin, "
+    "Plavix, clopidogrel, Brilinta, ticagrelor, Effient, prasugrel, "
+    "Amiodarone, Sotalol, Flecainide, Diltiazem, Cardizem, Digoxin, "
+    "milrinone, dobutamine, Levophed, norepinephrine, vasopressin, "
+    "Nicardipine, Cardene, Clevidipine, Cleviprex, nitroglycerin, "
+    "pacemaker, defibrillator, ICD, CRT, BiV, ablation, cardioversion, "
+    "DCCV, Watchman, LAAC, MitraClip, TEER, Impella, IABP, ECMO, LVAD, "
+    "cardiogenic shock, SCAI, Swan-Ganz, PCWP, wedge pressure, "
+    "cardiac output, cardiac index, PVR, SVR, "
+    "aortic stenosis, mitral regurgitation, tricuspid regurgitation, "
+    "LBBB, RBBB, VT, ventricular tachycardia, VF, ventricular fibrillation, "
+    "NYHA, orthopnea, PND, JVD, peripheral edema, dyspnea on exertion"
+)
+
+# --- Server-side learned corrections store ---
+# Persists corrections across server restarts in a JSON file.
+LEARN_FILE = os.path.join(DIR, ".ai-learn.json")
+
+def load_learned():
+    """Load server-side learned corrections and vocabulary."""
+    try:
+        if os.path.exists(LEARN_FILE):
+            return json.load(open(LEARN_FILE))
+    except Exception as e:
+        print(f"WARN: Could not load {LEARN_FILE}: {e}", file=sys.stderr)
+    return {"corrections": [], "vocab": [], "transcript_fixes": []}
+
+
+def save_learned(data):
+    """Persist learned data to disk."""
+    try:
+        with open(LEARN_FILE, "w") as f:
+            json.dump(data, f)
+    except Exception as e:
+        print(f"WARN: Could not save {LEARN_FILE}: {e}", file=sys.stderr)
+
+
+def build_whisper_prompt(client_vocab=None):
+    """Build Whisper initial prompt from base medical vocab + learned terms + client vocab."""
+    parts = [WHISPER_MEDICAL_PROMPT]
+    learned = load_learned()
+    if learned.get("vocab"):
+        parts.append(", ".join(learned["vocab"][:80]))
+    if client_vocab:
+        parts.append(client_vocab)
+    return ". ".join(parts)
+
+
+def build_learned_context():
+    """Build learned corrections context to append to the Ollama system prompt."""
+    learned = load_learned()
+    lines = []
+    if learned.get("corrections"):
+        top = sorted(learned["corrections"], key=lambda c: c.get("count", 1), reverse=True)[:30]
+        if top:
+            lines.append("\nLEARNED CORRECTIONS FROM THIS USER:")
+            for c in top:
+                lines.append(f'  "{c["raw"]}" → "{c["corrected"]}" ({c.get("field","")}, {c.get("count",1)}x)')
+    if learned.get("vocab"):
+        lines.append("\nUSER'S FREQUENTLY USED TERMS:")
+        lines.append("  " + " · ".join(learned["vocab"][:50]))
+    return "\n".join(lines) if lines else ""
+
+
+def pre_process_transcript(text):
+    """Apply high-confidence learned text replacements to the raw transcript."""
+    learned = load_learned()
+    for fix in learned.get("transcript_fixes", []):
+        if fix.get("count", 0) >= 2:
+            try:
+                text = re.sub(
+                    r'\b' + re.escape(fix["raw"]) + r'\b',
+                    fix["corrected"],
+                    text,
+                    flags=re.IGNORECASE
+                )
+            except re.error:
+                pass
+    return text
+
+
+def transcribe(audio_bytes, mime, client_vocab=None):
+    if not os.path.exists(KEYFILE) or not open(KEYFILE).read().strip():
+        return {"error": "No Ollama Cloud API key in .ollama_key. Run setup-ai.command and paste your key, then restart start-ai.command."}
+    key = open(KEYFILE).read().strip()
+
+    # 1) decode any container → 16 kHz mono wav with ffmpeg
+    with tempfile.TemporaryDirectory() as td:
+        ext = ".webm" if "webm" in (mime or "") else (".mp4" if "mp4" in (mime or "") else ".bin")
+        ain = os.path.join(td, "in" + ext)
+        wav = os.path.join(td, "out.wav")
+        open(ain, "wb").write(audio_bytes)
+        r = subprocess.run(
+            ["ffmpeg", "-y", "-i", ain, "-ar", "16000", "-ac", "1",
+             "-c:a", "pcm_s16le", wav],
+            capture_output=True,
+        )
+        if not os.path.exists(wav):
+            return {"error": "ffmpeg could not decode the audio. Is ffmpeg installed? "
+                             + r.stderr.decode()[-300:]}
+
+        # 2) local Whisper — audio never leaves the Mac
+        #    Uses --prompt to prime the decoder with medical/cardiology vocabulary
+        #    for dramatically better recognition of drug names and clinical terms.
+        wb = CFG["whisper_bin"]
+        if not os.path.exists(wb):
+            for cand in ("whisper-cli", "whisper"):
+                p = shutil.which(cand)
+                if p:
+                    wb = p
+                    break
+        if not os.path.exists(wb):
+            return {"error": "whisper binary not found. Run setup-ai.command (brew install whisper-cpp)."}
+        wm = CFG["whisper_model"]
+        if not os.path.exists(wm):
+            return {"error": f"Whisper model not found at {wm}. Run setup-ai.command to download it."}
+
+        # Build the medical vocabulary prompt for Whisper
+        whisper_prompt = build_whisper_prompt(client_vocab)
+
+        # Run Whisper with medical prompt + optimized params for accuracy
+        whisper_cmd = [
+            wb, "-m", wm, "-f", wav, "-nt", "--no-prints",
+            "--prompt", whisper_prompt,
+            "--beam-size", "8",            # wider beam = more accurate
+            "--best-of", "5",              # consider more candidates
+            "--entropy-thold", "2.8",      # more lenient on uncertain segments
+            "--no-speech-thold", "0.5",    # more sensitive to speech
+        ]
+        r = subprocess.run(whisper_cmd, capture_output=True, text=True)
+        text = r.stdout.strip()
+        if not text:
+            # fall back without --no-prints (older builds)
+            whisper_cmd_fallback = [
+                wb, "-m", wm, "-f", wav, "-nt",
+                "--prompt", whisper_prompt,
+            ]
+            r = subprocess.run(whisper_cmd_fallback, capture_output=True, text=True)
+            text = r.stdout.strip()
+        if not text:
+            return {"error": "Whisper produced no transcript. " + r.stderr[-200:]}
+
+    # 2.5) Pre-process transcript with learned text corrections
+    raw_text = text
+    text = pre_process_transcript(text)
+    if text != raw_text:
+        print(f"[Learn] Pre-processed transcript: {raw_text[:80]}... → {text[:80]}...")
+
+    # 3) Ollama Cloud parses the transcript → structured JSON
+    #    Append learned corrections context to system prompt
+    learned_context = build_learned_context()
+    full_prompt = SYSTEM_PROMPT + learned_context
+
+    try:
+        body = json.dumps({
+            "model": CFG["model"],
+            "messages": [
+                {"role": "system", "content": full_prompt},
+                {"role": "user", "content": 'Transcript:\n"""\n' + text + '\n"""\nReturn the JSON object now.'},
+            ],
+            "stream": False,
+            "response_format": {"type": "json_object"},
+            "temperature": 0.1,
+        }).encode()
+        req = urllib.request.Request(
+            CFG["ollama_url"], data=body,
+            headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=90) as resp:
+            data = json.loads(resp.read().decode())
+        content = data["choices"][0]["message"]["content"].strip()
+        m = re.search(r"\{.*\}", content, re.S)
+        fields = json.loads(m.group(0)) if m else json.loads(content)
+        return {"transcript": text, "fields": fields}
+    except urllib.error.HTTPError as e:
+        return {"error": f"Ollama Cloud error {e.code}: " + e.read().decode()[:300],
+                "transcript": text}
+    except Exception as e:
+        return {"error": "Parse failed: " + str(e), "transcript": text}
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):
+        # Set CSP via HTTP header — Safari's <meta> CSP handling for
+        # connect-src can be unreliable; the header is authoritative.
+        self.send_header("Content-Security-Policy",
+            "default-src 'none'; script-src 'unsafe-inline' 'self'; "
+            "style-src 'unsafe-inline'; img-src data:; manifest-src 'self'; "
+            "worker-src 'self'; connect-src 'self' https://api.ollama.com")
+        super().end_headers()
+
+    def do_POST(self):
+        if self.path == "/transcribe":
+            length = int(self.headers.get("Content-Length", 0))
+            mime = self.headers.get("Content-Type", "")
+            body = self.rfile.read(length)
+            try:
+                result = transcribe(body, mime)
+            except Exception as e:
+                result = {"error": "server: " + str(e)}
+            payload = json.dumps(result).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        elif self.path == "/learn":
+            # Receives learned corrections, vocabulary, and transcript fixes
+            # from the browser and merges them into the server-side store.
+            length = int(self.headers.get("Content-Length", 0))
+            raw = self.rfile.read(length)
+            try:
+                client_data = json.loads(raw.decode())
+                learned = load_learned()
+
+                # Merge corrections
+                for c in client_data.get("corrections", []):
+                    existing = next(
+                        (x for x in learned["corrections"]
+                         if x.get("field") == c.get("field")
+                         and x.get("raw", "").lower() == c.get("raw", "").lower()),
+                        None
+                    )
+                    if existing:
+                        existing["corrected"] = c.get("corrected", existing["corrected"])
+                        existing["count"] = max(existing.get("count", 1), c.get("count", 1))
+                    else:
+                        learned["corrections"].append(c)
+
+                # Merge transcript fixes
+                for f in client_data.get("transcript_fixes", []):
+                    existing = next(
+                        (x for x in learned.get("transcript_fixes", [])
+                         if x.get("raw", "").lower() == f.get("raw", "").lower()),
+                        None
+                    )
+                    if existing:
+                        existing["corrected"] = f.get("corrected", existing["corrected"])
+                        existing["count"] = max(existing.get("count", 1), f.get("count", 1))
+                    else:
+                        learned.setdefault("transcript_fixes", []).append(f)
+
+                # Merge vocabulary (union, keep top 300)
+                client_vocab = client_data.get("vocab", [])
+                if isinstance(client_vocab, dict):
+                    # Convert {term: count} dict to list of terms
+                    client_vocab = sorted(client_vocab.keys(),
+                                          key=lambda k: client_vocab[k], reverse=True)
+                existing_set = set(learned.get("vocab", []))
+                for term in client_vocab:
+                    if term not in existing_set:
+                        learned.setdefault("vocab", []).append(term)
+                        existing_set.add(term)
+                if len(learned.get("vocab", [])) > 300:
+                    learned["vocab"] = learned["vocab"][:300]
+
+                # Cap corrections at 300
+                if len(learned["corrections"]) > 300:
+                    learned["corrections"] = sorted(
+                        learned["corrections"],
+                        key=lambda c: c.get("count", 1), reverse=True
+                    )[:300]
+
+                save_learned(learned)
+                n_corr = len(learned["corrections"])
+                n_vocab = len(learned.get("vocab", []))
+                n_fixes = len(learned.get("transcript_fixes", []))
+                print(f"[Learn] Synced from client: {n_corr} corrections, {n_vocab} vocab, {n_fixes} transcript fixes")
+                result = {"ok": True, "corrections": n_corr, "vocab": n_vocab, "fixes": n_fixes}
+            except Exception as e:
+                result = {"error": "learn: " + str(e)}
+
+            payload = json.dumps(result).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        else:
+            self.send_response(404)
+            self.end_headers()
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "POST")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
+
+    def log_message(self, fmt, *args):
+        sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
+
+
+os.chdir(DIR)
+httpd = http.server.ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+ctx.load_cert_chain(CERT, KEY)
+httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True)
+
+# Plain-HTTP copy for THIS Mac's browser. Browsers treat 127.0.0.1 as a
+# secure context, so the mic works here with NO certificate click-through.
+# Bound to 127.0.0.1 only — not reachable from other devices. The iPad
+# keeps using the HTTPS server on PORT above.
+HTTP_PORT = 8808
+try:
+    httpd_plain = http.server.ThreadingHTTPServer(("127.0.0.1", HTTP_PORT), Handler)
+    threading.Thread(target=httpd_plain.serve_forever, daemon=True).start()
+except OSError as e:
+    print(f"NOTE: http://127.0.0.1:{HTTP_PORT} unavailable ({e}) — using https only.")
+
+bar = "=" * 56
+print(bar)
+print("  Rounding List — AI dictation bridge + HTTPS server")
+print(bar)
+if IP:
+    print(f"\n  On this Mac (Chrome/Safari, no cert warning):")
+    print(f"    http://127.0.0.1:{HTTP_PORT}/rounding-list.html")
+    print(f"\n  On iPad:")
+    print(f"    https://{IP}:{PORT}/rounding-list.html\n")
+else:
+    print(f"\n  Could not auto-detect your Mac's LAN IP.")
+    print(f"  On this Mac:  http://127.0.0.1:{HTTP_PORT}/rounding-list.html")
+    print(f"  On iPad:      https://<YOUR-MAC-IP>:{PORT}/rounding-list.html")
+    print(f"  (Find the Mac's IP in System Settings → Network)\n")
+
+issues = []
+if not os.path.exists(KEYFILE) or not open(KEYFILE).read().strip():
+    issues.append("• .ollama_key is empty — paste your Ollama Cloud API key into it.")
+if not shutil.which("ffmpeg"):
+    issues.append("• ffmpeg not found — run setup-ai.command.")
+if not os.path.exists(CFG["whisper_model"]):
+    issues.append(f"• Whisper model not found at {CFG['whisper_model']} — run setup-ai.command.")
+if not os.path.exists(CFG["whisper_bin"]):
+    issues.append(f"• whisper binary not found at {CFG['whisper_bin']} — run setup-ai.command.")
+if issues:
+    print("  Status (fix these to enable dictation):")
+    for i in issues:
+        print("  " + i)
+else:
+    print("  Whisper + Ollama ready. Dictation enabled.")
+print("\n  Press Ctrl+C to stop.\n" + bar + "\n")
+
+try:
+    httpd.serve_forever()
+except KeyboardInterrupt:
+    print("\nServer stopped.")

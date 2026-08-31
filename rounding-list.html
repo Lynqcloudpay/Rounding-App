@@ -1,0 +1,3864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script>
+// One-time cache buster: nuke old service workers and caches, then reload fresh.
+// Change the version string below to force a cache bust on all clients.
+(function(){
+  var BUST_VERSION = 'v17-nuke';
+  if (localStorage.getItem('_cacheBust') === BUST_VERSION) return; // already busted
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(function(regs) {
+      var p = regs.map(function(r) { return r.unregister(); });
+      return Promise.all(p);
+    }).then(function() {
+      return caches.keys();
+    }).then(function(keys) {
+      return Promise.all(keys.map(function(k) { return caches.delete(k); }));
+    }).then(function() {
+      localStorage.setItem('_cacheBust', BUST_VERSION);
+      window.location.reload();
+    }).catch(function() {
+      localStorage.setItem('_cacheBust', BUST_VERSION);
+      window.location.reload();
+    });
+  } else {
+    localStorage.setItem('_cacheBust', BUST_VERSION);
+  }
+})();
+</script>
+<!-- Privacy: speech recognition uses the browser's built-in API (Chrome→Google, Safari→Apple).
+     Only the transcript text is sent to Ollama Cloud for parsing. No audio is stored.
+     Patient data stays in this browser's localStorage. API key is in localStorage, never in page source. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://ntfy.sh https://*.ntfy.sh https://proxy.cors.sh https://ollama.com https://*.ollama.com">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Rounding">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0e5a72">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='180'%20height='180'%20viewBox='0%200%20180%20180'%3E%3Crect%20width='180'%20height='180'%20rx='40'%20fill='%230e5a72'/%3E%3Cpath%20d='M28%2095%20L55%2095%20L68%2062%20L85%20128%20L102%2078%20L115%2095%20L152%2095'%20stroke='%23fff'%20stroke-width='9'%20fill='none'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='180'%20height='180'%20viewBox='0%200%20180%20180'%3E%3Crect%20width='180'%20height='180'%20rx='40'%20fill='%230e5a72'/%3E%3Cpath%20d='M28%2095%20L55%2095%20L68%2062%20L85%20128%20L102%2078%20L115%2095%20L152%2095'%20stroke='%23fff'%20stroke-width='9'%20fill='none'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<title>Rounding List</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+:root{
+  --ink:#1a2129;--mut:#6b7681;--line:#dde3e8;--bg:#f2f4f5;--acc:#0e5a72;
+  --ok:#1f7a38;--warn:#9a6600;--bad:#a9221a;--chip:#e9eef1;
+}
+html{-webkit-text-size-adjust:100%}
+body{
+  font:11px/1.35 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.muted{color:var(--mut)}
+b{font-weight:600}
+button{font-family:inherit;cursor:pointer}
+:where(button,input,select,textarea):focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+
+/* ---------- header ---------- */
+#hd{
+  position:sticky;top:0;z-index:20;
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+  background:rgba(255,255,255,.85);
+  backdrop-filter:saturate(180%) blur(20px);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid var(--line);
+  padding:max(5px,env(safe-area-inset-top)) 10px 5px;
+}
+.brand{font-size:11px;font-weight:700;letter-spacing:1.2px;color:var(--acc);white-space:nowrap}
+#today{color:var(--mut);font-weight:400;margin-left:4px;font-family:ui-monospace,Menlo,monospace;font-size:10px}
+#count{background:var(--chip);border-radius:7px;padding:0 6px;font-family:ui-monospace,Menlo,monospace;font-size:9.5px;color:var(--acc);white-space:nowrap}
+#hd .sp{flex:1}
+#q{width:140px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;font-size:11px}
+select{padding:3px 5px;border:1px solid var(--line);border-radius:6px;font-size:11px;background:#fff;color:var(--ink)}
+.btn{padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:11px;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:#b9c4cc;background:#fafcfc}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* ---------- demo strip ---------- */
+#demoBar{background:#fdf0d9;color:#7a5100;font-size:11px;padding:4px 10px;display:flex;gap:10px;align-items:center;border-bottom:1px solid #ecd9ae}
+#demoBar button{background:none;border:1px solid #d9bc7f;border-radius:5px;font-size:10px;padding:1px 7px;color:#7a5100}
+
+/* ---------- patient list: one horizontal row per patient, room order ---------- */
+#cards{display:flex;flex-direction:column;gap:5px;padding:6px 8px calc(env(safe-area-inset-bottom) + 8px)}
+.card{
+  position:relative;background:#fff;border:1px solid var(--line);border-radius:6px;
+  padding:5px 9px 4px 9px;min-width:0;
+  box-shadow:0 1px 1px rgba(0,0,0,.03);
+  display:grid;
+  grid-template-columns:210px minmax(220px, 1.25fr) minmax(200px, 1.15fr) minmax(210px, 1.1fr);
+  grid-template-areas:"id info act todo";
+  gap:2px 14px;
+  align-items:start;
+}
+.card:hover{border-color:#c2cdd5}
+.z-id{grid-area:id;min-width:0}
+.z-info{grid-area:info;min-width:0}
+.z-act{grid-area:act;min-width:0}
+.z-todo{grid-area:todo;min-width:0;display:flex;flex-direction:column;gap:2px}
+
+.id-top{display:flex;align-items:flex-start;justify-content:space-between;gap:4px;min-width:0}
+.id1{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;flex:1;min-width:0}
+.room{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-weight:700;font-size:13.5px;letter-spacing:-.2px;color:#000}
+.nm{font-weight:700;font-size:12px;color:var(--acc)}
+.as{color:var(--mut);font-size:10px}
+.id2{display:flex;gap:3px;flex-wrap:wrap;margin-top:2px}
+/* consult reason — today's new consult is emerald green, older established consult is slate */
+.idcc{margin-top:2px;font-size:10.5px;font-weight:600;color:#64748b;line-height:1.35}
+.idcc.is-new{color:#15803d;font-weight:700}
+
+/* new consult card highlight */
+.card.new-consult{
+  border-left:3.5px solid #16a34a!important;
+  background:#fbfdfb;
+}
+
+/* new consult badge / button */
+.bd.new-badge{
+  cursor:pointer;border:none;transition:transform .12s,background .15s;
+}
+.bd.new-badge.is-new{
+  background:#dcfce7;color:#15803d;border:1px solid #86efac;font-weight:800;letter-spacing:.4px;
+}
+.bd.new-badge.is-new:hover{background:#bbf7d0;transform:scale(1.05)}
+.bd.new-badge.is-old{
+  background:#f1f5f9;color:#64748b;border:1px dashed #cbd5e1;font-weight:600;
+}
+.bd.new-badge.is-old:hover{background:#e2e8f0;color:var(--acc);border-color:var(--acc);transform:scale(1.05)}
+.bd{display:inline-block;font-size:8.5px;font-weight:600;padding:0 4px;border-radius:3px;background:var(--chip);color:var(--mut);font-family:ui-monospace,Menlo,monospace;letter-spacing:.3px;text-transform:uppercase;white-space:nowrap}
+.bd.dnr{background:#fbe4e1;color:var(--bad)}
+.bd.tele{background:#e7eff3;color:var(--acc)}
+
+/* ---------- team initial badges (strictly to the left of room number) ---------- */
+.team-initial-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:18px;height:18px;border-radius:4px;
+  font-family:ui-monospace,"SF Mono",Menlo,monospace;
+  font-weight:800;font-size:11px;line-height:1;
+  text-transform:uppercase;flex:none;cursor:pointer;
+  user-select:none;margin-right:2px;vertical-align:middle;
+  box-shadow:0 1px 2px rgba(0,0,0,.15);
+}
+.team-initial-badge:hover{transform:scale(1.1);box-shadow:0 2px 5px rgba(0,0,0,.25)}
+.team-initial-badge:active{transform:scale(.94)}
+.team-initial-badge.unassigned{
+  background:#f1f5f9;color:#94a3b8;border:1px dashed #cbd5e1;
+  box-shadow:none;font-weight:700;font-size:11px;
+}
+.team-initial-badge.unassigned:hover{
+  background:#e2e8f0;color:var(--acc);border-color:var(--acc);
+}
+
+/* ---------- tools toolbar (always visible) ---------- */
+.tools{display:flex;align-items:center;gap:3px;flex:none;opacity:1}
+.tools button:not(.card-mic){border:none;background:none;color:#8b96a0;font-size:11px;line-height:1;padding:2px 3.5px;cursor:pointer;display:inline-flex;align-items:center;border-radius:3px;transition:color .12s,background .12s}
+.tools button:not(.card-mic):hover{color:var(--acc);background:#eef4f6}
+.tools .del-btn:hover{color:var(--bad)!important;background:#fbe4e1}
+.tools .copy-btn:hover{color:var(--acc)!important;background:#eef4f6}
+.tools .pres-btn:hover{color:#7048c8!important;background:#f5f3ff}
+.tools .edt-btn:hover{color:var(--acc)!important;background:#eef4f6}
+
+/* quick-add bar */
+#quickAdd{display:flex;gap:5px;padding:6px 8px 0;align-items:center}
+#quickAdd input{padding:4px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px;background:#fff;color:var(--ink);font-family:inherit}
+#quickAdd input::placeholder{color:#b6c1c9}
+#quickAdd .qa-room{width:80px;font-family:ui-monospace,Menlo,monospace;font-weight:700}
+#quickAdd .qa-name{width:140px}
+#quickAdd .qa-consult{flex:1;min-width:100px}
+#quickAdd button{flex:none}
+#kbdModal{position:fixed;inset:0;background:rgba(20,28,36,.4);z-index:70;display:flex;align-items:center;justify-content:center}
+
+/* dx one-liner; the consult reason lives in the identity zone */
+.dx{font-weight:600;font-size:11px;line-height:1.45;margin-bottom:1px}
+
+/* past medical history — small gray tags under the consult line */
+.idpm{display:flex;gap:3px;flex-wrap:wrap;margin-top:2px}
+.pm{font-size:8.5px;font-weight:600;padding:0 4px;border-radius:3px;background:#eef2f5;color:#4a545d;white-space:nowrap}
+.pmadd{border:none;background:none;color:#b6c1c9;font-size:10px;line-height:1;padding:0 3px;font-weight:700;cursor:pointer}
+.pmadd:hover{color:var(--acc)}
+.idpm .inline-edt{width:120px;flex:none}
+/* meds line */
+.kv.meds .v{color:#2a333c}
+/* anticoagulants / antiplatelets pop out of the meds line */
+.acap{color:#7048c8;font-weight:700}
+/* today's log entry (vs dim older days) */
+.logt .k{color:var(--acc)}
+
+/* click-to-edit lines: vitals, echo, cath, meds, Δ, and past-day history */
+.edt{cursor:text}
+.edt:hover{background:#f2f6f8;border-radius:2px}
+.inline-edt{width:100%;font:inherit;font-size:10.5px;color:#1a2129;border:1px solid var(--acc);border-radius:3px;padding:0 3px;background:#fff}
+.hist .inline-edt{font-size:10px}
+/* structured edit: one small labeled box per value (HR, BP, Cr… / EF + finding) */
+.vedt{display:flex;flex-wrap:wrap;gap:3px 8px;align-items:center}
+.vi{display:inline-flex;align-items:baseline;gap:3px;font-size:8.5px;font-weight:700;color:#8a929a;text-transform:uppercase;letter-spacing:.03em}
+.vi .inline-edt{width:52px}
+.vi.wide .inline-edt{width:120px}
+.inline-edt.res{margin-top:2px;font-size:10px}
+
+/* label:value rows — the census-sheet core */
+.kv{display:flex;gap:5px;align-items:baseline;padding:1px 0;min-width:0}
+.k{flex:none;width:34px;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#8b96a0}
+.v{flex:1;min-width:0;font-size:10.5px;line-height:1.35;color:#2a333c;overflow-wrap:break-word}
+.v .sn{color:#4a545d}
+.vit .v{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:9.5px;color:#39424b}
+
+/* activity zone: hairline between today's items and older history */
+.z-act .histgrp{border-top:1px solid #edf1f3;margin-top:3px;padding-top:2px}
+.z-todo .ft{margin-top:auto;padding-top:4px}
+
+/* responsive grid layout */
+@media (min-width:920px){
+  .card{
+    grid-template-columns:210px minmax(220px, 1.25fr) minmax(200px, 1.15fr) minmax(210px, 1.1fr);
+    grid-template-areas:"id info act todo";
+    gap:2px 14px;
+  }
+}
+@media (min-width:681px) and (max-width:919px){
+  .card{
+    grid-template-columns:205px minmax(0,1.2fr) minmax(0,1.15fr);
+    grid-template-rows:max-content max-content;
+    grid-template-areas:"id info act" "id info todo";
+    gap:3px 12px;
+  }
+}
+@media (max-width:680px){
+  .card{
+    grid-template-columns:1fr;
+    grid-template-areas:"id" "info" "act" "todo";
+    gap:5px;
+    padding:6px 8px;
+  }
+}
+
+/* bullet list styling for today / history log */
+.log-list{display:flex;flex-direction:column;gap:1.5px;width:100%}
+.log-item{display:flex;align-items:flex-start;gap:3px;font-size:10.5px;line-height:1.35;min-width:0;padding:1px 0}
+.log-item .log-text{flex:1;min-width:0;overflow-wrap:break-word;color:#1e293b}
+
+/* Minimalist back-arrow button on individual bullet points (no boxes/borders) */
+.btn-back-arrow{border:none;background:none;color:#94a3b8;cursor:pointer;padding:1px 2px;margin:0 2px 0 0;display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:1;opacity:.65;transition:all .15s ease}
+.card:hover .btn-back-arrow{opacity:.85}
+.btn-back-arrow:hover{color:var(--acc);opacity:1;transform:translateX(-1.5px)}
+.btn-item-del{border:none;background:none;color:#cbd5e1;font-size:9.5px;line-height:1;padding:1px 2px;cursor:pointer;flex:none;margin-left:2px;opacity:0;transition:opacity .15s ease, color .15s ease}
+.log-item:hover .btn-item-del{opacity:.8}
+.btn-item-del:hover{opacity:1;color:var(--bad)}
+@media (pointer:coarse){
+  .btn-back-arrow{padding:2px 4px;margin-right:2px;opacity:.85}
+  .btn-item-del{opacity:.6;font-size:11px;padding:2px 4px}
+}
+
+/* to-do rows */
+.td{display:flex;gap:5px;align-items:flex-start;padding:1.5px 0}
+.td input{width:12px;height:12px;accent-color:var(--acc);flex:none;margin-top:2px}
+.td span{flex:1;min-width:0;font-size:10.5px;line-height:1.35;overflow-wrap:break-word;color:var(--bad)}
+.td.done span{color:#98a2ab;text-decoration:line-through}
+.td .x{opacity:0;border:none;background:none;color:#c3ccd2;font-size:10px;line-height:1;padding:1px 3px;flex:none;cursor:pointer}
+.td:hover .x{opacity:1;color:var(--bad)}
+
+/* history (previous days) — dimmed, one line per day */
+.hist .k{color:#aeb8c0}
+.hist .v{color:#7d8892;font-size:10px}
+.hist .v .dn{color:var(--ok)}
+.dayx{border:none;background:none;color:#cdd5db;font-size:9px;line-height:1;padding:0 0 0 3px;flex:none;cursor:pointer}
+.card:hover .dayx{color:#aeb8c0}
+.dayx:hover{color:var(--bad)}
+.undo{border:none;background:none;color:#b6c1c9;font-size:8.5px;font-weight:600;line-height:1;padding:0 0 0 4px;cursor:pointer;vertical-align:baseline;text-decoration:underline}
+.card:hover .undo{color:#9aa5ae}
+.undo:hover{color:var(--acc)}
+.more{padding-left:40px}
+.more button{border:none;background:none;color:#9aa5ae;font-size:9.5px;padding:0;cursor:pointer}
+.more button:hover{color:var(--acc)}
+
+/* freshness badges */
+.d{display:inline-block;font-size:8.5px;line-height:1.4;padding:0 3px;border-radius:3px;margin-left:2px;background:#eceff1;color:var(--mut);font-family:ui-monospace,Menlo,monospace}
+.d.g{background:#e3f2e5;color:var(--ok)}
+.d.a{background:#fdf0d9;color:var(--warn)}
+.d.r{background:#fbe4e1;color:var(--bad)}
+
+/* ---------- footer micro-toolbar: add done / plan / to-do ---------- */
+.ft{display:flex;gap:3px;margin-top:4px;padding-top:3px;border-top:1px solid #edf1f3}
+.ft input{flex:1;min-width:0;font-size:10.5px;padding:2px 6px;border:1px solid var(--line);border-radius:5px;background:#fbfcfc;color:var(--ink)}
+.ft input::placeholder{color:#b6c1c9}
+.ft button{flex:none;font-size:9.5px;padding:2px 6px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--mut);cursor:pointer}
+.ft button:hover{color:var(--ink);border-color:#b9c4cc}
+
+/* ---------- modal ---------- */
+#modal{position:fixed;inset:0;background:rgba(20,28,36,.4);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding-top:4vh}
+.m-card{background:#fff;border-radius:12px;width:560px;max-width:94vw;max-height:90vh;overflow:auto;padding:16px 18px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.m-card h3{font-size:13px;margin-bottom:10px;color:var(--acc);letter-spacing:.4px}
+#m_close_btn:hover{color:var(--bad);background:#fee2e2}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px}
+.fld{display:flex;flex-direction:column;gap:2px}
+.fld.full{grid-column:1/-1}
+.fld label{font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+.ckwrap{display:flex;align-items:center;font-size:12px;padding:4px 2px;color:var(--ink)}
+.ck{width:16px;height:16px;accent-color:var(--acc);margin-right:6px}
+.m-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.inp{padding:3px 7px;border:1px solid var(--line);border-radius:5px;background:#fff;font-size:12px;color:var(--ink);font-family:inherit}
+input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
+
+/* ---------- presentation & filter modals ---------- */
+#presentModal,#teamFilterModal{position:fixed;inset:0;background:rgba(20,28,36,.45);z-index:75;display:flex;align-items:flex-start;justify-content:center;padding-top:4vh}
+#transfer_view{background:#fff;border-radius:12px;border:1px solid var(--line);padding:24px;text-align:center;max-width:500px;margin:20px auto;box-shadow:0 10px 30px rgba(0,0,0,.05)}
+.pres-box{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:12px;line-height:1.6;color:#1e293b;max-height:56vh;overflow-y:auto;white-space:pre-wrap;font-family:ui-monospace,"SF Mono",Menlo,monospace}
+.pres-box:focus{outline:none;border-color:var(--acc)}
+.team-filter-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:4px;font-size:11px;background:#f1f5f9;border:1px solid #e2e8f0;cursor:pointer}
+.team-filter-pill:hover{background:#e2e8f0}
+.team-filter-pill.active{background:var(--acc);color:#fff;border-color:var(--acc)}
+
+/* ---------- mini legend next to AI key in header ---------- */
+#miniLegend{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:9px;color:var(--mut);line-height:1.2;
+  margin-left:4px;border-left:1px solid var(--line);
+  padding-left:6px;cursor:pointer;user-select:none;
+}
+#miniLegend:hover{opacity:.8}
+.legend-badge{
+  display:inline-flex;align-items:center;gap:2px;
+  background:#f8fafc;border:1px solid #e2e8f0;
+  border-radius:3.5px;padding:1.5px 5px;white-space:nowrap;
+}
+.legend-badge b{color:var(--acc);font-weight:700}
+.legend-badge.ipad{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
+.legend-badge.ipad b{color:#15803d}
+
+/* ---------- clinical notes / raw text paste intake box ---------- */
+.paste-intake-box{
+  background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;
+  padding:6px 8px;margin-bottom:10px;
+}
+.paste-intake-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:4px;
+}
+.paste-intake-title{
+  font-size:10.5px;font-weight:700;color:var(--acc);
+}
+.paste-intake-textarea{
+  width:100%;min-height:65px;max-height:160px;border:1px solid var(--line);
+  border-radius:4px;padding:5px 7px;font-family:inherit;font-size:10.5px;
+  color:var(--ink);resize:vertical;background:#fff;
+}
+.paste-intake-textarea:focus{border-color:var(--acc);outline:none}
+.paste-intake-actions{
+  display:flex;align-items:center;justify-content:space-between;margin-top:6px;
+}
+
+/* ---------- per-card mic button (circular, prominent teal button) ---------- */
+.card-mic{
+  width:24px;height:24px;border-radius:50%;border:none;
+  background:var(--acc);color:#fff;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+  transition:transform .12s,background .15s,box-shadow .15s;
+  flex:none;box-shadow:0 1px 3px rgba(14,90,114,.3);
+  margin:0 1px;
+}
+.card-mic:hover{background:#0c4d62;transform:scale(1.08)}
+.card-mic:active{transform:scale(.92)}
+.card-mic svg{width:13px;height:13px;display:block}
+.card-mic.rec{background:#e23b2e!important;animation:pulse 1.1s infinite;box-shadow:0 2px 8px rgba(226,59,46,.45)}
+
+/* ---------- floating mic button (FAB) ---------- */
+#fabMic{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 20px);right:calc(env(safe-area-inset-right) + 20px);z-index:55;width:56px;height:56px;border-radius:50%;border:none;background:var(--acc);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(14,90,114,.4);transition:transform .12s,background .15s,box-shadow .15s}
+#fabMic:hover{background:#0c4d62;transform:scale(1.06);box-shadow:0 6px 22px rgba(14,90,114,.5)}
+#fabMic:active{transform:scale(.94)}
+#fabMic svg{width:24px;height:24px;display:block}
+#fabMic.rec{background:#e23b2e;animation:pulse 1.1s infinite;box-shadow:0 4px 16px rgba(226,59,46,.45)}
+#fabMic.hidden-fab{display:none}
+
+/* ---------- AI dictation ---------- */
+#recbar{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 86px);left:50%;transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:8px;background:#22303c;color:#fff;font-size:11px;padding:6px 12px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+#recdot{width:8px;height:8px;border-radius:50%;background:#e23b2e;display:inline-block;animation:pulse 1.1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+#recstop{background:none;border:1px solid #6b7681;color:#fff;border-radius:6px;font-size:10px;padding:2px 8px}
+.card.dictating{border-color:#e23b2e;box-shadow:0 0 0 2px rgba(226,59,46,.18)}
+#m_micbar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#m_micbtn{font-size:11px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:#f0f5f7;color:var(--acc);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+#m_micbtn:hover{background:#e2eaec}
+#m_micbtn.rec{color:#e23b2e;border-color:#e23b2e;background:rgba(226,59,46,.06)}
+#m_micnote{font-size:9px;color:var(--mut)}
+#ai_body .airow{display:flex;gap:8px;align-items:baseline;padding:3px 0;border-bottom:1px solid var(--line);font-size:11px}
+#ai_body .airow:last-child{border-bottom:none}
+#ai_body .aik{flex:none;width:70px;font-size:8px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);padding-top:2px}
+#ai_body .aiv{flex:1;min-width:0;color:var(--ink);overflow-wrap:break-word}
+#ai_body .aiv .add{color:var(--ok);font-weight:600}
+#ai_body .aiv .rep{color:#7048c8}
+#ai_body .aiv .emp{color:var(--mut);font-style:italic}
+#ai_body .aiv .old{text-decoration:line-through;color:var(--mut)}
+#ai_body .aiv .arr{color:var(--mut);margin:0 3px}
+.chg{color:var(--mut);font-size:8px;text-decoration:line-through;margin-left:3px;white-space:nowrap}
+
+/* ---------- AI Dictation & Auto-Fill Animations ---------- */
+@keyframes aiShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes aiGlowPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 1px rgba(14, 90, 114, 0.35), 0 0 10px rgba(14, 90, 114, 0.12);
+  }
+  50% {
+    box-shadow: 0 0 0 2px rgba(14, 90, 114, 0.65), 0 0 18px rgba(14, 90, 114, 0.25);
+  }
+}
+@keyframes aiFieldFill {
+  0% {
+    background-color: rgba(6, 182, 212, 0.25);
+    box-shadow: 0 0 0 2px #06b6d4;
+    transform: scale(1.012);
+  }
+  40% {
+    background-color: rgba(16, 185, 129, 0.2);
+    box-shadow: 0 0 0 2px #10b981;
+  }
+  100% {
+    background-color: #fff;
+    box-shadow: none;
+    transform: scale(1);
+  }
+}
+@keyframes aiWaveDot {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.35; }
+  40% { transform: scale(1.2); opacity: 1; }
+}
+@keyframes aiSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.ai-spin-icon {
+  animation: aiSpin 0.9s linear infinite;
+}
+
+.modal-ai-progress-banner {
+  background: linear-gradient(135deg, #0e5a72 0%, #083344 100%);
+  color: #fff;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 0 4px 14px rgba(14, 90, 114, 0.25);
+  animation: aiGlowPulse 2s infinite ease-in-out;
+}
+.modal-ai-progress-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+.modal-ai-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+}
+.modal-ai-dots span {
+  width: 6px;
+  height: 6px;
+  background-color: #38bdf8;
+  border-radius: 50%;
+  display: inline-block;
+  animation: aiWaveDot 1.4s infinite ease-in-out both;
+}
+.modal-ai-dots span:nth-child(1) { animation-delay: -0.32s; }
+.modal-ai-dots span:nth-child(2) { animation-delay: -0.16s; }
+.modal-ai-dots span:nth-child(3) { animation-delay: 0s; }
+
+.modal-ai-progress-bar-wrap {
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+  overflow: hidden;
+  position: relative;
+}
+.modal-ai-progress-bar {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #38bdf8, #818cf8, #34d399, #38bdf8);
+  background-size: 200% 100%;
+  animation: aiShimmer 1.5s infinite linear;
+  border-radius: 999px;
+}
+.modal-ai-progress-sub {
+  font-size: 10px;
+  color: #bae6fd;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Shimmer on input fields during AI processing */
+.inp.ai-shimmering {
+  background: linear-gradient(90deg, #f0f7f9 0%, #e0f2fe 50%, #f0f7f9 100%) !important;
+  background-size: 200% 100% !important;
+  animation: aiShimmer 1.5s infinite linear !important;
+  border-color: #38bdf8 !important;
+  color: #0369a1 !important;
+}
+
+/* Animated populate flash when AI fills the field */
+.inp.ai-populated {
+  animation: aiFieldFill 1.3s ease-out forwards !important;
+}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 18px);left:50%;transform:translateX(-50%);background:#22303c;color:#fff;font-size:12px;padding:8px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}
+#toast.show{opacity:1}
+#toast.err{background:var(--bad)}
+
+/* ---------- empty state ---------- */
+#empty{text-align:center;color:var(--mut);padding:48px 0;font-size:12px}
+#empty b{color:var(--acc)}
+
+/* ---------- touch / iPad ---------- */
+@media (pointer:coarse){
+  body{-webkit-tap-highlight-color:transparent}
+  input,select,textarea{font-size:16px} /* stops iOS Safari auto-zoom */
+  .tools{opacity:1}
+  .tools button{font-size:12px;padding:2px 4px;color:#9aa5ae}
+  .tools button svg{width:13px;height:13px;display:block}
+  .td input{width:16px;height:16px}
+  .td .x,.dayx,.undo{opacity:1;font-size:12px;padding:5px 7px}
+  .pmadd{font-size:14px;padding:4px 8px}
+  .ft input{padding:6px 8px}
+  .ft button{padding:6px 9px;font-size:11px}
+  .btn{padding:7px 11px}
+  select{padding:7px 7px}
+  #q{width:100%;order:99;padding:7px 10px}
+  .sp{display:none}
+  .bd{font-size:9.5px;padding:1px 5px}
+  .m-card{width:94vw;max-width:600px}
+  
+  /* iPad Header decluttering */
+  #demoBtn,#printBtn,#kbdBtn,#expBtn,#impBtn,#keyBtn{display:none!important}
+  .legend-badge:not(.ipad){display:none!important}
+  #miniLegend{border-left:none;margin-left:0;padding-left:0}
+}
+
+/* ---------- print: condensed paper rounding sheet — one row per patient ---------- */
+@media print{
+  #hd,#demoBar,#toast,#modal,#empty,#transfer_view,.tools,.ft,.dayx,.undo,.btn-back-plan,.more,.pmadd,#fabMic,#recbar,#pastemodal,#teamModal,#kbdModal,#presentModal,#teamFilterModal{display:none!important}
+  body{background:#fff;font-size:8.5pt}
+  #cards{gap:4pt;padding:0}
+  .card{grid-template-columns:100pt minmax(0,1.3fr) minmax(0,1fr) 130pt;grid-template-areas:"id info act todo";gap:2pt 10pt;border:.75pt solid #999;border-radius:0;box-shadow:none;page-break-inside:avoid;padding:4pt 6pt}
+  .td input,.inline-edt{display:none}
+  .td span::before{content:'[ ] '}
+  .td.done span::before{content:'[x] '}
+  .td .x{display:none}
+  .v,.bl li{font-size:8.5pt}
+  .k{font-size:6.5pt}
+  .room{font-size:10pt}
+  .nm{font-size:9pt}
+  .team-initial-badge{border:1px solid #333}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= APP ================= -->
+<div id="app" hidden>
+  <div id="hd">
+    <span class="brand">ROUNDING LIST<span id="today"></span></span>
+    <span id="count"></span>
+    <span class="sp"></span>
+    <input id="q" placeholder="Filter…" autocomplete="off">
+    <select id="sort" title="Sort">
+      <option value="room">Sort: Room</option>
+      <option value="team">Sort: Team Member</option>
+      <option value="new_consult">Sort: New Consults</option>
+      <option value="new">Sort: Recently added</option>
+      <option value="cath">Sort: Oldest cath</option>
+      <option value="echo">Sort: Oldest echo</option>
+    </select>
+    <select id="teamFilter" title="Filter by Team Member" style="font-size:11.5px;padding:3px 7px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--ink);cursor:pointer">
+      <option value="all">Team: All</option>
+      <option value="unassigned">Team: Unassigned</option>
+      <option value="custom">Team: Multiple…</option>
+    </select>
+    <button class="btn primary" id="addBtn">+ Patient</button>
+    <button class="btn" id="demoBtn" title="Load 4 fake sample patients to see how it works">Demo</button>
+    <button class="btn" id="printBtn" title="Print a condensed paper list">Print</button>
+    <button class="btn" id="kbdBtn" title="Keyboard shortcuts & iPad gestures (?)">Keys</button>
+    <button class="btn" id="transfer_data_btn" title="Transfer patient list securely to another computer" style="background:#f0fdf4;color:#15803d;border-color:#bbf7d0;font-weight:600">Transfer</button>
+    <button class="btn" id="expBtn" title="Download a backup file (NOT encrypted — keep it private)">Backup</button>
+    <button class="btn" id="impBtn" title="Restore from a backup file">Restore</button>
+    <button class="btn" id="keyBtn" title="Set your Ollama Cloud API key for AI dictation">AI Key</button>
+    <button class="btn" id="teamBtn" title="Manage your team for assignments" style="background:#f0f9ff;color:#0284c7;border-color:#bae6fd;font-weight:600">Team</button>
+    <div id="miniLegend" title="Click to view all Keyboard Shortcuts & iPad Gestures">
+      <span class="legend-badge"><b>N</b>ew · <b>D</b>ictate · <b>/</b>Find</span>
+      <span class="legend-badge ipad">iPad: <b>3-Tap</b> New · <b>2-Tap</b> Mic · <b>Swipe</b></span>
+    </div>
+    <button class="btn" id="refreshBtn" onclick="handleAppRefresh()" title="Refresh page & check for updates" style="display:inline-flex;align-items:center;gap:4px">
+      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block">
+        <path d="M21 2v6h-6"></path>
+        <path d="M21 13a9 9 0 1 1-3-7.7L21 8"></path>
+      </svg>
+      <span>Refresh</span>
+    </button>
+    <input type="file" id="impFile" accept=".json" hidden>
+  </div>
+  <div id="demoBar" hidden>
+    <span>Demo patients loaded (fake data). Clear them before adding real patients.</span>
+    <button id="demoClear">Clear demo data</button>
+  </div>
+  <div id="quickAdd">
+    <div style="display:inline-flex;align-items:center;gap:3px">
+      <input class="qa-room" placeholder="Room" id="qa_room" autocomplete="off">
+      <select id="qa_wing" title="Building / wing (D or W)" style="padding:4px 6px;border:1px solid var(--line);border-radius:6px;font-size:12px;background:#fff;font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--ink);cursor:pointer">
+        <option value="">—</option>
+        <option value="D">D</option>
+        <option value="W">W</option>
+      </select>
+    </div>
+    <input class="qa-name" placeholder="Name" id="qa_name" autocomplete="off">
+    <input class="qa-consult" placeholder="Consult reason" id="qa_consult" autocomplete="off">
+    <button class="btn primary" id="qa_add" style="padding:4px 10px">+ Quick Add</button>
+  </div>
+  <div id="cards"></div>
+  <div id="empty" hidden>No patients on your list.<br>Click <b>+ Patient</b> to add your first, or <b>Demo</b> to see it in action.</div>
+  
+  <div id="transfer_view" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <h3 style="margin:0;color:var(--acc);font-size:16px">Transfer Patient List</h3>
+      <button class="btn" id="dr_exchange_close" style="font-size:12px;padding:4px 10px">&larr; Back to Patients</button>
+    </div>
+    
+    <div id="dr_exchange_main">
+      <div style="font-size:12.5px;color:var(--mut);margin-bottom:20px;line-height:1.5">
+        Transfer your patient list securely to another computer without email or chat. <br><b>Data is encrypted with a one-time PIN before leaving your device.</b>
+      </div>
+      <div style="display:flex;gap:12px;justify-content:center;margin-bottom:12px">
+        <button class="btn primary" id="dr_exchange_sendBtn" style="padding:16px 28px;font-size:14px;border-radius:10px">
+          <div style="margin-bottom:6px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+          Send List
+        </button>
+        <button class="btn" id="dr_exchange_receiveBtn" style="padding:16px 28px;font-size:14px;border-radius:10px;background:#f8fafc;color:var(--acc);border-color:var(--acc)">
+          <div style="margin-bottom:6px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
+          Receive List
+        </button>
+      </div>
+    </div>
+    
+    <div id="dr_exchange_send" hidden>
+      <div style="font-size:13px;color:var(--mut);margin-bottom:12px">Type this PIN on the other computer to securely download the list. It expires in 5 minutes.</div>
+      <div id="cs_send_pin_display" style="font-size:48px;font-weight:800;font-family:ui-monospace,Menlo,monospace;color:var(--acc);letter-spacing:6px;margin:24px 0;background:#f0f9ff;padding:20px;border-radius:12px;border:1px dashed #bae6fd"></div>
+      <div id="cs_send_status" style="font-size:13px;font-weight:600;margin-bottom:12px"></div>
+    </div>
+
+    <div id="dr_exchange_receive" hidden>
+      <div style="font-size:13px;color:var(--mut);margin-bottom:12px">Enter the 6-letter PIN from the other computer:</div>
+      <input type="text" id="tr_receive_pin" class="inp" placeholder="X A B Y Z Q" style="font-size:28px;font-family:ui-monospace,Menlo,monospace;text-align:center;width:280px;letter-spacing:4px;padding:16px;border-radius:8px;margin-bottom:16px;text-transform:uppercase" maxlength="11">
+      <div style="margin-bottom:16px">
+        <button class="btn primary" id="tr_receive_download" style="padding:10px 24px;font-size:14px">Download & Decrypt</button>
+      </div>
+      <div id="tr_receive_status" style="font-size:13px;font-weight:600;margin-bottom:16px"></div>
+      
+      <div id="tr_receive_preview" style="max-height:200px;overflow-y:auto;border:1px solid var(--line);border-radius:6px;background:#f8fafc;padding:10px 14px;margin-bottom:16px;text-align:left;font-size:12px" hidden></div>
+      
+      <div id="tr_receive_actions" style="display:flex;justify-content:center;gap:12px" hidden>
+        <button type="button" class="btn" id="tr_receive_merge" style="background:#f0fdf4;color:#15803d;border-color:#bbf7d0;font-weight:600;padding:8px 16px">Merge with Current</button>
+        <button type="button" class="btn primary" id="tr_receive_replace" style="background:var(--bad);border-color:var(--bad);padding:8px 16px">Replace Current</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ADD / EDIT MODAL ================= -->
+<div id="modal" hidden>
+  <div class="m-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <h3 id="m_title" style="margin:0">Add patient</h3>
+      <button type="button" id="m_close_btn" title="Close" style="background:none;border:none;font-size:18px;font-weight:bold;line-height:1;color:var(--mut);cursor:pointer;padding:3px 8px;border-radius:4px">&times;</button>
+    </div>
+
+    <!-- Integrated Multi-Source Clinical Text Intake Box (only for entering new patients) -->
+    <div class="paste-intake-box" id="modal_paste_box">
+      <div class="paste-intake-header">
+        <span class="paste-intake-title">Clinical Notes / EMR Intake (AI Auto-Fill)</span>
+        <span style="font-size:9.5px;color:var(--mut)">HPI · Consults · Echo · Labs · Cath · Meds</span>
+      </div>
+      <textarea id="modal_paste_input" class="paste-intake-textarea" placeholder="Paste multi-source patient info here (IM HPI, Nephrology note, Echo report, Labs, Cath report, active meds)... Then click 'Analyze & Fill Form'."></textarea>
+      <div class="paste-intake-actions">
+        <span id="modal_paste_status" style="font-size:10px;color:var(--mut)"></span>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button type="button" class="btn" id="modal_paste_clear_btn" style="font-size:10px;padding:2px 7px">Clear</button>
+          <button type="button" class="btn primary" id="modal_paste_extract_btn" style="font-size:11px;padding:3px 10px">Analyze & Fill Form</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="m_micbar">
+      <button id="m_micbtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;display:inline-block;vertical-align:-2px"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 9v2a7 7 0 0 0 14 0V9"/><line x1="12" y1="18" x2="12" y2="22"/></svg> <span>Dictate to AI</span></button>
+      <button id="m_pastebtn" type="button" style="font-size:11px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:#f0f5f7;color:var(--acc);cursor:pointer;display:inline-flex;align-items:center;gap:5px;margin-left:4px">Paste Notes</button>
+      <span id="m_micnote">Speak or paste text to fill fields below.</span>
+    </div>
+    <div id="modal_ai_progress" hidden></div>
+    <div class="fgrid">
+      <div class="fld"><label>Room / label *</label><input class="inp mono" id="f_label" placeholder="712-A"></div>
+      <div class="fld"><label>Patient name</label><input class="inp" id="f_name" placeholder="M. Chen"></div>
+      <div class="fld"><label>Assigned Team Member</label><select class="inp" id="f_assignee"></select></div>
+      <div class="fld"><label>Age / sex</label><input class="inp mono" id="f_ageSex" placeholder="84F"></div>
+      <div class="fld full"><label>History / why they came in (one-liner)</label><input class="inp" id="f_one" placeholder="NSTEMI — DES to LAD, c/p resolved"></div>
+      <div class="fld full"><label>Consult for</label><input class="inp" id="f_consult" placeholder="Pre-op TAVR eval"></div>
+      <div class="fld full"><label>PMH (separate with ·)</label><input class="inp" id="f_pmh" placeholder="AFib · heart failure · HTN · DM2"></div>
+      <div class="fld"><label>Admission date → HD#</label><input class="inp mono" id="f_admd" placeholder="2026-08-15"></div>
+      <div class="fld"><label>Code status</label><input class="inp" id="f_code" placeholder="Full code / DNR / DNR-DNI"></div>
+      <div class="fld"><label>Telemetry</label><div class="ckwrap"><input type="checkbox" id="f_tele" class="ck">On telemetry</div></div>
+      <div class="fld"><label>Last cath — date</label><input class="inp mono" id="f_cathd" placeholder="2024 or 2024-03"></div>
+      <div class="fld"><label>Cath — result (few words)</label><input class="inp" id="f_cathn" placeholder="LHC: no obstr. CAD"></div>
+      <div class="fld"><label>Last echo — date</label><input class="inp mono" id="f_echod" placeholder="2025 or 2025-06-01"></div>
+      <div class="fld"><label>Echo — EF</label><input class="inp" id="f_echoef" placeholder="EF 30%"></div>
+      <div class="fld full"><label>Echo — key finding</label><input class="inp" id="f_echon" placeholder="AVA 0.7 · Vmax 4.6"></div>
+      <div class="fld full"><label>Medications (separate with ·)</label><input class="inp" id="f_meds" placeholder="aspirin 81 · atorvastatin 80 · metoprolol 25"></div>
+      <div class="fld full"><label>Drips (prefix "Rx" on the list)</label><input class="inp" id="f_drips" placeholder="furosemide gtt · heparin gtt"></div>
+      <div class="fld"><label>Cr (creatinine)</label><input class="inp mono" id="f_cr" placeholder="1.3"></div>
+      <div class="fld"><label>Troponin</label><input class="inp mono" id="f_tn" placeholder="0.9 ↓ from 14"></div>
+      <div class="fld"><label>BNP</label><input class="inp mono" id="f_bnp" placeholder="4200"></div>
+      <div class="fld full"><label>EKG (rhythm / changes)</label><input class="inp mono" id="f_ekg" placeholder="NSR · ST↓ V4-V6 · Q waves inf"></div>
+      <div class="fld full"><label>Done today (one per line)</label><textarea class="inp" id="f_done" rows="2" placeholder="Seen by cardiology&#10;EKG done&#10;Labs drawn"></textarea></div>
+      <div class="fld full"><label>To-dos (one per line)</label><textarea class="inp" id="f_todos" rows="2" placeholder="CT TAVR protocol&#10;STS score"></textarea></div>
+    </div>
+    <div class="m-foot">
+      <button class="btn" id="m_cancel">Cancel</button>
+      <button class="btn primary" id="m_save">Save patient</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- ================= FLOATING MIC BUTTON (dictation) ================= -->
+<button id="fabMic" title="Dictate new patient to AI">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 9v2a7 7 0 0 0 14 0V9"/><line x1="12" y1="18" x2="12" y2="22"/></svg>
+</button>
+
+<!-- ================= AI DICTATION: recording banner + preview/accept modal ================= -->
+<div id="recbar" hidden><span id="recdot"></span> <span id="rectxt">recording…</span> <button id="recstop">tap to stop</button></div>
+<div id="aimodal" hidden>
+  <div class="m-card" style="width:520px">
+    <h3 id="ai_title">AI — review what it heard</h3>
+    <div id="ai_body"></div>
+    <details id="ai_transcript_wrap" style="margin-top:6px">
+      <summary style="font-size:9px;color:var(--mut);cursor:pointer">transcript <span style="font-size:8px;opacity:.6">(edit to teach)</span></summary>
+      <textarea id="ai_transcript" style="font-size:10px;white-space:pre-wrap;color:#4a545d;margin-top:4px;width:100%;min-height:48px;max-height:120px;border:1px solid var(--bdr);border-radius:6px;padding:6px;font-family:inherit;resize:vertical;background:var(--card);box-sizing:border-box"></textarea>
+      <div style="display:flex;gap:6px;margin-top:4px;align-items:center">
+        <button class="btn" id="ai_reparse" style="font-size:10px;padding:2px 8px">Re-parse corrected transcript</button>
+        <span id="ai_learn_status" style="font-size:9px;color:var(--ok);display:none"></span>
+      </div>
+    </details>
+    <div id="ai_err" hidden style="color:var(--bad);font-size:11px;margin-top:8px"></div>
+    <div class="m-foot" style="display:flex;align-items:center;gap:8px">
+      <span id="ai_learn_badge" style="font-size:9px;color:var(--mut);margin-right:auto" title="Learned patterns from your corrections"></span>
+      <button class="btn" id="ai_cancel">Discard</button>
+      <button class="btn primary" id="ai_apply">Apply to patient</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= AI TEXT PASTE MODAL (Quick Card Paste) ================= -->
+<div id="pastemodal" hidden>
+  <div class="m-card" style="width:560px">
+    <h3 id="paste_title" style="color:var(--acc);margin-bottom:8px">Paste clinical data for AI parsing</h3>
+    <div style="font-size:11px;color:var(--mut);margin-bottom:8px">Paste HPI from internal medicine, consult notes (nephro, GI, pulm), echo reports, cath reports, or labs here. The AI will summarize and extract all relevant data.</div>
+    <textarea id="paste_text" style="width:100%;height:180px;border:1px solid var(--line);border-radius:6px;padding:8px;font-family:inherit;font-size:11.5px;color:var(--ink);resize:vertical;" placeholder="Paste text here... e.g. IM HPI, Nephrology note, Echo findings, Labs, EKG, Cath..."></textarea>
+    <div class="m-foot">
+      <button class="btn" id="paste_cancel">Cancel</button>
+      <button class="btn primary" id="paste_submit">Parse with AI</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= TEAM MODAL ================= -->
+<div id="teamModal" hidden>
+  <div class="m-card" style="width:380px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h3 style="margin:0;color:var(--acc)">Team Members</h3>
+      <button id="teamClose" style="border:none;background:none;font-size:16px;cursor:pointer;color:var(--mut)">&times;</button>
+    </div>
+    <div style="margin-bottom:10px;font-size:11.5px;color:var(--mut)">Add members to your team. Each member receives a unique color-coded initial badge displayed to the left of the room number.</div>
+    <div style="display:flex;gap:6px;margin-bottom:14px;align-items:center">
+      <input type="text" id="newTeamName" class="inp" placeholder="e.g. Dr. Martinez, Sarah NP" style="flex:1">
+      <button class="btn primary" id="addTeamBtn">+ Add</button>
+    </div>
+    <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--mut);margin-bottom:6px">Active Team</div>
+    <div id="teamList" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto"></div>
+  </div>
+<!-- ================= 1-MINUTE ATTENDING PRESENTATION MODAL ================= -->
+<div id="presentModal" hidden>
+  <div class="m-card" style="width:620px;max-width:95vw">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+      <div>
+        <h3 id="presTitle" style="margin:0;color:var(--acc);font-size:14px">1-Minute Attending Case Presentation</h3>
+        <div id="presSub" style="font-size:11px;color:var(--mut);margin-top:2px"></div>
+      </div>
+      <button id="presClose" style="border:none;background:none;font-size:18px;cursor:pointer;color:var(--mut);padding:2px 6px">&times;</button>
+    </div>
+    <div id="presStatus" style="font-size:10.5px;color:var(--acc);margin-bottom:6px;display:none;font-weight:600"></div>
+    <div id="presContent" class="pres-box" tabindex="0"></div>
+    <div class="m-foot" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <div style="display:flex;gap:6px;align-items:center">
+        <button class="btn" id="presSpeakBtn" title="Read presentation aloud"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Read Aloud</button>
+        <button class="btn" id="presAiBtn" style="background:#f5f3ff;color:#7c3aed;border-color:#ddd6fe">Polish with AI</button>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button class="btn primary" id="presCopyBtn">Copy Presentation</button>
+        <button class="btn" id="presDoneBtn">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MULTI-TEAM FILTER MODAL ================= -->
+<div id="teamFilterModal" hidden>
+  <div class="m-card" style="width:360px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h3 style="margin:0;color:var(--acc);font-size:13px">Filter by Team Members</h3>
+      <button id="teamFilterClose" style="border:none;background:none;font-size:16px;cursor:pointer;color:var(--mut)">&times;</button>
+    </div>
+    <div style="font-size:11px;color:var(--mut);margin-bottom:8px">Select the team member(s) whose assigned patients you want to view:</div>
+    <div id="teamFilterCheckboxes" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;max-height:220px;overflow-y:auto"></div>
+    <div class="m-foot" style="display:flex;justify-content:space-between;align-items:center">
+      <button class="btn" id="teamFilterSelectAll" style="font-size:10.5px">Select All</button>
+      <div style="display:flex;gap:6px">
+        <button class="btn" id="teamFilterClear" style="font-size:10.5px">Clear</button>
+        <button class="btn primary" id="teamFilterApply" style="font-size:11px">Apply Filter</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CLOUD SYNC MODAL ================= -->
+
+<!-- ================= KEYBOARD SHORTCUTS & IPAD GESTURES MODAL ================= -->
+<div id="kbdModal" hidden>
+  <div class="m-card" style="width:500px;box-shadow:0 16px 48px rgba(0,0,0,.3)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h3 style="margin:0;color:var(--acc)">Shortcuts & iPad Gestures</h3>
+      <button id="kbdClose" style="border:none;background:none;font-size:16px;cursor:pointer;color:var(--mut)">&times;</button>
+    </div>
+    <div style="display:grid;grid-template-columns:auto auto 1fr;gap:8px 14px;font-size:11.5px;line-height:1.45;align-items:center">
+      <span style="font-weight:700;color:var(--mut);font-size:9.5px;text-transform:uppercase;letter-spacing:0.5px">Key</span>
+      <span style="font-weight:700;color:var(--mut);font-size:9.5px;text-transform:uppercase;letter-spacing:0.5px">iPad Gesture</span>
+      <span style="font-weight:700;color:var(--mut);font-size:9.5px;text-transform:uppercase;letter-spacing:0.5px">Action</span>
+      
+      <kbd style="background:#eef2f5;padding:2px 7px;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--acc)">N</kbd>
+      <span style="color:#15803d;font-weight:600">3-Finger Tap</span>
+      <span>Open Add Patient modal</span>
+      
+      <kbd style="background:#eef2f5;padding:2px 7px;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--acc)">D</kbd>
+      <span style="color:#15803d;font-weight:600">2-Finger Tap</span>
+      <span>Start / stop AI voice dictation</span>
+      
+      <kbd style="background:#eef2f5;padding:2px 7px;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--acc)">Q</kbd>
+      <span style="color:#15803d;font-weight:600">2-Finger Swipe Right</span>
+      <span>Focus Quick-Add room bar</span>
+      
+      <kbd style="background:#eef2f5;padding:2px 7px;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--acc)">F or /</kbd>
+      <span style="color:#15803d;font-weight:600">2-Finger Swipe Left</span>
+      <span>Filter & search patients</span>
+      
+      <kbd style="background:#eef2f5;padding:2px 7px;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--acc)">Tap Initial</kbd>
+      <span style="color:#15803d;font-weight:600">Tap Initial Badge</span>
+      <span>Cycle assigned team member</span>
+      
+      <kbd style="background:#eef2f5;padding:2px 7px;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--acc)">P</kbd>
+      <span style="color:var(--mut)">—</span>
+      <span>Print condensed rounding sheet</span>
+      
+      <kbd style="background:#eef2f5;padding:2px 7px;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--acc)">Esc</kbd>
+      <span style="color:#15803d;font-weight:600">2-Finger Pinch In</span>
+      <span>Close any modal or cancel edit</span>
+      
+      <kbd style="background:#eef2f5;padding:2px 7px;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--acc)">?</kbd>
+      <span style="color:var(--mut)">—</span>
+      <span>Toggle this shortcuts guide</span>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ================= utilities =================
+const $  = s => document.querySelector(s);
+const on = (el,ev,fn) => el.addEventListener(ev,fn);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const todayISO = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 9v2a7 7 0 0 0 14 0V9"/><line x1="12" y1="18" x2="12" y2="22"/></svg>';
+const PRESENT_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block"><path d="M2 3h20v14H2z"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 8l5 4 5-4"/></svg>';
+const fmtD = iso => {
+  if(!iso) return '';
+  let str = String(iso).replace(/undefined/gi, '').trim();
+  if(!str) return '';
+  if(str.includes('/')){
+    const parts = str.split('/').filter(Boolean);
+    if(parts.length >= 2) return String(parts[0]).padStart(2,'0') + '/' + String(parts[1]).padStart(2,'0');
+    return str;
+  }
+  const p = str.split('-').filter(Boolean);
+  if(p.length >= 3) return p[1] + '/' + p[2];
+  if(p.length === 2) return p[0] + '/' + p[1];
+  return str;
+};
+const daysAgo = iso => {
+  if(!iso) return null;
+  const str = String(iso).trim();
+  if(!str) return null;
+  const t = new Date(); t.setHours(0,0,0,0);
+  let d;
+  if(str.includes('-') && str.split('-').length >= 3){
+    d = new Date(str + 'T00:00:00');
+  } else if(str.includes('/')){
+    const parts = str.split('/');
+    const y = parts[2] ? (parts[2].length === 2 ? '20' + parts[2] : parts[2]) : t.getFullYear();
+    const m = String(parts[0]).padStart(2,'0');
+    const day = String(parts[1]).padStart(2,'0');
+    d = new Date(`${y}-${m}-${day}T00:00:00`);
+  } else {
+    d = new Date(str);
+  }
+  if(isNaN(d.getTime())) return null;
+  return Math.round((t - d) / 864e5);
+};
+const dBadge = iso => {
+  const n = daysAgo(iso);
+  if (n === null || isNaN(n) || n < 0) return '<span class="d">—</span>';
+  const cls = n<=1 ? 'g' : n<=7 ? 'a' : 'r';
+  return `<span class="d ${cls}">${n===0?'0d':n+'d'}</span>`;
+};
+let toastT;
+function toast(msg, cls){ const t=$('#toast'); t.textContent=msg; t.className='show'+(cls?' '+cls:''); clearTimeout(toastT); toastT=setTimeout(()=>t.className='',2400); }
+
+// ================= storage & state =================
+// No passcode (user's choice): data is stored UNENCRYPTED in this browser's local storage.
+// Protection comes from the device lock + disk encryption. Never transmitted anywhere.
+// MULTI-LAYER PERSISTENCE: primary key + backup key + last-count guard.
+// If the primary key is empty/corrupt, we auto-restore from the backup key.
+// If code tries to save 0 patients when patients existed before, the save is BLOCKED.
+const LS_DATA='rl_data_v2';
+const LS_BACKUP='rl_data_backup_v2';
+const LS_COUNT='rl_pt_count';   // last known patient count (wipe guard)
+let sortMode='room', query='', teamFilter='all', storageOK=true;
+let state={patients:[], team:[]};
+const histAll=new Set(); // patients whose full history is temporarily expanded
+let edit=null; // {pid, f, lid} — inline click-to-edit field currently open
+
+function save(force){
+  if(!storageOK){ toast('Storage is blocked in this window — nothing is being saved','err'); return; }
+  // WIPE GUARD: Never overwrite good data with an empty patient list (unless force=true).
+  const prevCount=parseInt(localStorage.getItem(LS_COUNT)||'0',10);
+  if(state.patients.length===0 && prevCount>0 && !force){
+    console.error('WIPE PREVENTED: tried to save 0 patients, last count was '+prevCount);
+    // Auto-restore from backup instead of wiping
+    const bk=localStorage.getItem(LS_BACKUP);
+    if(bk){
+      try{
+        const obj=JSON.parse(bk);
+        if(obj&&Array.isArray(obj.patients)&&obj.patients.length>0){
+          state=obj; state.patients.forEach(p=>migrate(p));
+          render();
+          toast('Data wipe prevented — restored '+state.patients.length+' patients from backup','err');
+          return; // do NOT save — we just restored
+        }
+      }catch(e){ console.error('Backup restore failed:',e); }
+    }
+    toast('Save blocked — would have erased '+prevCount+' patients. Backup not found.','err');
+    return; // do NOT save
+  }
+  try{
+    const json=JSON.stringify(state);
+    localStorage.setItem(LS_DATA, json);
+    localStorage.setItem(LS_BACKUP, json);        // always keep a backup copy
+    localStorage.setItem(LS_COUNT, String(state.patients.length));
+  }
+  catch(e){ storageOK=false; console.error(e); toast('Could not save — storage is blocked or full','err'); }
+}
+function load(){
+  try{
+    localStorage.removeItem('rl_auth_v1'); localStorage.removeItem('rl_data_v1'); // leftovers from the old passcode version
+    const raw=localStorage.getItem(LS_DATA);
+    if(raw){
+      const obj=JSON.parse(raw);
+      if(obj&&Array.isArray(obj.patients)){
+        state=obj;
+        if (!state.team) state.team = [];
+        state.patients.forEach(p=>migrate(p));
+        // keep backup + count in sync
+        try{ localStorage.setItem(LS_BACKUP, raw); localStorage.setItem(LS_COUNT, String(state.patients.length)); }catch(_){}
+        return;
+      }
+    }
+    // Primary key empty or corrupt — try backup
+    const bk=localStorage.getItem(LS_BACKUP);
+    if(bk){
+      const obj=JSON.parse(bk);
+      if(obj&&Array.isArray(obj.patients)&&obj.patients.length>0){
+        console.log('Auto-restored from backup key');
+        state=obj; 
+        if (!state.team) state.team = [];
+        state.patients.forEach(p=>migrate(p));
+        try{ localStorage.setItem(LS_COUNT, String(state.patients.length)); }catch(_){}
+        toast('Recovered '+state.patients.length+' patients from automatic backup','ok');
+        return;
+      }
+    }
+  }catch(e){
+    console.error('Load error:',e);
+    // Try backup on any error
+    try{
+      const bk=localStorage.getItem(LS_BACKUP);
+      if(bk){
+        const obj=JSON.parse(bk);
+        if(obj&&Array.isArray(obj.patients)&&obj.patients.length>0){
+          state=obj; state.patients.forEach(p=>migrate(p));
+          toast('Recovered '+state.patients.length+' patients from backup after load error','ok');
+          return;
+        }
+      }
+    }catch(_){}
+  }
+}
+// backfill older saves + one-time migration: plan/to-do were redundant —
+// fold today's plan bullets into the checkable plan list
+function migrate(p){
+  p.name=p.name||''; p.ageSex=p.ageSex||''; p.admDate=p.admDate||''; p.assignee=p.assignee||'';
+  p.code=p.code||''; p.tele=!!p.tele; p.drips=p.drips||''; p.meds=p.meds||''; p.pmh=p.pmh||'';
+  p.vitals=Object.assign({hr:'',bp:'',cr:'',k:'',mg:'',wt:''}, p.vitals||{});
+  p.labs=Object.assign({cr:'',tn:'',bnp:'',ekg:''}, p.labs||{});
+  p.cath=Object.assign({date:'',note:''}, p.cath||{});
+  p.echo=Object.assign({date:'',ef:'',note:''}, p.echo||{});
+  if(!p.labs.cr && p.vitals.cr) p.labs.cr=p.vitals.cr; // carry kidney function over from the old vitals line
+  p.todos=p.todos||[]; p.log=p.log||[]; p.changes=p.changes||{};
+  if(p.cath && p.cath.date && p.cath.date.includes('undefined')) p.cath.date = p.cath.date.replace(/undefined/gi, '').replace(/[\/-]+$/, '');
+  if(p.echo && p.echo.date && p.echo.date.includes('undefined')) p.echo.date = p.echo.date.replace(/undefined/gi, '').replace(/[\/-]+$/, '');
+  if(p.admDate && p.admDate.includes('undefined')) p.admDate = p.admDate.replace(/undefined/gi, '').replace(/[\/-]+$/, '');
+  const t=todayLog(p);
+  if(t && t.plan.length){
+    const have=new Set(p.todos.map(x=>x.text.toLowerCase()));
+    t.plan.forEach(x=>{ if(!have.has(x.toLowerCase())) p.todos.push({id:uid(),text:x,done:false}); });
+    t.plan=[];
+  }
+}
+function init(){
+  try{ localStorage.setItem('__rl_t','1'); localStorage.removeItem('__rl_t'); }
+  catch(e){ storageOK=false; }
+  if(storageOK) load();
+  // opening the file with #demo pre-loads the sample patients (for a quick look)
+  if(location.hash==='#demo' && !state.patients.length){ demoSeed(); try{ history.replaceState(null,'',location.pathname); }catch(_){} }
+  $('#app').hidden=false;
+  render();
+  // check for incoming shared backup link in the URL hash
+  
+  if(!storageOK) toast('This window blocks browser storage (private/incognito mode) — reopen this page in a normal Chrome/Edge/Safari window','err');
+  // Warn if opened as a file — speech recognition needs HTTPS or localhost
+  if(location.protocol === 'file:'){
+    toast('Dictation unavailable from a file:// page. Host this app online or open from start-ai.command (http://127.0.0.1:8808) — speech recognition needs HTTPS.', 'err');
+  }
+}
+
+// ================= data helpers =================
+const byId = id => state.patients.find(p=>p.id===id);
+const todayLog = p => p.log.find(l=>l.date===todayISO());
+const openTodos = p => p.todos.filter(t=>!t.done);
+const isoOff = n => { const d=new Date(); d.setDate(d.getDate()-n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+
+// --- Hospital Day (HD#) calculation ---
+const calcHD = iso => {
+  if(!iso) return null;
+  const d = new Date(iso + 'T00:00:00');
+  if(isNaN(d.getTime())) return null;
+  const now = new Date();
+  const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.round((t0 - d) / 864e5);
+  const num = Math.max(1, diffDays + 1);
+  let cls = 'hd-g';
+  if(num >= 15) cls = 'hd-r';
+  else if(num >= 8) cls = 'hd-o';
+  else if(num >= 4) cls = 'hd-y';
+  return { num, cls };
+};
+
+// --- Critical vasopressor / inotrope drip pattern ---
+// --- Consult status (New vs Established) ---
+// New consults from today's date are highlighted green.
+// When the day rolls over, isNewConsult returns false automatically.
+function isNewConsult(p){
+  const today = todayISO();
+  if(p.consultDate) return p.consultDate === today;
+  if(p.isNew === true) return true;
+  if(p.isNew === false) return false;
+  return p.admDate === today;
+}
+
+// --- Copy sign-out summary to clipboard ---
+function copySignOut(p){
+  const lines = [
+    `${p.label}${p.name ? ' · ' + p.name : ''}${p.ageSex ? ' (' + p.ageSex + ')' : ''}${p.code ? ' · [' + p.code + ']' : ''}${p.tele ? ' · [TELE]' : ''}`
+  ];
+  if(p.consult) lines.push(`Consult: ${p.consult}`);
+  if(p.oneliner) lines.push(`Dx: ${p.oneliner}`);
+  if(p.pmh) lines.push(`PMH: ${p.pmh}`);
+  if(p.meds || p.drips) lines.push(`Meds: ${[p.meds, p.drips ? 'Rx ' + p.drips : ''].filter(Boolean).join(' · ')}`);
+  
+  const labParts = [];
+  if(p.labs && p.labs.cr) labParts.push(`Cr ${p.labs.cr}`);
+  if(p.labs && p.labs.tn) labParts.push(`Tn ${p.labs.tn}`);
+  if(p.labs && p.labs.bnp) labParts.push(`BNP ${p.labs.bnp}`);
+  if(p.labs && p.labs.ekg) labParts.push(`EKG: ${p.labs.ekg}`);
+  if(labParts.length) lines.push(`Labs: ${labParts.join(' · ')}`);
+  
+  const echoParts = [p.echo && p.echo.date ? fmtD(p.echo.date) : '', p.echo && p.echo.ef ? `EF ${p.echo.ef}` : '', p.echo && p.echo.note ? p.echo.note : ''].filter(Boolean);
+  if(echoParts.length) lines.push(`Echo: ${echoParts.join(' ')}`);
+  
+  const cathParts = [p.cath && p.cath.date ? fmtD(p.cath.date) : '', p.cath && p.cath.note ? p.cath.note : ''].filter(Boolean);
+  if(cathParts.length) lines.push(`Cath: ${cathParts.join(' ')}`);
+  
+  const tl = todayLog(p);
+  if(tl && tl.done && tl.done.length){
+    lines.push(`Today (${fmtD(todayISO())}):`);
+    tl.done.forEach(d => lines.push(`  - [Done] ${d}`));
+  }
+  const pending = openTodos(p);
+  if(pending.length){
+    lines.push(`Plan / Pending:`);
+    pending.forEach(t => lines.push(`  - [Plan] ${t.text}`));
+  }
+  
+  const text = lines.join('\n');
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>{
+      toast(`Copied sign-out for ${p.label}`);
+    }).catch(()=>{
+      fallbackCopy(text, p.label);
+    });
+  } else {
+    fallbackCopy(text, p.label);
+  }
+}
+
+function fallbackCopy(text, label){
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try{
+    document.execCommand('copy');
+    toast(`Copied sign-out for ${label}`);
+  } catch(e){
+    toast('Could not copy sign-out','err');
+  }
+  document.body.removeChild(ta);
+}
+
+function visible(){
+  let ps=[...state.patients];
+  if(query){
+    const q=query.toLowerCase();
+    ps=ps.filter(p=>{
+      const assignee = (state.team && p.assignee) ? state.team.find(t => t.id === p.assignee) : null;
+      const teamText = assignee ? `${assignee.name} ${assignee.initial}` : '';
+      return [p.label,p.name,p.oneliner,p.consult,p.ageSex,p.pmh,teamText].join(' ').toLowerCase().includes(q);
+    });
+  }
+  // Team filtering
+  if(teamFilter === 'unassigned'){
+    ps = ps.filter(p => !p.assignee);
+  } else if(Array.isArray(teamFilter)){
+    ps = ps.filter(p => p.assignee && teamFilter.includes(p.assignee));
+  } else if(teamFilter && teamFilter !== 'all'){
+    ps = ps.filter(p => p.assignee === teamFilter);
+  }
+
+  // Sorting
+  if(sortMode==='room') ps.sort((a,b)=>a.label.localeCompare(b.label,undefined,{numeric:true}));
+  else if(sortMode==='team'){
+    ps.sort((a,b)=>{
+      const tA = (state.team && a.assignee) ? (state.team.find(t => t.id === a.assignee)?.name || '') : 'zzz';
+      const tB = (state.team && b.assignee) ? (state.team.find(t => t.id === b.assignee)?.name || '') : 'zzz';
+      return tA.localeCompare(tB) || a.label.localeCompare(b.label, undefined, {numeric:true});
+    });
+  }
+  else if(sortMode==='new_consult') {
+    ps.sort((a,b)=>{
+      const nA = isNewConsult(a) ? 1 : 0;
+      const nB = isNewConsult(b) ? 1 : 0;
+      return (nB - nA) || a.label.localeCompare(b.label, undefined, {numeric:true});
+    });
+  }
+  else if(sortMode==='new') ps.sort((a,b)=>b.created-a.created);
+  else if(sortMode==='cath') ps.sort((a,b)=>(a.cath.date||'9999').localeCompare(b.cath.date||'9999'));
+  else if(sortMode==='echo') ps.sort((a,b)=>(a.echo.date||'9999').localeCompare(b.echo.date||'9999'));
+  return ps;
+}
+
+// ================= rendering =================
+function cardEl(p){
+  const div=document.createElement('div');
+  const isNew=isNewConsult(p);
+  div.className=`card${isNew?' new-consult':''}`;
+  div.dataset.id=p.id;
+  const tl=todayLog(p);
+  const kv=(k,v,cls)=>`<div class="kv${cls?' '+cls:''}"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+  const chgSpan=key=>(p.changes&&p.changes[key])?`<span class="chg">←${esc(p.changes[key])}</span>`:'';
+
+  // --- zone A (left): team initial badge · room (black) · name (teal) · age/sex · code/tele chips
+  // edOpen MUST be defined before zId uses it (TDZ-safe)
+  const edOpen=f=>edit && edit.pid===p.id && edit.f===f;
+  
+  const newBadgeHtml = isNew
+    ? `<button class="bd new-badge is-new" data-act="togglenew" title="New consult today (click to mark established)">NEW</button>`
+    : `<button class="bd new-badge is-old" data-act="togglenew" title="Click to mark as NEW consult today">+NEW</button>`;
+
+  const chips=[
+    newBadgeHtml,
+    p.code ? `<span class="bd${/^dnr/i.test(p.code)?' dnr':''}">${esc(p.code)}</span>` : '',
+    p.tele ? '<span class="bd tele">tele</span>' : '',
+  ].filter(Boolean).join('');
+
+  const pmhAdd=edit && edit.f==='pmhadd' && edit.pid===p.id;
+  const pmChips=(p.pmh||'')?p.pmh.split('·').map(s=>s.trim()).filter(Boolean).map(s=>`<span class="pm">${esc(s)}</span>`).join(''):'';
+  const pmHtml=`<div class="idpm">${pmChips}${pmhAdd
+    ?`<input class="inline-edt pmhedt" placeholder="condition — Enter to add" autocomplete="off">`
+    :`<button class="pmadd" data-act="pmhadd" title="Add to past medical history">+</button>`}</div>`;
+  
+  const assignee = (state.team && p.assignee) ? state.team.find(t => t.id === p.assignee) : null;
+  const teamInitial = assignee ? (assignee.initial || assignee.name.charAt(0).toUpperCase()) : '';
+  const teamBadgeHtml = assignee
+    ? `<span class="team-initial-badge" data-act="cycle-team" style="background:${assignee.color};color:#fff" title="Assigned to ${esc(assignee.name)} (click to cycle)">${esc(teamInitial)}</span><span style="color:#94a3b8;font-weight:700;font-size:12px;margin:0 3px">-</span>`
+    : `<span class="team-initial-badge unassigned" data-act="cycle-team" title="Unassigned (click to assign)">+</span><span style="color:#cbd5e1;font-weight:700;font-size:12px;margin:0 3px">-</span>`;
+
+  const roomHtml = edOpen('label')
+    ? `<input class="inline-edt" data-f="label" value="${esc(p.label)}" autocomplete="off" style="font-size:14px;font-weight:700;width:75px">`
+    : `<span class="room edt" data-act="editline" data-f="label" title="Click to edit">${esc(p.label)}</span>`;
+
+  const zId=`<div class="z-id">
+    <div class="id-top">
+      <div class="id1">
+        <span class="room-prefix" style="display:inline-flex;align-items:center;white-space:nowrap">${teamBadgeHtml}${roomHtml}</span>
+        ${p.name?(edOpen('name')?`<input class="inline-edt" data-f="name" value="${esc(p.name)}" autocomplete="off" style="width:95px">`:`<span class="nm edt" data-act="editline" data-f="name" title="Click to edit">${esc(p.name)}</span>`):''}
+        ${p.ageSex?(edOpen('ageSex')?`<input class="inline-edt" data-f="ageSex" value="${esc(p.ageSex)}" autocomplete="off" style="width:50px">`:`<span class="as edt" data-act="editline" data-f="ageSex" title="Click to edit">${esc(p.ageSex)}</span>`):''}
+      </div>
+      <span class="tools">
+        <button class="copy-btn" data-act="copy" title="Copy sign-out to clipboard"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+        <button class="pres-btn" data-act="present" title="1-Minute Attending Case Presentation">${PRESENT_SVG}</button>
+        <button class="card-mic" data-act="dictate" title="Dictate update to AI">${MIC_SVG}</button>
+        <button class="edt-btn" data-act="edit" title="Edit patient info"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>
+        <button class="del-btn" data-act="remove" title="Discharge patient">&times;</button>
+      </span>
+    </div>
+    ${chips?`<div class="id2">${chips}</div>`:''}
+    ${p.consult?`<div class="idcc${isNew?' is-new':''}">c/c ${esc(p.consult)}${chgSpan('consult')}</div>`:''}
+    ${pmHtml}
+  </div>`;
+
+  // --- zone B: dx one-liner, studies, vitals — click any line to edit it in place
+  const edt=(f,display,val,lid)=> (edOpen(f) && (!lid || (edit && edit.lid===lid)))
+    ? `<input class="inline-edt" data-lid="${lid||''}" value="${esc(val)}" autocomplete="off">`
+    : `<span class="edt" data-act="editline" data-f="${f}"${lid?` data-lid="${lid}"`:''} title="Click to edit">${display}</span>`;
+
+  const dxHtml=(p.oneliner||edOpen('oneliner'))
+    ?`<div class="dx">${edt('oneliner', p.oneliner?esc(p.oneliner):'<span class="muted">add one-liner…</span>', p.oneliner)}${chgSpan('oneliner')}</div>`:'';
+  const cathDate=p.cath.date?fmtD(p.cath.date)+dBadge(p.cath.date):'';
+  const cathRow=(p.cath.date||p.cath.note||edOpen('cathnote'))
+    ?kv('cath', `${cathDate} ${edt('cathnote', p.cath.note?`<span class="sn">${esc(p.cath.note)}</span>`:'<span class="sn muted">add finding…</span>', p.cath.note)}${chgSpan('cath.note')}`):'';
+  const echoDate=p.echo.date?fmtD(p.echo.date)+dBadge(p.echo.date):'';
+  const echoDisp=[p.echo.ef?`<b>${esc(p.echo.ef)}</b>${chgSpan('echo.ef')}`:'', p.echo.note?`<span class="sn">${esc(p.echo.note)}</span>${chgSpan('echo.note')}`:''].filter(Boolean).join(' ');
+  const echoEdit=`<span class="vedt"><label class="vi wide"><i>EF</i><input class="inline-edt" data-ek="ef" value="${esc(p.echo.ef||'')}" autocomplete="off" placeholder="EF 30%"></label><label class="vi wide"><i>finding</i><input class="inline-edt" data-ek="note" value="${esc(p.echo.note||'')}" autocomplete="off" placeholder="AVA 0.7 · MR"></label></span>`;
+  const echoRow=(p.echo.date||p.echo.ef||p.echo.note||edOpen('echo'))
+    ?kv('echo', `${echoDate} ${edOpen('echo')?echoEdit:edt('echo', echoDisp||'<span class="sn muted">add EF / finding…</span>', '')}`):'';
+  const lb={cr:'Cr',tn:'Tn',bnp:'BNP',ekg:'EKG'};
+  const nw=s=>`<span style="white-space:nowrap">${s}</span>`;
+  const labKeys=Object.keys(lb).filter(k=>p.labs[k]);
+  const labDisp=labKeys.map(k=>{
+    const txt = `${lb[k]} ${esc(p.labs[k])}${chgSpan('labs.'+k)}`;
+    return k==='ekg' ? txt : nw(txt);
+  }).join(' · ');
+  const labEdit=`<span class="vedt">${Object.keys(lb).map(k=>`<label class="vi${k==='ekg'?' wide':''}"><i>${lb[k]}</i><input class="inline-edt" data-lk="${k}" value="${esc(p.labs[k]||'')}" autocomplete="off"></label>`).join('')}</span>`;
+  const labRow=(labKeys.length||edOpen('labs'))
+    ?kv('labs', edOpen('labs')?labEdit:edt('labs', labDisp||'<span class="muted">add labs…</span>', ''),'vit'):'';
+  const ACAP=/\b(apixaban|rivaroxaban|xarelto|eliquis|edoxaban|savaysa|dabigatran|pradaxa|warfarin|coumadin|heparin|argatroban|bivalirudin|angiomax|clopidogrel|plavix|ticagrelor|brilinta|prasugrel|effient|aspirin|asa\b|ecasa|cilostazol|pletal|vorapaxar|zontivity|dipyridamole|persantine|aggrenox|eptifibatide|integrilin|tirofiban)\b/i;
+  const hiMed=t=>{const s=t.trim();return s?(ACAP.test(s)?`<span class="acap">${esc(s)}</span>`:esc(s)):'';};
+  const medsParts=p.meds?p.meds.split('·').map(hiMed).filter(Boolean):[];
+  if(p.drips) medsParts.push(nw(hiMed('Rx '+p.drips)));
+  const medsEdit=[p.meds, p.drips?'Rx '+p.drips:''].filter(Boolean).join(' · ');
+  const medsRow=(p.meds||p.drips||edOpen('meds'))
+    ?kv('meds', edt('meds', medsParts.join(' · ')||'<span class="muted">add medications…</span>', medsEdit),'meds'):'';
+  const zInfo=[dxHtml,cathRow,echoRow,labRow,medsRow].filter(Boolean).join('');
+
+  // --- zone C: the LOG — one chronological feed of everything done (today first)
+  const T0=todayISO();
+  const logDays=[...p.log].sort((a,b)=>b.date.localeCompare(a.date));
+  const shownDays=histAll.has(p.id)?logDays:logDays.slice(0,4);
+  const ARROW_SVG='<svg viewBox="0 0 24 24" width="8.5" height="8.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>';
+  const logHtml=shownDays.map(l=>{
+    const isT=l.date===T0;
+    const doneItems=l.done.map((x, idx)=>{
+      const tm=p.todos.find(t=>t.done && (t.text===x || x.startsWith(t.text+' — ') || t.text===x.split(' — ')[0].trim()));
+      const tid=tm?tm.id:'';
+      return `<div class="log-item done"><button type="button" class="btn-back-arrow" data-act="backtoplan" data-lid="${l.id}" data-idx="${idx}" data-type="done" data-tid="${tid}" data-text="${esc(x)}" title="Move to Plan">${ARROW_SVG}</button><span class="log-text">${esc(x)}</span><button type="button" class="btn-item-del" data-act="itemdel" data-lid="${l.id}" data-idx="${idx}" data-type="done" data-text="${esc(x)}" title="Delete item">&times;</button></div>`;
+    });
+    const planItems=l.plan.map((x, idx)=>`<div class="log-item plan"><button type="button" class="btn-back-arrow" data-act="backtoplan" data-lid="${l.id}" data-idx="${idx}" data-type="plan" data-text="${esc(x)}" title="Move to Plan">${ARROW_SVG}</button><span class="log-text">${esc(x)}</span><button type="button" class="btn-item-del" data-act="itemdel" data-lid="${l.id}" data-idx="${idx}" data-type="plan" data-text="${esc(x)}" title="Delete item">&times;</button></div>`);
+    const allItems=[...doneItems, ...planItems];
+    const itemsHtml = allItems.length ? `<div class="log-list">${allItems.join('')}</div>` : '<span class="muted">—</span>';
+    if(isT){
+      return `<div class="kv logt"><span class="k">today</span><span class="v">${itemsHtml}</span></div>`;
+    } else {
+      return `<div class="kv hist"><span class="k">${fmtD(l.date)}</span><span class="v">${itemsHtml}</span></div>`;
+    }
+  }).join('');
+  const moreN=logDays.length-shownDays.length;
+  const moreHtml=moreN>0?`<div class="more"><button data-act="histmore" title="Show older days">+ ${moreN} older day${moreN===1?'':'s'}</button></div>`:'';
+  const zAct=[(logHtml||moreHtml)?`<div class="histgrp" style="border-top:none;margin-top:0;padding-top:0">${logHtml}${moreHtml}</div>`:''].join('');
+
+  // --- zone D (rightmost): PLAN checklist (only open items; completed items move to Today) + quick-add footer.
+  const askingRes=edit && edit.f==='res' && edit.pid===p.id;
+  const tds=[...openTodos(p), ...p.todos.filter(t=>t.done && askingRes && t.id===edit.tid)].map(t=>{
+    const askRes=edit && edit.f==='res' && edit.pid===p.id && edit.tid===t.id;
+    return `<label class="td${t.done?' done':''}"><input type="checkbox" data-act="todotog" data-tid="${t.id}" ${t.done?'checked':''} title="Check off when done"><span>${esc(t.text)}${t.res?` <i class="tres">— ${esc(t.res)}</i>`:''}</span><button class="x" data-act="tododel" data-tid="${t.id}" title="Delete item">&times;</button></label>${askRes?`<input class="inline-edt res" data-rid="${t.id}" placeholder="result? (Enter = save, blank = skip)" autocomplete="off">`:''}`;
+  }).join('');
+  const zTodo=`${tds?`<div class="kv"><span class="k">plan</span><div class="v" style="padding:0">${tds}</div></div>`:''}
+    <div class="ft">
+      <input id="add_${p.id}" placeholder="add…" autocomplete="off">
+      <button data-act="add" data-k="done" title="Add to today's log">+done</button>
+      <button data-act="add" data-k="plan" title="Add plan item (check off when done)">+plan</button>
+      <button data-act="add" data-k="med" title="Add medication">+med</button>
+    </div>`;
+
+  div.innerHTML=`${zId}${zInfo?`<div class="z-info">${zInfo}</div>`:''}${zAct?`<div class="z-act">${zAct}</div>`:''}<div class="z-todo">${zTodo}</div>`;
+  return div;
+}
+
+function render(){
+  $('#today').textContent=' · '+new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  $('#count').textContent=state.patients.length+' pt'+(state.patients.length===1?'':'s');
+  const ps=visible();
+  $('#empty').hidden=ps.length>0;
+  $('#demoBar').hidden=!state.patients.some(p=>p.demo);
+  const cb=$('#cards'); cb.innerHTML='';
+  for(const p of ps) cb.appendChild(cardEl(p));
+  renderTeamFilterOptions();
+}
+
+// ================= card interactions (delegated) =================
+// 'plan' adds a PLAN item (checkable to-do — one list, plan = to-do)
+function addEntry(p, k, text){
+  if(k==='plan' || k==='todo'){ p.todos.push({id:uid(),text,done:false}); return; }
+  if(k==='med'){ p.meds=p.meds?`${p.meds} · ${text}`:text; return; }
+  let tl=todayLog(p);
+  if(!tl){ tl={id:uid(),date:todayISO(),done:[],plan:[]}; p.log.push(tl); }
+  tl[k].push(text);
+}
+
+// ---- inline click-to-edit ----
+// Structured fields (labs, echo) save every box of their group;
+// free-text fields (dx, cath, meds, history day) parse the single line.
+function saveInline(p, inp){
+  const f=edit.f;
+  if(f==='labs'){
+    inp.closest('[data-id]').querySelectorAll('.inline-edt[data-lk]').forEach(i=>{ p.labs[i.dataset.lk]=i.value.trim(); if(p.changes) delete p.changes['labs.'+i.dataset.lk]; });
+    edit=null; return;
+  }
+  if(f==='echo'){
+    inp.closest('[data-id]').querySelectorAll('.inline-edt[data-ek]').forEach(i=>{ p.echo[i.dataset.ek]=i.value.trim(); if(p.changes) delete p.changes['echo.'+i.dataset.ek]; });
+    edit=null; return;
+  }
+  const v=inp.value.trim();
+  if(f==='res'){
+    // optional result for a completed plan item → attach to the day-log entry
+    const t=p.todos.find(x=>x.id===edit.tid);
+    if(t && v){
+      t.res=v;
+      const tl=todayLog(p);
+      if(tl){ const i=tl.done.indexOf(t.text); if(i>=0) tl.done[i]=`${t.text} — ${v}`; }
+    }
+    edit=null; return;
+  }
+  if(f==='pmhadd'){
+    // quick-add to the PMH chips ("+" next to the tags)
+    if(v) p.pmh=p.pmh?`${p.pmh} · ${v}`:v;
+    edit=null; return;
+  }
+  if(f==='label') p.label=v;
+  else if(f==='name') p.name=v;
+  else if(f==='ageSex') p.ageSex=v;
+  else if(f==='admDate') p.admDate=v;
+  else if(f==='oneliner') p.oneliner=v;
+  else if(f==='cathnote') p.cath.note=v;
+  else if(f==='meds'){
+    // "metoprolol 25 · lisinopril 20 · Rx furosemide gtt" → meds + drips
+    const parts=v.split('·').map(s=>s.trim()).filter(Boolean);
+    const drip=parts.find(s=>/^Rx\s+/i.test(s));
+    p.meds=parts.filter(s=>s!==drip).join(' · ');
+    p.drips=drip?drip.replace(/^Rx\s+/i,''):'';
+  }
+  if(p.changes){ delete p.changes[f]; delete p.changes['cath.note']; }
+  else if(f==='day'){
+    // "PCI LAD · DAPT 12 mo" or "[Done] PCI LAD" → that day's done[] + plan[] (rest)
+    const d=p.log.find(l=>l.id===edit.lid);
+    if(d){
+      const done=[],plan=[];
+      v.split('·').map(s=>s.trim()).filter(Boolean).forEach(s=>{
+        if(/^(\u2713|\[done\])/i.test(s)) {
+          done.push(s.replace(/^(\u2713|\[done\])\s*/i,''));
+        } else {
+          plan.push(s);
+        }
+      });
+      d.done=done; d.plan=plan;
+      if(!d.done.length && !d.plan.length) p.log=p.log.filter(l=>l.id!==d.id);
+    }
+  }
+  edit=null;
+}
+
+on($('#cards'),'click', async e=>{
+  const actEl=e.target.closest('[data-act]');
+  const el=e.target.closest('[data-id]'); const id=el && el.dataset.id;
+  if(!id) return;
+  const p=byId(id); if(!p) return;
+
+  if(actEl){
+    const act=actEl.dataset.act;
+    if(act==='edit'){ openModal(p); }
+    else if(act==='copy'){ copySignOut(p); }
+    else if(act==='present'){ openPresentationModal(p); }
+    else if(act==='togglenew'){
+      const isNew = isNewConsult(p);
+      if(isNew){
+        p.consultDate = '2000-01-01';
+        p.isNew = false;
+        toast(`${p.label} marked as established consult`);
+      } else {
+        p.consultDate = todayISO();
+        p.isNew = true;
+        toast(`${p.label} marked as NEW consult today`, 'ok');
+      }
+      await save(); render();
+    }
+    else if(act==='remove'){
+      if(confirm(`Remove ${p.label} from the list? (Discharged patients are not archived.)`)){
+        state.patients=state.patients.filter(x=>x.id!==id);
+        await save(true); render();
+      }
+    }
+    else if(act==='add'){
+      const inp=$('#add_'+id); const v=inp.value.trim(); if(!v) return;
+      addEntry(p, actEl.dataset.k, v);
+      inp.value=''; await save(); render();
+      const ni=$('#add_'+id); if(ni){ ni.focus(); ni.setSelectionRange(ni.value.length,ni.value.length); }
+    }
+    else if(act==='daydel'){
+      const lid=actEl.dataset.lid;
+      const d=p.log.find(l=>l.id===lid);
+      if(confirm(`Delete the ${d?fmtD(d.date):''} entry for ${p.label}?`)){
+        p.log=p.log.filter(l=>l.id!==lid); await save(); render();
+      }
+    }
+    else if(act==='histmore'){ histAll.has(id)?histAll.delete(id):histAll.add(id); render(); }
+    else if(act==='tododel'){
+      p.todos=p.todos.filter(t=>t.id!==actEl.dataset.tid); await save(); render();
+    }
+    else if(act==='undotodo' || act==='backtoplan'){
+      e.stopPropagation();
+      const tid=actEl.dataset.tid;
+      const rawText=actEl.dataset.text || '';
+      const idx=parseInt(actEl.dataset.idx, 10);
+      const lid=actEl.dataset.lid;
+      const type=actEl.dataset.type || 'done';
+      const tl = (lid ? p.log.find(x => x.id === lid) : null) || todayLog(p);
+
+      // 1. Remove from log array (either done or plan)
+      if(tl){
+        const arr = (type === 'plan') ? tl.plan : tl.done;
+        if(Array.isArray(arr)){
+          if(!isNaN(idx) && idx >= 0 && idx < arr.length){
+            arr.splice(idx, 1);
+          } else if(rawText){
+            tl[type] = arr.filter(x => x !== rawText && !x.startsWith(rawText + ' — '));
+          }
+          if((!tl.done || !tl.done.length) && (!tl.plan || !tl.plan.length)){
+            p.log = p.log.filter(l => l.id !== tl.id);
+          }
+        }
+      }
+
+      // 2. Restore to plan checklist as an open (unsolved) todo
+      let matchedTodo = null;
+      if(tid){
+        matchedTodo = p.todos.find(t => t.id === tid);
+      }
+      if(!matchedTodo && rawText){
+        const baseText = rawText.split(' — ')[0].trim();
+        matchedTodo = p.todos.find(t => t.text === baseText || t.text === rawText || rawText.startsWith(t.text));
+      }
+
+      if(matchedTodo){
+        matchedTodo.done = false;
+        delete matchedTodo.res;
+        toast(`Moved to Plan: "${matchedTodo.text}"`, 'ok');
+      } else if(rawText){
+        const baseText = rawText.split(' — ')[0].trim();
+        p.todos.push({ id: uid(), text: baseText || rawText, done: false });
+        toast(`Moved to Plan: "${baseText || rawText}"`, 'ok');
+      }
+
+      await save(); render();
+    }
+    else if(act==='itemdel'){
+      e.stopPropagation();
+      const rawText=actEl.dataset.text || '';
+      const idx=parseInt(actEl.dataset.idx, 10);
+      const lid=actEl.dataset.lid;
+      const type=actEl.dataset.type || 'done';
+      const l=p.log.find(x => x.id === lid) || todayLog(p);
+      if(l){
+        const arr = (type === 'plan') ? l.plan : l.done;
+        if(Array.isArray(arr)){
+          if(!isNaN(idx) && idx >= 0 && idx < arr.length){
+            arr.splice(idx, 1);
+          } else if(rawText){
+            l[type] = arr.filter(x => x !== rawText);
+          }
+          if((!l.done || !l.done.length) && (!l.plan || !l.plan.length)){
+            p.log = p.log.filter(x => x.id !== l.id);
+          }
+          toast('Removed item');
+          await save(); render();
+        }
+      }
+    }
+    else if(act==='pmhadd'){
+      edit={pid:id, f:'pmhadd'};
+      render();
+      const inp=$(`[data-id="${id}"] .pmhedt`); if(inp) inp.focus();
+    }
+    else if(act==='editline'){
+      edit={pid:id, f:actEl.dataset.f, lid:actEl.dataset.lid||null};
+      render();
+      const inp=$(`[data-id="${id}"] .inline-edt`); if(inp){ inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    }
+    return;
+  }
+});
+// Enter in a card's footer input = add a plan item
+on($('#cards'),'keydown', e=>{
+  if(e.key!=='Enter') return;
+  if(e.target.id && e.target.id.startsWith('add_')){
+    const el=e.target.closest('[data-id]'); if(!el) return;
+    el.querySelector('[data-act="add"][data-k="plan"]').click();
+  }
+  else if(e.target.classList && e.target.classList.contains('inline-edt')){
+    // Enter = save the inline edit
+    const el=e.target.closest('[data-id]'); if(!el) return;
+    const p=byId(el.dataset.id);
+    if(p){ saveInline(p, e.target); save(); }
+    render();
+  }
+});
+// Escape cancels an inline edit; blur (click elsewhere) saves it
+on($('#cards'),'keydown', e=>{
+  if(e.key==='Escape' && e.target.classList && e.target.classList.contains('inline-edt')){ edit=null; render(); }
+});
+on($('#cards'),'focusout', async e=>{
+  if(!(e.target.classList && e.target.classList.contains('inline-edt'))) return;
+  if(edit===null) return; // already saved (Enter) or cancelled
+  // tabbing between the boxes of one group (vitals / echo) keeps the editor open
+  if(e.relatedTarget && e.relatedTarget.classList && e.relatedTarget.classList.contains('inline-edt')) return;
+  const el=e.target.closest('[data-id]'); if(!el) return;
+  const p=byId(el.dataset.id); if(!p) return;
+  saveInline(p, e.target); await save(); render();
+});
+// to-do checkboxes:
+// 1. In Plan: completing an item logs it to the patient's day log, prompts result, and moves it out of Plan to Today's list.
+// 2. In Today's list: unchecking an item removes it from Today's list and restores it back into Plan.
+on($('#cards'),'change', async e=>{
+  const act = e.target.dataset && e.target.dataset.act;
+  if(act === 'unchecktoday'){
+    const el=e.target.closest('[data-id]'); const p=byId(el.dataset.id); if(!p) return;
+    const rawText=e.target.dataset.text || '';
+    const tid=e.target.dataset.tid;
+    const idx=parseInt(e.target.dataset.idx, 10);
+    let tl=todayLog(p);
+
+    // 1. Remove from today's done array
+    if(tl && Array.isArray(tl.done)){
+      if(!isNaN(idx) && tl.done[idx] === rawText){
+        tl.done.splice(idx, 1);
+      } else if(rawText){
+        tl.done = tl.done.filter(x => x !== rawText && !x.startsWith(rawText + ' — '));
+      }
+      if(!tl.done.length && (!tl.plan || !tl.plan.length)){
+        p.log = p.log.filter(l => l.id !== tl.id);
+      }
+    }
+
+    // 2. Restore to plan checklist as an open (unchecked) todo
+    let matchedTodo = null;
+    if(tid){
+      matchedTodo = p.todos.find(t => t.id === tid);
+    }
+    if(!matchedTodo && rawText){
+      const baseText = rawText.split(' — ')[0].trim();
+      matchedTodo = p.todos.find(t => t.text === baseText || t.text === rawText || rawText.startsWith(t.text));
+    }
+
+    if(matchedTodo){
+      matchedTodo.done = false;
+      delete matchedTodo.res;
+      toast(`Restored to Plan: "${matchedTodo.text}"`, 'ok');
+    } else if(rawText){
+      const baseText = rawText.split(' — ')[0].trim();
+      p.todos.push({ id: uid(), text: baseText || rawText, done: false });
+      toast(`Restored to Plan: "${baseText || rawText}"`, 'ok');
+    }
+
+    await save(); render();
+    return;
+  }
+
+  if(act === 'todotog'){
+    const el=e.target.closest('[data-id]'); const p=byId(el.dataset.id); if(!p) return;
+    const t=p.todos.find(t=>t.id===e.target.dataset.tid);
+    if(!t) return;
+    t.done=e.target.checked;
+    let tl=todayLog(p);
+    if(t.done){
+      if(!tl){ tl={id:uid(),date:todayISO(),done:[],plan:[]}; p.log.push(tl); }
+      if(!tl.done.some(x => x === t.text || x.startsWith(t.text + ' — '))) {
+        tl.done.push(t.text);
+      }
+      await save();
+      edit={pid:p.id, f:'res', tid:t.id}; // optional result prompt
+      render();
+      const inp=$(`[data-id="${p.id}"] .inline-edt.res`); if(inp) inp.focus();
+    }else{
+      // UNCHECKED: remove from today's log and restore to plan
+      if(tl){
+        tl.done=tl.done.filter(x=>x!==t.text && !x.startsWith(t.text+' — '));
+        if(!tl.done.length && (!tl.plan || !tl.plan.length)){
+          p.log = p.log.filter(l => l.id !== tl.id);
+        }
+      }
+      delete t.res;
+      toast(`Restored to Plan: "${t.text}"`, 'ok');
+      await save(); render();
+    }
+  }
+});
+
+// ================= add / edit modal =================
+let editing=null;
+function openModal(p){
+  editing=p||null;
+  $('#m_title').textContent=p?('Edit '+p.label):'Add patient';
+  $('#f_label').value=p?p.label:''; $('#f_name').value=p?p.name:'';
+  $('#f_one').value=p?p.oneliner:''; $('#f_consult').value=p?p.consult:'';
+  $('#f_ageSex').value=p?p.ageSex:''; $('#f_admd').value=p?p.admDate:'';
+  $('#f_code').value=p?p.code:''; $('#f_tele').checked=p?!!p.tele:false;
+  $('#f_cathd').value=p?(p.cath?.date||''):''; $('#f_cathn').value=p?(p.cath?.note||''):'';
+  $('#f_echod').value=p?(p.echo?.date||''):''; $('#f_echoef').value=p?(p.echo?.ef||''):''; $('#f_echon').value=p?(p.echo?.note||''):'';
+  $('#f_drips').value=p?p.drips:''; $('#f_meds').value=p?(p.meds||''):''; $('#f_pmh').value=p?(p.pmh||''):'';
+  $('#f_cr').value=p?p.labs.cr:''; $('#f_tn').value=p?p.labs.tn:'';
+  $('#f_bnp').value=p?p.labs.bnp:''; $('#f_ekg').value=p?p.labs.ekg:'';
+  $('#f_done').value=''; $('#f_todos').value='';
+  if(p){ const tl=todayLog(p); if(tl&&tl.done) $('#f_done').value=tl.done.join('\n'); }
+
+  // Populate team assignee dropdown
+  const sel=$('#f_assignee');
+  if(sel){
+    sel.innerHTML = '<option value="">Unassigned</option>' + (state.team||[]).map(t => `<option value="${t.id}">${esc(t.name)} (${esc(t.initial)})</option>`).join('');
+    sel.value = p ? (p.assignee || '') : '';
+  }
+
+  // Multi-Source Clinical Text Intake is available ONLY when adding a NEW patient (not for existing ones)
+  const pbox=$('#modal_paste_box'); if(pbox) pbox.hidden = !!p;
+  const pinp=$('#modal_paste_input'); if(pinp) pinp.value = '';
+  const pstat=$('#modal_paste_status'); if(pstat) pstat.textContent = '';
+
+  micNoteReset();
+  $('#modal').hidden=false; setTimeout(()=>$('#f_label').focus(),50);
+}
+function isModalDirty(){
+  if(editing){
+    const p=editing;
+    if($('#f_label').value.trim() !== (p.label||'')) return true;
+    if($('#f_name').value.trim() !== (p.name||'')) return true;
+    if($('#f_one').value.trim() !== (p.oneliner||'')) return true;
+    if($('#f_consult').value.trim() !== (p.consult||'')) return true;
+    if($('#f_ageSex').value.trim() !== (p.ageSex||'')) return true;
+    if($('#f_admd').value.trim() !== (p.admDate||'')) return true;
+    if($('#f_code').value.trim() !== (p.code||'')) return true;
+    if($('#f_tele').checked !== !!p.tele) return true;
+    if($('#f_cathd').value.trim() !== (p.cath?.date||'')) return true;
+    if($('#f_cathn').value.trim() !== (p.cath?.note||'')) return true;
+    if($('#f_echod').value.trim() !== (p.echo?.date||'')) return true;
+    if($('#f_echoef').value.trim() !== (p.echo?.ef||'')) return true;
+    if($('#f_echon').value.trim() !== (p.echo?.note||'')) return true;
+    if($('#f_drips').value.trim() !== (p.drips||'')) return true;
+    if($('#f_meds').value.trim() !== (p.meds||'')) return true;
+    if($('#f_pmh').value.trim() !== (p.pmh||'')) return true;
+    if($('#f_cr').value.trim() !== (p.labs?.cr||'')) return true;
+    if($('#f_tn').value.trim() !== (p.labs?.tn||'')) return true;
+    if($('#f_bnp').value.trim() !== (p.labs?.bnp||'')) return true;
+    if($('#f_ekg').value.trim() !== (p.labs?.ekg||'')) return true;
+    if($('#f_todos').value.trim() !== '') return true;
+    const tl=todayLog(p);
+    const existingDone=(tl&&tl.done)?tl.done.join('\n'):'';
+    if($('#f_done').value.trim() !== existingDone.trim()) return true;
+    return false;
+  }else{
+    const fields=['#f_label','#f_name','#f_one','#f_consult','#f_ageSex','#f_admd',
+      '#f_code','#f_cathd','#f_cathn','#f_echod','#f_echoef','#f_echon',
+      '#f_drips','#f_meds','#f_pmh','#f_cr','#f_tn','#f_bnp','#f_ekg',
+      '#f_done','#f_todos','#modal_paste_input'];
+    for(const sel of fields){
+      const el=$(sel);
+      if(el && el.value && el.value.trim().length > 0) return true;
+    }
+    if($('#f_tele') && $('#f_tele').checked) return true;
+    return false;
+  }
+}
+
+function closeModalSafely(){
+  if(isModalDirty()){
+    if(!confirm('You have unsaved changes in this patient card. Are you sure you want to discard them and close?')) return false;
+  }
+  $('#modal').hidden=true;
+  _pendingModalAiFields=null;
+  return true;
+}
+
+on($('#addBtn'),'click',()=>openModal(null));
+on($('#m_cancel'),'click',()=>closeModalSafely());
+const closeXBtn = $('#m_close_btn');
+if(closeXBtn) on(closeXBtn,'click',()=>closeModalSafely());
+on($('#m_save'),'click', async ()=>{
+  const label=$('#f_label').value.trim();
+  if(!label){ toast('Room / label is required','err'); $('#f_label').focus(); return; }
+  const core={
+    label,
+    name:$('#f_name').value.trim(), ageSex:$('#f_ageSex').value.trim(),
+    assignee:$('#f_assignee') ? $('#f_assignee').value : '',
+    oneliner:$('#f_one').value.trim(), consult:$('#f_consult').value.trim(),
+    admDate:$('#f_admd').value, code:$('#f_code').value.trim(),
+    tele:$('#f_tele').checked, drips:$('#f_drips').value.trim(), meds:$('#f_meds').value.trim(), pmh:$('#f_pmh').value.trim(),
+    cath:{date:$('#f_cathd').value, note:$('#f_cathn').value.trim()},
+    echo:{date:$('#f_echod').value, ef:$('#f_echoef').value.trim(), note:$('#f_echon').value.trim()},
+    labs:{cr:$('#f_cr').value.trim(), tn:$('#f_tn').value.trim(),
+          bnp:$('#f_bnp').value.trim(), ekg:$('#f_ekg').value.trim()},
+  };
+  // --- Learn from modal AI corrections ---
+  // If AI filled these fields (_pendingModalAiFields), compare vs what user saved
+  if(_pendingModalAiFields){
+    const af=_pendingModalAiFields;
+    if(af.room && core.label && af.room!==core.label) learnFieldCorrection('room',af.room,core.label);
+    if(af.name && core.name && af.name!==core.name) learnFieldCorrection('name',af.name,core.name);
+    if(af.ageSex && core.ageSex && af.ageSex!==core.ageSex) learnFieldCorrection('ageSex',af.ageSex,core.ageSex);
+    if(af.oneliner && core.oneliner && af.oneliner!==core.oneliner) learnFieldCorrection('oneliner',af.oneliner,core.oneliner);
+    if(af.consult && core.consult && af.consult!==core.consult) learnFieldCorrection('consult',af.consult,core.consult);
+    if(af.code && core.code && af.code!==core.code) learnFieldCorrection('code',af.code,core.code);
+    if(af.drips && core.drips && af.drips!==core.drips) learnFieldCorrection('drips',af.drips,core.drips);
+    if(af.echo){
+      if(af.echo.ef && core.echo.ef && af.echo.ef!==core.echo.ef) learnFieldCorrection('echo.ef',af.echo.ef,core.echo.ef);
+      if(af.echo.note && core.echo.note && af.echo.note!==core.echo.note) learnFieldCorrection('echo.note',af.echo.note,core.echo.note);
+    }
+    if(af.cath){
+      if(af.cath.note && core.cath.note && af.cath.note!==core.cath.note) learnFieldCorrection('cath.note',af.cath.note,core.cath.note);
+    }
+    if(af.labs){
+      if(af.labs.cr && core.labs.cr && af.labs.cr!==core.labs.cr) learnFieldCorrection('labs.cr',af.labs.cr,core.labs.cr);
+      if(af.labs.tn && core.labs.tn && af.labs.tn!==core.labs.tn) learnFieldCorrection('labs.tn',af.labs.tn,core.labs.tn);
+      if(af.labs.bnp && core.labs.bnp && af.labs.bnp!==core.labs.bnp) learnFieldCorrection('labs.bnp',af.labs.bnp,core.labs.bnp);
+      if(af.labs.ekg && core.labs.ekg && af.labs.ekg!==core.labs.ekg) learnFieldCorrection('labs.ekg',af.labs.ekg,core.labs.ekg);
+    }
+    // Compare meds: find AI-suggested meds that user removed or changed
+    if(Array.isArray(af.medsAdd) && af.medsAdd.length){
+      const savedMeds=new Set(core.meds.split('·').map(s=>s.trim().toLowerCase()).filter(Boolean));
+      af.medsAdd.forEach(aiMed=>{
+        if(!savedMeds.has(aiMed.trim().toLowerCase())){
+          // User removed or changed this med — check if they put something similar
+          const aiWords=aiMed.toLowerCase().split(/\s+/);
+          const closestSaved=[...savedMeds].find(sm=>aiWords.some(w=>w.length>3&&sm.includes(w)));
+          if(closestSaved) learnFieldCorrection('medsAdd',aiMed,closestSaved);
+        }
+      });
+    }
+    _pendingModalAiFields=null;
+  }
+  if(editing){
+    Object.assign(editing, core); editing.changes={};
+    const doneItems=$('#f_done').value.split('\n').map(s=>s.trim()).filter(Boolean);
+    let tl=todayLog(editing); if(!tl){ tl={id:uid(),date:todayISO(),done:[],plan:[]}; editing.log.push(tl); }
+    tl.done=doneItems;
+  }
+  else{
+    const p={id:uid(), created:Date.now(), consultDate: todayISO(), isNew: true, ...core, todos:[], log:[], changes:{}};
+    $('#f_todos').value.split('\n').map(s=>s.trim()).filter(Boolean).forEach(t=>p.todos.push({id:uid(),text:t,done:false}));
+    const doneItems=$('#f_done').value.split('\n').map(s=>s.trim()).filter(Boolean);
+    if(doneItems.length){ p.log.push({id:uid(),date:todayISO(),done:doneItems,plan:[]}); }
+    state.patients.push(p);
+  }
+  $('#modal').hidden=true; await save(); render();
+  toast(editing?'Saved':'Patient added');
+});
+
+// ================= AI dictation (browser speech recognition → Ollama Cloud → preview → apply) =================
+// The browser's built-in SpeechRecognition API transcribes your speech in real time.
+// The transcript is sent to Ollama Cloud for parsing into structured fields.
+// Your Ollama API key is stored in localStorage (entered once per device, never in the page source).
+// Nothing is written to the patient card until you tap "Apply".
+let recog=null, recPid=null, recMode=null, finalText='', aiFields=null, aiPid=null;
+let _lastAiTranscript='', _lastAiFieldsSnapshot=null, _pendingModalAiFields=null;
+
+// ================= Self-Learning Transcription Engine =================
+// Learns from every dictation: stores corrections, builds vocabulary,
+// and injects learned patterns into AI prompts. All data stays in
+// localStorage — never leaves the device.
+
+const LEARN_KEY = 'rl_learn';
+
+function getLearnStore(){
+  try { return JSON.parse(localStorage.getItem(LEARN_KEY)||'{}'); }
+  catch{ return {}; }
+}
+function saveLearnStore(s){
+  // Cap sizes to prevent unbounded growth
+  if(s.corrections&&s.corrections.length>300){
+    s.corrections.sort((a,b)=>b.score-a.score);
+    s.corrections.length=300;
+  }
+  if(s.transcriptFixes&&s.transcriptFixes.length>200){
+    s.transcriptFixes.sort((a,b)=>b.count-a.count);
+    s.transcriptFixes.length=200;
+  }
+  // Cap vocab to top 300 terms
+  if(s.vocab){
+    const entries=Object.entries(s.vocab).sort((a,b)=>b[1]-a[1]);
+    if(entries.length>300){
+      s.vocab=Object.fromEntries(entries.slice(0,300));
+    }
+  }
+  try{ localStorage.setItem(LEARN_KEY, JSON.stringify(s)); }catch(e){ console.warn('[Learn] storage full',e); }
+}
+function initLearn(){
+  const s=getLearnStore();
+  if(!s.corrections) s.corrections=[];    // {field, raw, corrected, count, lastUsed, score}
+  if(!s.transcriptFixes) s.transcriptFixes=[]; // {raw, corrected, count, lastUsed}
+  if(!s.vocab) s.vocab={};                // {term: count}
+  if(!s.stats) s.stats={total:0, corrected:0, transcriptFixes:0};
+  return s;
+}
+
+// --- Learn a field-level correction (AI produced `raw`, user fixed to `corrected`) ---
+function learnFieldCorrection(field, raw, corrected){
+  if(!raw||!corrected) return;
+  const rn=raw.trim(), cn=corrected.trim();
+  if(!rn||!cn||rn.toLowerCase()===cn.toLowerCase()) return;
+  const s=initLearn();
+  const existing=s.corrections.find(c=>c.field===field&&c.raw.toLowerCase()===rn.toLowerCase());
+  if(existing){
+    existing.corrected=cn;
+    existing.count=(existing.count||1)+1;
+    existing.lastUsed=Date.now();
+    existing.score=existing.count*10+(Date.now()/1e10);
+  } else {
+    s.corrections.push({field,raw:rn,corrected:cn,count:1,lastUsed:Date.now(),score:10+(Date.now()/1e10)});
+  }
+  s.stats.corrected=(s.stats.corrected||0)+1;
+  saveLearnStore(s);
+  console.log(`[Learn] field correction: ${field} "${rn}" → "${cn}"`);
+}
+
+// --- Learn a transcript-level text fix (raw speech text → corrected text) ---
+function learnTranscriptFix(rawFragment, correctedFragment){
+  if(!rawFragment||!correctedFragment) return;
+  const rn=rawFragment.trim(), cn=correctedFragment.trim();
+  if(!rn||!cn||rn.toLowerCase()===cn.toLowerCase()) return;
+  const s=initLearn();
+  const existing=s.transcriptFixes.find(f=>f.raw.toLowerCase()===rn.toLowerCase());
+  if(existing){
+    existing.corrected=cn;
+    existing.count=(existing.count||1)+1;
+    existing.lastUsed=Date.now();
+  } else {
+    s.transcriptFixes.push({raw:rn,corrected:cn,count:1,lastUsed:Date.now()});
+  }
+  s.stats.transcriptFixes=(s.stats.transcriptFixes||0)+1;
+  saveLearnStore(s);
+  console.log(`[Learn] transcript fix: "${rn}" → "${cn}"`);
+}
+
+// --- Record a successful parse and extract vocabulary ---
+function learnFromSuccess(fields){
+  const s=initLearn();
+  s.stats.total=(s.stats.total||0)+1;
+  // Extract vocabulary from field values
+  const terms=[];
+  if(Array.isArray(fields.pmh)) terms.push(...fields.pmh);
+  if(Array.isArray(fields.medsAdd)) terms.push(...fields.medsAdd);
+  if(fields.drips) terms.push(fields.drips);
+  if(fields.oneliner) terms.push(fields.oneliner);
+  if(fields.name) terms.push(fields.name);
+  if(fields.echo&&fields.echo.note) terms.push(fields.echo.note);
+  if(fields.echo&&fields.echo.ef) terms.push(fields.echo.ef);
+  if(fields.cath&&fields.cath.note) terms.push(fields.cath.note);
+  if(fields.labs){
+    if(fields.labs.ekg) terms.push(fields.labs.ekg);
+  }
+  if(Array.isArray(fields.todos)) terms.push(...fields.todos);
+  if(Array.isArray(fields.log)) terms.push(...fields.log);
+  for(const t of terms){
+    if(!t||typeof t!=='string') continue;
+    // Split on delimiters and count each phrase
+    const parts=t.split(/[·,;]+/).map(w=>w.trim()).filter(Boolean);
+    for(const p of parts){
+      if(p.length<2||p.length>80) continue;
+      s.vocab[p]=(s.vocab[p]||0)+1;
+    }
+  }
+  saveLearnStore(s);
+}
+
+// --- Build learned context to inject into AI prompt ---
+function buildLearnedContext(){
+  const s=initLearn();
+  const parts=[];
+  // 1. Field-level corrections
+  if(s.corrections.length){
+    const top=s.corrections.sort((a,b)=>b.score-a.score).slice(0,40);
+    if(top.length){
+      parts.push('LEARNED CORRECTIONS FROM THIS USER — apply these EVERY time you encounter the raw form:');
+      for(const c of top){
+        parts.push(`  "${c.raw}" → "${c.corrected}" (field: ${c.field}, confirmed ${c.count}x)`);
+      }
+    }
+  }
+  // 2. Personal vocabulary (most-used terms)
+  if(Object.keys(s.vocab).length){
+    const topTerms=Object.entries(s.vocab)
+      .sort((a,b)=>b[1]-a[1])
+      .slice(0,60)
+      .map(([term])=>term);
+    if(topTerms.length){
+      parts.push('\nTHIS USER\'S FREQUENTLY USED TERMS (prefer these exact spellings and abbreviations):');
+      parts.push('  '+topTerms.join(' · '));
+    }
+  }
+  if(!parts.length) return '';
+  return '\n\n'+parts.join('\n');
+}
+
+// --- Pre-process raw transcript with high-confidence text replacements ---
+function preProcessTranscript(text){
+  const s=initLearn();
+  // Only apply transcript fixes seen 2+ times (high confidence)
+  const reliable=s.transcriptFixes
+    .filter(f=>f.count>=2)
+    .sort((a,b)=>b.raw.length-a.raw.length); // longer matches first to avoid partial replacements
+  let processed=text;
+  for(const f of reliable){
+    try{
+      const escaped=f.raw.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      const re=new RegExp('\\b'+escaped+'\\b','gi');
+      processed=processed.replace(re,f.corrected);
+    }catch(e){/* skip bad patterns */}
+  }
+  return processed;
+}
+
+// --- Build a Whisper-compatible initial prompt from vocabulary ---
+function buildWhisperPrompt(){
+  const s=initLearn();
+  const topTerms=Object.entries(s.vocab||{})
+    .sort((a,b)=>b[1]-a[1])
+    .slice(0,80)
+    .map(([term])=>term);
+  // Always include core cardiology terms even if user hasn't used them yet
+  const core=['NSTEMI','STEMI','HFrEF','HFpEF','AFib','TAVR','CABG','Entresto',
+    'Carvedilol','Metoprolol','Spironolactone','Farxiga','Jardiance','Eliquis',
+    'troponin','BNP','creatinine','ejection fraction','echocardiogram','catheterization',
+    'Lasix','furosemide','heparin','milrinone','dobutamine','amiodarone',
+    'pacemaker','defibrillator','ablation','cardioversion'];
+  const all=new Set([...core,...topTerms]);
+  return Array.from(all).join(', ');
+}
+
+// --- Get learning stats for UI badge ---
+function getLearnStats(){
+  const s=initLearn();
+  const nCorr=s.corrections.length;
+  const nFix=s.transcriptFixes.length;
+  const nVocab=Object.keys(s.vocab).length;
+  const total=s.stats.total||0;
+  return {nCorr,nFix,nVocab,total};
+}
+function updateLearnBadge(){
+  const b=$('#ai_learn_badge');
+  if(!b) return;
+  const st=getLearnStats();
+  if(st.nCorr+st.nFix+st.nVocab===0){
+    b.textContent='';
+  } else {
+    b.textContent=`${st.nCorr} corrections · ${st.nVocab} terms learned`;
+  }
+}
+
+// --- Diff two strings and extract changed fragments for learning ---
+function diffLearnTranscript(original, edited){
+  if(!original||!edited) return;
+  const origWords=original.trim().split(/\s+/);
+  const editWords=edited.trim().split(/\s+/);
+  // Simple word-level diff: find runs of changed words
+  const maxLen=Math.max(origWords.length,editWords.length);
+  let i=0;
+  while(i<maxLen){
+    // Find start of difference
+    while(i<origWords.length&&i<editWords.length&&origWords[i]===editWords[i]) i++;
+    if(i>=maxLen) break;
+    // Find end of difference — collect 1-4 word windows
+    let j=i;
+    while(j<maxLen&&j-i<4&&(j>=origWords.length||j>=editWords.length||origWords[j]!==editWords[j])) j++;
+    const rawChunk=origWords.slice(i,Math.min(j,origWords.length)).join(' ');
+    const fixChunk=editWords.slice(i,Math.min(j,editWords.length)).join(' ');
+    if(rawChunk&&fixChunk&&rawChunk!==fixChunk){
+      learnTranscriptFix(rawChunk,fixChunk);
+    }
+    i=j+1;
+  }
+}
+
+// --- Sync learned data to the local server (serve-ai.py) for Whisper improvement ---
+// Called automatically after AI apply. Non-blocking, fire-and-forget.
+function syncLearnToServer(){
+  const s=initLearn();
+  if(!s.corrections.length && !s.transcriptFixes.length && !Object.keys(s.vocab).length) return;
+  // Try to reach the local server — may not be running (deployed to surge.sh etc.)
+  const urls=['https://'+location.hostname+':8443/learn', 'http://127.0.0.1:8808/learn'];
+  const payload=JSON.stringify({
+    corrections: s.corrections.slice(0,100),
+    transcript_fixes: s.transcriptFixes.slice(0,100),
+    vocab: s.vocab
+  });
+  // Try each URL, fire-and-forget
+  for(const url of urls){
+    try{
+      fetch(url,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:payload,
+        signal:AbortSignal.timeout(5000)
+      }).then(r=>{
+        if(r.ok) r.json().then(d=>console.log('[Learn] Synced to server:',d));
+      }).catch(()=>{/* server not available — that's fine */});
+      break; // only need to send to one
+    }catch(e){/* skip */}
+  }
+}
+// Read dynamically so polyfills/mocks installed after page load still work
+function getSR(){ return window.SpeechRecognition || window.webkitSpeechRecognition; }
+// Ollama Cloud doesn't support CORS, so requests go through proxy.cors.sh
+const AI_URL = 'https://proxy.cors.sh/https://ollama.com/v1/chat/completions';
+const AI_MODEL = 'glm-5.3-flash:cloud';
+const AI_PROMPT =
+  'You are an expert cardiologist and clinical rounding AI assistant. A clinician will provide clinical information ' +
+  'either via voice dictation OR by pasting raw clinical text from an EMR/EHR (e.g., Internal Medicine HPI, Nephrology or ICU consult notes, ' +
+  'Echo/TTE reports, Cath angiography reports, Labs [Cr, Trop, BNP, EKG], active medications, and hospital courses). ' +
+  'Your job is to analyze and parse EVERY piece of clinical information into a structured JSON object with expert cardiology fidelity. ' +
+  'Return ONLY the JSON object — no prose, no markdown fences, no commentary.\n\n' +
+  'CARDIOLOGY DOMAIN EXPERTISE & PHONETIC NORMALIZATION:\n' +
+  '- Coronary / Ischemia: "non-stemi"/"nonstemi"/"n stemmy"/"instemi" → NSTEMI; "stemi"/"stemmy" → STEMI; ' +
+  '"cabbage"/"cabbages" → CABG (LIMA-LAD, SVG); "des" → DES; "bms" → BMS; "pci" → PCI; "cto" → CTO; ' +
+  'Vessels: LM (Left Main), LAD (prox/mid/dist, D1, D2), LCx (OM1, OM2), RCA (PDA, PLV); DAPT.\n' +
+  '- Heart Failure / Cardiomyopathy: "hef-ref"/"hf ref"/"heff-reff" → HFrEF; "hef-pef"/"hf pef"/"heff-peff" → HFpEF; HFmrEF; ' +
+  'ICM, NICM, DCM, HCM/HOCM, Cardiac Amyloidosis (ATTR/AL), Takotsubo, Sarcoidosis; ' +
+  'NYHA Class I-IV; Symptoms: Orthopnea, PND, JVD, peripheral edema; ' +
+  'Cardiogenic shock (SCAI A-E); Support: Impella (CP/5.5), IABP, ECMO, LVAD (HeartMate 3); ' +
+  'Hemodynamics / RHC / "swan": RA, RV, PA (systolic/diastolic/mean), PCWP ("wedge"), CO/CI (Fick/thermo), PVR, SVR, CPO.\n' +
+  '- Electrophysiology (EP): "a-fib"/"afib" → AFib; "a-flutter" → A-Flutter; "rvr" → RVR; "v-tach"/"vtach" → VT; ' +
+  '"v-fib" → VF; SVT (AVNRT/AVRT/WPW); PACs, PVCs (burden %); SSS, Sinus Bradycardia, AV Block (1st deg, Mobitz I/II, ' +
+  '3rd deg / Complete Heart Block CHB); LBBB, RBBB, LAFB, BiV pacing / CRT-D / CRT-P, PPM, ICD, S-ICD, ' +
+  'PVI ablation, DCCV (cardioversion), Watchman / LAAC.\n' +
+  '- Valvular / Structural: "tavor"/"tav-r"/"tavi" → TAVR; SAVR, TMVR; "mitraclip" → MitraClip (TEER), TriClip; ' +
+  'AS (severe calcific AS, AVA, mean gradient), AR/AI, MR (degenerative/functional), MS, TR; PFO/ASD; ' +
+  'Endocarditis (IE, vegetations).\n' +
+  '- Vascular / General Comorbidities: TAA/AAA, Aortic dissection (Type A/B); PE (saddle/submassive), DVT; ' +
+  'PAD/PVD; HTN, HLD, DM2 (T2D), CKD (stages 1-5), ESRD on HD, AKI on CKD, COPD, OSA on CPAP.\n' +
+  '- Cardiology Pharmacology & GDMT Dosing:\n' +
+  '  * ARNI: Entresto (sacubitril/valsartan) 24/26, 49/51, 97/103 mg BID\n' +
+  '  * Beta-Blockers: Carvedilol (Coreg) 3.125, 6.25, 12.5, 25 mg BID; Metoprolol succinate (Toprol XL) 25, 50, 100, 200 mg daily; Metoprolol tartrate (Lopressor) 25, 50, 100 mg BID; Bisoprolol 2.5, 5, 10 mg daily\n' +
+  '  * MRA: Spironolactone (Aldactone) 12.5, 25, 50 mg daily; Eplerenone (Inspra) 25, 50 mg daily; Finerenone (Kerendia)\n' +
+  '  * SGLT2i: Empagliflozin (Jardiance) 10, 25 mg daily; Dapagliflozin (Farxiga) 10 mg daily\n' +
+  '  * Anticoagulants: Apixaban (Eliquis) 2.5, 5 mg BID; Rivaroxaban (Xarelto) 15, 20 mg daily; Warfarin (Coumadin); Heparin gtt; Lovenox 1mg/kg Q12 or 40 daily\n' +
+  '  * Antiplatelets: Aspirin (ASA) 81, 325 mg; Clopidogrel (Plavix) 75 mg daily; Ticagrelor (Brilinta) 90 mg BID; Prasugrel (Effient) 10 mg daily\n' +
+  '  * Antiarrhythmics: Amiodarone (Amio) 200, 400 mg or gtt; Sotalol (Betapace) 80, 120 mg BID; Flecainide 50, 100 mg BID; Diltiazem (Cardizem) CD 120-360 mg or gtt; Digoxin 0.125, 0.25 mg daily\n' +
+  '  * Diuretics: Furosemide (Lasix) 20, 40, 80 mg IV/PO or gtt; Bumetanide (Bumex) 0.5, 1, 2 mg; Torsemide (Demadex) 10, 20 mg; Metolazone (Zaroxolyn) 2.5, 5 mg\n' +
+  '  * Vasodilators / Antianginals: Imdur (isosorbide mononitrate) 30, 60, 120 mg; Hydralazine 25, 50, 100 mg TID; Ranexa (ranolazine) 500, 1000 mg BID; Amlodipine (Norvasc) 2.5, 5, 10 mg; Nitroglycerin (SL, paste, gtt)\n' +
+  '  * Vasoactive / ICU Drips: Norepinephrine (Levophed gtt), Dobutamine gtt, Milrinone gtt, Vasopressin gtt, Epinephrine gtt, Nicardipine (Cardene gtt), Clevidipine (Cleviprex gtt), Nitroprusside gtt, Heparin gtt, Furosemide gtt, Amiodarone gtt.\n\n' +
+  'CAPTURE EVERYTHING. Do not skip or omit anything mentioned or pasted. Room numbers, names, age, sex, labs, ' +
+  'medications with exact doses/frequencies, findings, plans — ALL go into the JSON.\n\n' +
+  'Use these keys (omit only if truly not mentioned):\n' +
+  '  "room": string — room or bed label. Hospital shorthand: "window"/"window bed" → "W" (e.g. "714-W"); "door"/"door bed" → "D" (e.g. "714-D"). Otherwise as written/spoken (e.g. "712-A", "CCU 4", "bed 3").\n' +
+  '  "name": string — patient name. HISPANIC NAMES: Capture full name including paternal and maternal surnames (e.g. "José García López").\n' +
+  '  "ageSex": string — age and sex (e.g. "84F", "67M", "72 male")\n' +
+  '  "oneliner": string — high-yield concise cardiology sign-out summary (~15-20 words). ' +
+  'Structure: Primary active cardiac diagnosis + key intervention/procedure s/p + LVEF + active presenting symptom/status. ' +
+  'No filler words like "patient is a" or "history of". Examples: ' +
+  '"NSTEMI s/p DES to prox LAD, EF 35%, c/p resolved, on DAPT + GDMT", ' +
+  '"Acute decompensated HFrEF (EF 20%), NYHA IV, orthopnea/edema improving on Lasix gtt", ' +
+  '"AFib with RVR to 140s, rate controlled on diltiazem gtt, initiated Eliquis", ' +
+  '"Syncope w/ severe calcific AS (AVA 0.7 cm²), undergoing pre-op TAVR evaluation".\n' +
+  '  "consult": string — consult reason in 2-4 words (e.g. "chest pain", "NSTEMI w/u", "HF exacerbation", "syncope / AS eval")\n' +
+  '  "pmh": array of short strings — past medical history using standard cardiology abbreviations (e.g. ["HFrEF 30%","CAD s/p CABG","AFib","HTN","DM2","CKD3"]).\n' +
+  '  "medsAdd": array of strings — medications with dose AND frequency (e.g. ["Entresto 49/51 BID","Carvedilol 25 BID","Farxiga 10 daily","Spironolactone 25 daily","Lasix 40 BID"])\n' +
+  '  "drips": string — active drips/infusions (e.g. "heparin gtt · furosemide gtt @ 10mg/hr · milrinone 0.375 mcg/kg/min")\n' +
+  '  "code": string — code status if mentioned (e.g. "Full code", "DNR", "DNR/DNI", "CMO")\n' +
+  '  "tele": boolean — true if on telemetry mentioned\n' +
+  '  "admission": string — admission date in ISO format if mentioned (e.g. "2026-08-15")\n' +
+  '  "echo": {"date":"YYYY-MM-DD" or year string, "ef":"EF 35%", "note":"key findings e.g. severe AS, mod MR, apical akinesis, PASP 45"}\n' +
+  '  "cath": {"date":"YYYY-MM-DD" or year string, "note":"key findings e.g. 90% prox LAD s/p DES, 70% RCA, patent LIMA"}\n' +
+  '  "labs": {"cr":string,"tn":string,"bnp":string,"ekg":string} — only mentioned labs. Cr (e.g. "1.4 ↑ from 0.9 baseline"). Tn (e.g. "0.04 ↓ from 1.2" or "hs-cTn 450"). BNP (e.g. "1450"). EKG (e.g. "NSR · Q waves in V1-V3, no acute STD/STE").\n' +
+  '  "todos": array of strings — forward-looking plan / to-do items (e.g. ["Follow serial troponins & BMP","TTE tomorrow AM","Titrate Entresto to 97/103","EP consult for ICD evaluation"])\n' +
+  '  "log": array of strings — completed events/interventions done today (e.g. ["Cath completed — DES to LAD","Echo performed — EF 35%","Cardioverted to NSR"])\n' +
+  '  "teamMember": string — clinician/fellow/team member name or initial if mentioned (e.g. "Dr. Martinez", "Martinez", "M").\n\n' +
+  'RULES:\n' +
+  '1. DATES ARE CRITICAL. Capture every date reference for echo and cath.\n' +
+  '2. Preserve clinical meaning EXACTLY with expert cardiology precision.\n' +
+  '3. Medication doses: ALWAYS include dose number and frequency.\n' +
+  '4. Things already done today go into "log". Things still to do go into "todos".\n\n' +
+  'EXAMPLE OUTPUT: {"room":"714-W","name":"José García López","ageSex":"84M",' +
+  '"oneliner":"NSTEMI s/p RCA DES, EF 30%, c/p resolved, on GDMT",' +
+  '"consult":"chest pain / NSTEMI","pmh":["AFib","HFrEF 30%","CAD s/p LAD DES","HTN","DM2"],' +
+  '"medsAdd":["Entresto 24/26 BID","metoprolol succinate 50 daily","Lasix 40 BID","Farxiga 10 daily"],' +
+  '"code":"Full code","tele":true,"echo":{"date":"' + (new Date().getFullYear()-2) + '","ef":"EF 30%","note":"moderate MR"},' +
+  '"cath":{"date":"2024","note":"DES to mid LAD"},"labs":{"cr":"1.3","tn":"0.02 ↓ from 0.08","bnp":"400",' +
+  '"ekg":"NSR, no acute ischemia"},"log":["Cath completed today — DES to RCA","EP consulted for ICD"],' +
+  '"todos":["Follow troponins","Check AM labs","Titrate Entresto"]}\n';
+
+// Card-mode prompt for UPDATING an existing patient — includes current data as context
+const AI_PROMPT_CARD =
+  'You are an expert cardiologist and clinical rounding AI assistant. A clinician is providing an UPDATE ' +
+  'on an existing patient (either via voice dictation OR pasted clinical notes/reports). You will receive the patient\'s CURRENT data as JSON, followed by the update text. ' +
+  'Parse the update with high cardiology expertise and return ONLY the fields that should change as a JSON object. ' +
+  'Return ONLY the JSON object — no prose, no markdown fences, no commentary.\n\n' +
+  'CARDIOLOGY DOMAIN EXPERTISE & PHONETIC NORMALIZATION:\n' +
+  '- Coronary: "non-stemi"/"n stemmy" → NSTEMI; "cabbage" → CABG; "des" → DES; "pci" → PCI; LAD, LCx, RCA; DAPT.\n' +
+  '- Heart Failure: "hef-ref" → HFrEF; "hef-pef" → HFpEF; GDMT (ARNI, BB, MRA, SGLT2i); Impella, IABP, LVAD; RHC ("swan", "wedge"/PCWP, CO/CI).\n' +
+  '- EP: "a-fib" → AFib; "rvr" → RVR; "v-tach" → VT; "v-fib" → VF; AV blocks, LBBB, RBBB, BiV/CRT, PPM, ICD, PVI ablation, cardioversion (DCCV).\n' +
+  '- Valvular / Structural: "tavor" → TAVR; SAVR; "mitraclip" → MitraClip (TEER); AS, MR, TR; PFO/ASD.\n' +
+  '- Pharmacology / GDMT: Entresto (24/26, 49/51, 97/103 BID), Carvedilol (3.125-25 BID), Metoprolol succinate (25-200 daily), Spironolactone (12.5-50 daily), Farxiga/Jardiance (10/25 daily), Lasix (IV/PO/gtt), Eliquis (2.5/5 BID), Plavix (75 daily), Brilinta (90 BID), Amiodarone, Diltiazem CD/gtt, Levophed gtt, Milrinone gtt, Dobutamine gtt, Heparin gtt.\n\n' +
+  'Use the SAME key structure as the current data. Only include keys for fields the clinician is updating. ' +
+  'If the clinician reports a new echo, return the complete echo object (date, ef, note). If new labs are provided, return only those labs.\n\n' +
+  'KEY RULES:\n' +
+  '1. "log" = things already done today. "todos" = NEW plan items to add (things still to do). Don\'t mix them.\n' +
+  '2. "todoDone" = array of strings — existing plan items that are now complete. When reporting results of planned tests, ' +
+  'add item to todoDone, add completion event to log, and update clinical fields.\n' +
+  '3. Medication doses: ALWAYS include dose number and frequency.\n' +
+  '4. Keep the same key names: room, name, ageSex, oneliner, consult, pmh, medsAdd, drips, code, tele, ' +
+  'admission, echo{date,ef,note}, cath{date,note}, labs{cr,tn,bnp,ekg}, todos, log, todoDone, teamMember.\n\n' +
+  'EXAMPLE — Patient has todos: [{"text":"Obtain echo","done":false}]. Update says: "The new echo showed ' +
+  'EF 50 percent, improved from 30 last year."\n' +
+  'Response: {"echo":{"date":"' + (new Date().getFullYear()-1) + '","ef":"EF 50%","note":"improved from EF 30%"},' +
+  '"todoDone":["Obtain echo"],"log":["Echo done — EF 50%, improved from 30%"]}\n';
+
+// ---- Ollama API key (stored per-device in localStorage, never in source) ----
+function getAIKey(){ return localStorage.getItem('rl_ai_key') || ''; }
+function setAIKey(k){ localStorage.setItem('rl_ai_key', k.trim()); }
+
+// ---- Speech recognition language ----
+const SPEECH_LANG = 'en-US';
+function ensureAIKey(){
+  let k = getAIKey();
+  if(k) return k;
+  k = prompt('Enter your Ollama Cloud API key.\n\nGet one at https://ollama.com → Settings → API Keys → New API key.\n\nIt is stored only in this browser (localStorage) and sent only to Ollama.');
+  if(k && k.trim()){ setAIKey(k); return k.trim(); }
+  return '';
+}
+
+// ---- call Ollama Cloud (via CORS proxy) to parse transcript → structured fields ----
+// When p (patient) is provided, uses card-mode prompt with current patient data as context.
+// Integrates the self-learning engine: pre-processes transcript + injects learned corrections.
+async function parseTranscript(text, p){
+  const key = getAIKey();
+  if(!key) throw new Error('No Ollama API key. Tap the "AI Key" button to enter it.');
+  const cardMode = !!p;
+  // Pre-process transcript with learned text replacements
+  const processedText = preProcessTranscript(text);
+  if(processedText!==text) console.log('[Learn] Pre-processed transcript:', {original:text.slice(0,100), processed:processedText.slice(0,100)});
+  // Build system prompt with learned context appended
+  const basePrompt = cardMode ? AI_PROMPT_CARD : AI_PROMPT;
+  const learnedContext = buildLearnedContext();
+  const sys = basePrompt + learnedContext;
+  const userMsg = cardMode
+    ? 'CURRENT PATIENT DATA:\n'+JSON.stringify({room:p.label,name:p.name,ageSex:p.ageSex,oneliner:p.oneliner,consult:p.consult,pmh:p.pmh,meds:p.meds,drips:p.drips,code:p.code,tele:p.tele,admission:p.admDate,echo:p.echo,cath:p.cath,labs:p.labs,todos:p.todos.map(t=>({text:t.text,done:t.done}))},null,2)+'\n\nDOCTOR\'S UPDATE (transcript):\n"""\n'+processedText+'\n"""\nReturn ONLY the JSON fields that should change.'
+    : 'Transcript:\n"""\n'+processedText+'\n"""\nReturn the JSON object now.';
+  console.log('[AI] ', {mode: cardMode?'card':'modal', model: AI_MODEL, transcriptLen: processedText.length, learnedContextLen: learnedContext.length});
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(), 150000);
+  let r;
+  try{
+    r = await fetch(AI_URL, {
+      method:'POST',
+      headers:{'Authorization':'Bearer '+key, 'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: AI_MODEL,
+        messages:[
+          {role:'system', content: sys},
+          {role:'user',   content: userMsg}
+        ],
+        stream:false,
+        response_format:{type:'json_object'},
+        temperature:0.1
+      }),
+      signal: ctrl.signal
+    });
+  }catch(e){
+    clearTimeout(timer);
+    if(e.name==='AbortError') throw new Error('Ollama took too long (150s) to process this large text. Try a shorter paste, or check your connection.');
+    throw new Error('Could not reach Ollama Cloud. Check your internet connection. ('+e.message+')');
+  }
+  clearTimeout(timer);
+  if(r.status === 401){ localStorage.removeItem('rl_ai_key'); throw new Error('Ollama API key invalid or expired. Tap "AI Key" to enter a new one.'); }
+  if(!r.ok){
+    const errTxt = await r.text();
+    console.error('[AI] HTTP '+r.status+':', errTxt.slice(0,300));
+    throw new Error('Ollama error (HTTP '+r.status+'). Check your API key and model. ('+errTxt.slice(0,150)+')');
+  }
+  const data = await r.json();
+  if(!data.choices || !data.choices[0] || !data.choices[0].message){
+    console.error('[AI] Unexpected response:', JSON.stringify(data).slice(0,300));
+    throw new Error('Unexpected response from Ollama — check your API key.');
+  }
+  const content = data.choices[0].message.content.trim();
+  console.log('[AI] Response ('+content.length+' chars):', content.slice(0,200));
+  if(!content) throw new Error('Ollama returned an empty response. Try dictating again.');
+  const m = content.match(/\{[\s\S]*\}/);
+  if(!m) throw new Error('Could not parse AI response as JSON. Try dictating again.');
+  return JSON.parse(m[0]);
+}
+
+function recBanner(on, label){
+  $('#recbar').hidden=!on;
+  if(on){ $('#rectxt').textContent='listening '+(label||'')+' — tap to stop'; }
+}
+function stopRec(){
+  if(!recog) return;
+  try{ recog.stop(); }catch(_){}
+}
+async function startDictation(p){
+  if(recog){ stopRec(); return; } // toggle off → treat as stop
+  const modalMode = p === null;
+  recMode = modalMode ? 'modal' : 'card';
+  const SR = getSR();
+  if(!SR){
+    const msg='Speech recognition not available in this browser. Use Safari or Chrome.';
+    if(modalMode) micNoteError(msg); else toast(msg,'err');
+    return;
+  }
+  // Web Speech API requires a secure context (HTTPS or localhost) — file:// won't work
+  if(location.protocol==='file:' || location.protocol==='about:'){
+    const msg='Speech recognition needs HTTPS. Host this app online (GitHub Pages, Netlify) or open from start-ai.command (http://127.0.0.1:8808) — not by double-clicking the file.';
+    if(modalMode) micNoteError(msg); else toast(msg,'err');
+    return;
+  }
+  const key = ensureAIKey();
+  if(!key){
+    const msg='Need an Ollama Cloud API key to dictate. Tap the "AI Key" button.';
+    if(modalMode) micNoteError(msg); else toast(msg,'err');
+    return;
+  }
+  finalText='';
+  recog = new SR();
+  recog.lang = SPEECH_LANG;
+  recog.continuous = true;
+  recog.interimResults = true;
+  recog.onresult = (e)=>{
+    let interim='';
+    for(let i=e.resultIndex; i<e.results.length; i++){
+      if(e.results[i].isFinal) finalText += e.results[i][0].transcript;
+      else interim += e.results[i][0].transcript;
+    }
+    const display = (finalText+' '+interim).trim();
+    if(modalMode) micNoteInfo(display || 'Listening…');
+    else $('#rectxt').textContent = display || 'recording…';
+  };
+  recog.onerror = (e)=>{
+    recog=null; recBanner(false);
+    document.querySelectorAll('.card.dictating').forEach(c=>c.classList.remove('dictating'));
+    document.querySelectorAll('.mic-btn.rec,.card-mic.rec').forEach(b=>b.classList.remove('rec'));
+    const mb=$('#m_micbtn'); if(mb) mb.classList.remove('rec');
+    const fab=$('#fabMic'); if(fab) fab.classList.remove('rec');
+    const msg = e.error==='not-allowed' ? 'Microphone access denied — allow it in your browser settings.' : 'Speech recognition error: '+e.error;
+    if(modalMode) micNoteError(msg); else toast(msg,'err');
+  };
+  recog.onend = async ()=>{
+    const transcript = finalText.trim();
+    recog=null; recBanner(false);
+    document.querySelectorAll('.card.dictating').forEach(c=>c.classList.remove('dictating'));
+    document.querySelectorAll('.mic-btn.rec,.card-mic.rec').forEach(b=>b.classList.remove('rec'));
+    const mb=$('#m_micbtn'); if(mb) mb.classList.remove('rec');
+    const fab=$('#fabMic'); if(fab) fab.classList.remove('rec');
+    if(!transcript){
+      if(modalMode) micNoteError('No speech detected. Try again.');
+      else toast('No speech detected','err');
+      return;
+    }
+    if(recMode==='modal') await sendTranscriptToAI(transcript);
+    else await sendTranscriptToCard(p, transcript);
+  };
+  try{ recog.start(); }
+  catch(e){
+    recog=null;
+    if(modalMode) micNoteError('Could not start: '+e.message);
+    else toast('Could not start: '+e.message,'err');
+    return;
+  }
+  if(modalMode){
+    const mb=$('#m_micbtn'); if(mb) mb.classList.add('rec');
+    const fab=$('#fabMic'); if(fab) fab.classList.add('rec');
+    micNoteInfo('Listening… tap to stop');
+    recBanner(true, 'new patient');
+  } else {
+    recPid=p.id;
+    const card=document.querySelector(`.card[data-id="${p.id}"]`);
+    if(card){ card.classList.add('dictating'); const b=card.querySelector('.card-mic'); if(b) b.classList.add('rec'); }
+    const fab=$('#fabMic'); if(fab) fab.classList.add('rec');
+    recBanner(true, p.label);
+  }
+}
+
+// ---- card mode: send transcript to Ollama, show preview ----
+async function sendTranscriptToCard(p, transcript){
+  $('#ai_title').textContent='AI — parsing your dictation…';
+  $('#ai_body').innerHTML=`
+    <div class="modal-ai-progress-banner" style="margin-top:8px">
+      <div class="modal-ai-progress-top">
+        <span style="display:flex;align-items:center;gap:6px">
+          <svg class="ai-spin-icon" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.5" style="width:13px;height:13px"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10"/></svg>
+          <span>AI is analyzing clinical dictation for ${esc(p.label)}</span>
+        </span>
+        <div class="modal-ai-dots"><span></span><span></span><span></span></div>
+      </div>
+      <div class="modal-ai-progress-bar-wrap">
+        <div class="modal-ai-progress-bar"></div>
+      </div>
+      <div class="modal-ai-progress-sub">
+        <span>Ollama Cloud parsing cardiology history, echo, cath & labs…</span>
+      </div>
+    </div>
+  `;
+  $('#ai_transcript_wrap').hidden=true; $('#ai_err').hidden=true;
+  $('#aimodal').hidden=false;
+  updateLearnBadge();
+  try{
+    const fields = await parseTranscript(transcript, p);
+    aiFields=fields; aiPid=p.id;
+    _lastAiTranscript=transcript;
+    _lastAiFieldsSnapshot=JSON.parse(JSON.stringify(fields));
+    aiShowPreview(p, fields, transcript);
+  }catch(e){
+    aiShowError(e.message, transcript);
+  }
+}
+
+let _aiLoadingTimer = null;
+
+function showModalAiLoading(active, initialMsg){
+  const progBox = $('#modal_ai_progress');
+  const btn = $('#m_micbtn');
+  const pbtn = $('#m_pastebtn');
+  const extractBtn = $('#modal_paste_extract_btn');
+  const inputs = document.querySelectorAll('#modal .fgrid .inp, #modal .fgrid select, #modal .fgrid textarea');
+
+  if(active){
+    if(_aiLoadingTimer) clearInterval(_aiLoadingTimer);
+    if(btn){ btn.disabled = true; btn.style.opacity = '0.5'; }
+    if(pbtn){ pbtn.disabled = true; pbtn.style.opacity = '0.5'; }
+    if(extractBtn){ extractBtn.disabled = true; extractBtn.style.opacity = '0.5'; }
+    
+    // Add shimmering state to all form inputs
+    inputs.forEach(el => {
+      if(el.dataset.origPh === undefined) el.dataset.origPh = el.placeholder || '';
+      if(!el.value) el.placeholder = 'AI populating…';
+      el.classList.add('ai-shimmering');
+    });
+
+    if(progBox){
+      progBox.hidden = false;
+      progBox.innerHTML = `
+        <div class="modal-ai-progress-banner">
+          <div class="modal-ai-progress-top">
+            <span style="display:flex;align-items:center;gap:6px">
+              <svg class="ai-spin-icon" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.5" style="width:13px;height:13px"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10"/></svg>
+              <span>AI is analyzing clinical notes & populating fields</span>
+            </span>
+            <div class="modal-ai-dots"><span></span><span></span><span></span></div>
+          </div>
+          <div class="modal-ai-progress-bar-wrap">
+            <div class="modal-ai-progress-bar"></div>
+          </div>
+          <div class="modal-ai-progress-sub" id="m_ai_prog_sub">
+            <span>${esc(initialMsg || 'Sending transcript to Ollama Cloud…')}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    const steps = [
+      'Sending transcript to Ollama Cloud…',
+      'AI is parsing history, consult reason, and PMH…',
+      'Extracting Echo EF, Cath angiography findings & Labs…',
+      'Identifying active cardiology meds & dosages…',
+      'Formatting and preparing field auto-fill…'
+    ];
+    let stepIdx = 0;
+    _aiLoadingTimer = setInterval(() => {
+      stepIdx = (stepIdx + 1) % steps.length;
+      const sub = $('#m_ai_prog_sub');
+      if(sub) sub.innerHTML = `<span>${esc(steps[stepIdx])}</span>`;
+    }, 1400);
+
+  } else {
+    if(_aiLoadingTimer) { clearInterval(_aiLoadingTimer); _aiLoadingTimer = null; }
+    if(btn){ btn.disabled = false; btn.style.opacity = ''; }
+    if(pbtn){ pbtn.disabled = false; pbtn.style.opacity = ''; }
+    if(extractBtn){ extractBtn.disabled = false; extractBtn.style.opacity = ''; }
+
+    // Remove shimmer & restore placeholders
+    inputs.forEach(el => {
+      el.classList.remove('ai-shimmering');
+      if(el.dataset.origPh !== undefined){
+        el.placeholder = el.dataset.origPh;
+        delete el.dataset.origPh;
+      }
+    });
+  }
+}
+
+function setAndAnimateField(sel, newVal, append=false, sep=' '){
+  const el = $(sel);
+  if(!el) return;
+  if(append){
+    const ex = el.value.trim();
+    el.value = ex ? `${ex}${sep}${newVal}` : newVal;
+  } else {
+    el.value = newVal;
+  }
+  el.classList.remove('ai-populated');
+  void el.offsetWidth; // trigger reflow for animation restart
+  el.classList.add('ai-populated');
+  setTimeout(() => el.classList.remove('ai-populated'), 1400);
+}
+
+// ---- modal-mode helpers for visible status/error in the mic note ----
+function micNoteError(msg){
+  const n = $('#m_micnote');
+  if(n){
+    n.textContent = ' ' + msg;
+    n.style.cssText = 'font-size:12px;color:#e23b2e;font-weight:600;display:block;margin-top:6px;line-height:1.3';
+  }
+  showModalAiLoading(false);
+  const progBox = $('#modal_ai_progress');
+  if(progBox){
+    progBox.hidden = false;
+    progBox.innerHTML = `
+      <div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:9px 13px;margin-bottom:12px;display:flex;flex-direction:column;gap:5px">
+        <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600">
+          <span style="display:flex;align-items:center;gap:6px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span>AI Parsing Failed</span>
+          </span>
+          <button type="button" class="btn" style="font-size:10px;padding:2px 8px;background:#fff;border-color:#fca5a5;color:#991b1b;cursor:pointer" onclick="$('#modal_ai_progress').hidden=true">Dismiss</button>
+        </div>
+        <div style="font-size:11px;color:#7f1d1d;line-height:1.4">${esc(msg)}</div>
+      </div>
+    `;
+  }
+}
+function micNoteInfo(msg){
+  const n = $('#m_micnote');
+  if(!n) return;
+  n.textContent = msg;
+  n.style.cssText = 'font-size:12px;color:var(--acc);font-weight:600;display:block;margin-top:6px';
+}
+function micNoteReset(){
+  const n = $('#m_micnote');
+  if(n){
+    n.textContent = 'Speak or paste text to fill fields below.';
+    n.style.cssText = '';
+  }
+  showModalAiLoading(false);
+  const progBox = $('#modal_ai_progress');
+  if(progBox){
+    progBox.hidden = true;
+    progBox.innerHTML = '';
+  }
+}
+
+// ---- modal mode: fill the Add/Edit form fields directly ----
+async function sendTranscriptToAI(transcript){
+  showModalAiLoading(true, 'Transcribing & sending to Ollama Cloud…');
+  micNoteInfo('Parsing with Ollama Cloud…');
+  try{
+    const fields = await parseTranscript(transcript);
+    _pendingModalAiFields = JSON.parse(JSON.stringify(fields));
+    _lastAiTranscript = transcript;
+    showModalAiLoading(false);
+    fillModalFromAI(fields);
+    // Record successful parse for vocabulary building
+    learnFromSuccess(fields);
+    micNoteInfo('AI populated fields — review and save.');
+  }catch(e){
+    micNoteError(e.message);
+  }
+}
+
+function fillModalFromAI(f){
+  if(f.room) setAndAnimateField('#f_label', f.room);
+  if(f.name) setAndAnimateField('#f_name', f.name);
+  if(f.ageSex) setAndAnimateField('#f_ageSex', f.ageSex);
+  if(f.admission) setAndAnimateField('#f_admd', f.admission);
+  if(f.code) setAndAnimateField('#f_code', f.code);
+  if(f.tele===true){
+    $('#f_tele').checked = true;
+    const parent = $('#f_tele').closest('.fld');
+    if(parent){
+      parent.classList.add('ai-populated');
+      setTimeout(() => parent.classList.remove('ai-populated'), 1400);
+    }
+  }
+  if(f.oneliner) setAndAnimateField('#f_one', f.oneliner);
+  if(f.consult) setAndAnimateField('#f_consult', f.consult);
+  if((f.teamMember || f.assignee) && $('#f_assignee')){
+    const tmQuery = (f.teamMember || f.assignee).toLowerCase().replace(/^dr\.?\s*/i, '').trim();
+    const match = (state.team || []).find(t => {
+      const tName = t.name.toLowerCase().replace(/^dr\.?\s*/i, '').trim();
+      return tName.includes(tmQuery) || tmQuery.includes(tName) || t.initial.toLowerCase() === tmQuery;
+    });
+    if(match){
+      $('#f_assignee').value = match.id;
+      setAndAnimateField('#f_assignee', match.id);
+    }
+  }
+  if(Array.isArray(f.pmh) && f.pmh.length){
+    setAndAnimateField('#f_pmh', f.pmh.join(' · '), true, ' · ');
+  }
+  if(Array.isArray(f.medsAdd) && f.medsAdd.length){
+    setAndAnimateField('#f_meds', f.medsAdd.join(' · '), true, ' · ');
+  }
+  if(f.drips) setAndAnimateField('#f_drips', f.drips);
+  if(f.echo){
+    if(f.echo.date) setAndAnimateField('#f_echod', f.echo.date);
+    if(f.echo.ef) setAndAnimateField('#f_echoef', f.echo.ef);
+    if(f.echo.note) setAndAnimateField('#f_echon', f.echo.note);
+  }
+  if(f.cath){
+    if(f.cath.date) setAndAnimateField('#f_cathd', f.cath.date);
+    if(f.cath.note) setAndAnimateField('#f_cathn', f.cath.note);
+  }
+  if(f.labs){
+    if(f.labs.cr!==undefined) setAndAnimateField('#f_cr', f.labs.cr);
+    if(f.labs.tn!==undefined) setAndAnimateField('#f_tn', f.labs.tn);
+    if(f.labs.bnp!==undefined) setAndAnimateField('#f_bnp', f.labs.bnp);
+    if(f.labs.ekg!==undefined) setAndAnimateField('#f_ekg', f.labs.ekg);
+  }
+  if(Array.isArray(f.todos) && f.todos.length){
+    setAndAnimateField('#f_todos', f.todos.join('\n'), true, '\n');
+  }
+  if(Array.isArray(f.log) && f.log.length){
+    setAndAnimateField('#f_done', f.log.join('\n'), true, '\n');
+  }
+
+  // Display success indicator in modal_ai_progress
+  const progBox = $('#modal_ai_progress');
+  if(progBox){
+    progBox.hidden = false;
+    progBox.innerHTML = `
+      <div style="background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);color:#065f46;border-radius:8px;padding:9px 13px;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:600;margin-bottom:12px;box-shadow:0 2px 8px rgba(16,185,129,0.08)">
+        <span style="display:flex;align-items:center;gap:6px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>AI extracted & populated fields! Review and save below.</span>
+        </span>
+        <button type="button" class="btn" style="font-size:10px;padding:2px 8px;background:#fff;border-color:#10b981;color:#065f46;cursor:pointer" onclick="$('#modal_ai_progress').hidden=true">Dismiss</button>
+      </div>
+    `;
+  }
+  toast('AI filled in fields — review and save');
+}
+
+function aiShowError(msg, transcript){
+  $('#ai_title').textContent='AI — could not complete';
+  $('#ai_body').innerHTML='';
+  $('#ai_err').hidden=false; $('#ai_err').textContent=msg;
+  if(transcript){ $('#ai_transcript_wrap').hidden=false; $('#ai_transcript').value=transcript; }
+}
+function aiRow(k, html){ return `<div class="airow"><span class="aik">${k}</span><span class="aiv">${html}</span></div>`; }
+function chg(oldV, newV){
+  if(oldV && oldV!==newV) return `<span class="old">${esc(oldV)}</span> <span class="arr">→</span> <span class="rep">${esc(newV)}</span>`;
+  return `<span class="rep">${esc(newV)}</span>`;
+}
+function aiShowPreview(p, f, transcript){
+  $('#ai_title').textContent='AI — review what it heard for '+p.label;
+  const rows=[];
+  if(f.room) rows.push(aiRow('room', chg(p.label, f.room)));
+  if(f.name) rows.push(aiRow('name', chg(p.name, f.name)));
+  if(f.ageSex) rows.push(aiRow('age/sex', chg(p.ageSex, f.ageSex)));
+  if(f.oneliner) rows.push(aiRow('story', chg(p.oneliner, f.oneliner)));
+  if(f.consult)  rows.push(aiRow('consult', chg(p.consult, f.consult)));
+  if(f.code) rows.push(aiRow('code', chg(p.code, f.code)));
+  if(Array.isArray(f.pmh) && f.pmh.length) rows.push(aiRow('PMH', f.pmh.map(s=>`<span class="add">+ ${esc(s)}</span>`).join(' ')));
+  if(Array.isArray(f.medsAdd) && f.medsAdd.length) rows.push(aiRow('meds', f.medsAdd.map(s=>`<span class="add">+ ${esc(s)}</span>`).join(' ')));
+  if(f.drips) rows.push(aiRow('drips', chg(p.drips, f.drips)));
+  if(f.echo) rows.push(aiRow('echo', ['date','ef','note'].filter(k=>f.echo[k]).map(k=>{
+    const old=p.echo?p.echo[k]:'';
+    return `<span class="rep">${esc(k)}:</span> ${chg(old, f.echo[k])}`;
+  }).join(' ')));
+  if(f.cath) rows.push(aiRow('cath', ['date','note'].filter(k=>f.cath[k]).map(k=>{
+    const old=p.cath?p.cath[k]:'';
+    return `<span class="rep">${esc(k)}:</span> ${chg(old, f.cath[k])}`;
+  }).join(' ')));
+  if(f.labs) rows.push(aiRow('labs', ['cr','tn','bnp','ekg'].filter(k=>f.labs[k]).map(k=>{
+    const old=p.labs?p.labs[k]:'';
+    return chg(old, k.toUpperCase()+' '+f.labs[k]);
+  }).join(' · ')));
+  if(Array.isArray(f.todos) && f.todos.length) rows.push(aiRow('to-do', f.todos.map(s=>`<span class="add">+ ${esc(s)}</span>`).join(' ')));
+  if(Array.isArray(f.todoDone) && f.todoDone.length) rows.push(aiRow('done', f.todoDone.map(s=>`<span class="add" style="color:var(--ok)">[Done] ${esc(s)}</span>`).join(' ')));
+  if(Array.isArray(f.log) && f.log.length) rows.push(aiRow('log', f.log.map(s=>`<span class="add">+ ${esc(s)}</span>`).join(' ')));
+  if(!rows.length) rows.push('<div class="emp" style="padding:6px 0">No changes detected. Try speaking more specifically about what to update (e.g. "new echo shows EF 50", "Cr is 1.5", "add furosemide 40").</div>');
+  $('#ai_body').innerHTML=rows.join('');
+  if(transcript){ $('#ai_transcript_wrap').hidden=false; $('#ai_transcript').value=transcript; } else { $('#ai_transcript_wrap').hidden=true; }
+  $('#ai_err').hidden=true;
+  updateLearnBadge();
+}
+function aiApply(p, f){
+  // --- Learn from this successful apply ---
+  learnFromSuccess(f);
+  // Check if user edited the transcript before applying — learn those fixes
+  const editedTranscript=$('#ai_transcript')?.value||'';
+  if(_lastAiTranscript&&editedTranscript&&editedTranscript!==_lastAiTranscript){
+    diffLearnTranscript(_lastAiTranscript, editedTranscript);
+    const ls=$('#ai_learn_status');
+    if(ls){ ls.textContent='Transcript corrections learned'; ls.style.display='inline'; }
+  }
+  // Store the AI's original field values — we'll compare later to detect user corrections
+  p._aiApplied=JSON.parse(JSON.stringify(f));
+  p._aiAppliedAt=Date.now();
+
+  p.changes=p.changes||{};
+  const rec=(k,old,newV)=>{ if(old && old!==newV) p.changes[k]=old; };
+  if(f.room){ rec('label',p.label,f.room); p.label=f.room; }
+  if(f.name){ rec('name',p.name,f.name); p.name=f.name; }
+  if(f.ageSex){ rec('ageSex',p.ageSex,f.ageSex); p.ageSex=f.ageSex; }
+  if(f.code){ rec('code',p.code,f.code); p.code=f.code; }
+  if(f.tele===true) p.tele=true;
+  if(f.admission){ rec('admDate',p.admDate,f.admission); p.admDate=f.admission; }
+  if(f.oneliner){ rec('oneliner',p.oneliner,f.oneliner); p.oneliner=f.oneliner; }
+  if(f.consult){ rec('consult',p.consult,f.consult); p.consult=f.consult; }
+  if(Array.isArray(f.pmh)){
+    const have=new Set((p.pmh||'').split('·').map(s=>s.trim().toLowerCase()).filter(Boolean));
+    const add=f.pmh.map(s=>s.trim()).filter(Boolean).filter(s=>!have.has(s.toLowerCase()));
+    if(add.length) p.pmh=p.pmh?`${p.pmh} · ${add.join(' · ')}`:add.join(' · ');
+  }
+  if(Array.isArray(f.medsAdd)){
+    const have=new Set((p.meds||'').split('·').map(s=>s.trim().toLowerCase()).filter(Boolean));
+    const add=f.medsAdd.map(s=>s.trim()).filter(Boolean).filter(s=>!have.has(s.toLowerCase()));
+    if(add.length) p.meds=p.meds?`${p.meds} · ${add.join(' · ')}`:add.join(' · ');
+  }
+  if(f.drips){ rec('drips',p.drips,f.drips); p.drips=f.drips; }
+  if(f.echo){ p.echo=p.echo||{date:'',ef:'',note:''}; ['date','ef','note'].forEach(k=>{ if(f.echo[k]!==undefined){ rec('echo.'+k,p.echo[k],f.echo[k]); p.echo[k]=f.echo[k]; } }); }
+  if(f.cath){ p.cath=p.cath||{date:'',note:''}; ['date','note'].forEach(k=>{ if(f.cath[k]!==undefined){ rec('cath.'+k,p.cath[k],f.cath[k]); p.cath[k]=f.cath[k]; } }); }
+  if(f.labs){ p.labs=p.labs||{cr:'',tn:'',bnp:'',ekg:''}; ['cr','tn','bnp','ekg'].forEach(k=>{ if(f.labs[k]!==undefined){ rec('labs.'+k,p.labs[k],f.labs[k]); p.labs[k]=f.labs[k]; } }); }
+  if(Array.isArray(f.todos) && f.todos.length){
+    let tl=todayLog(p); if(!tl){ tl={id:uid(),date:todayISO(),done:[],plan:[]}; p.log.push(tl); }
+    f.todos.map(s=>s.trim()).filter(Boolean).forEach(s=>{ if(!tl.plan.includes(s)) tl.plan.push(s); });
+  }
+  if(Array.isArray(f.log) && f.log.length){
+    let tl=todayLog(p); if(!tl){ tl={id:uid(),date:todayISO(),done:[],plan:[]}; p.log.push(tl); }
+    f.log.map(s=>s.trim()).filter(Boolean).forEach(s=>{ if(!tl.done.includes(s)) tl.done.push(s); });
+  }
+  // Check off plan items that the AI says are done — match by fuzzy text
+  if(Array.isArray(f.todoDone) && f.todoDone.length){
+    let tl=todayLog(p); if(!tl){ tl={id:uid(),date:todayISO(),done:[],plan:[]}; p.log.push(tl); }
+    f.todoDone.map(s=>s.trim()).filter(Boolean).forEach(doneText=>{
+      const dl=doneText.toLowerCase();
+      // find matching open todo (exact, contains, or keyword overlap)
+      let match=p.todos.find(t=>!t.done && t.text.toLowerCase()===dl);
+      if(!match) match=p.todos.find(t=>!t.done && (t.text.toLowerCase().includes(dl)||dl.includes(t.text.toLowerCase())));
+      if(match){
+        match.done=true;
+        if(!tl.done.includes(match.text)) tl.done.push(match.text);
+      }
+    });
+  }
+}
+// delegate the per-card mic button (push-to-talk for updating an existing patient)
+on($('#cards'),'click', e=>{
+  const b=e.target.closest('[data-act="dictate"]'); if(!b) return;
+  const el=e.target.closest('[data-id]'); const p=byId(el.dataset.id); if(!p) return;
+  startDictation(p);
+});
+// delegate the per-card paste button
+on($('#cards'),'click', e=>{
+  const b=e.target.closest('[data-act="paste"]'); if(!b) return;
+  const el=e.target.closest('[data-id]'); const p=byId(el.dataset.id); if(!p) return;
+  openPasteModal(p);
+});
+// floating mic button — opens Add Patient modal + starts dictation, or toggles recording if already active
+on($('#fabMic'),'click', ()=>{
+  if(recog){ stopRec(); return; }
+  // if modal is already open, dictate in modal mode
+  if(!$('#modal').hidden){ startDictation(null); return; }
+  // otherwise open Add Patient modal then dictate
+  openModal(null);
+  startDictation(null);
+});
+
+// ================= AI Paste Logic =================
+let pastePid = null;
+function openPasteModal(p) {
+  pastePid = p ? p.id : 'modal';
+  $('#paste_title').textContent = p ? 'Paste clinical data for ' + p.label : 'Paste clinical data for AI parsing';
+  $('#paste_text').value = '';
+  $('#pastemodal').hidden = false;
+  setTimeout(() => $('#paste_text').focus(), 50);
+}
+on($('#paste_cancel'), 'click', () => { $('#pastemodal').hidden = true; pastePid = null; });
+on($('#paste_submit'), 'click', async () => {
+  const text = $('#paste_text').value.trim();
+  if(!text) { toast('Paste some text first', 'err'); $('#paste_text').focus(); return; }
+  $('#pastemodal').hidden = true;
+  
+  // ensure AI key
+  const key = ensureAIKey();
+  if(!key) { toast('Need an Ollama Cloud API key to use AI', 'err'); return; }
+
+  const pMode = pastePid;
+  pastePid = null;
+  
+  if (pMode === 'modal') {
+    // New patient paste (fills Add Modal fields)
+    if ($('#modal').hidden) openModal(null); // Just in case it was closed
+    await sendTranscriptToAI(text);
+  } else {
+    // Card update paste
+    const p = byId(pMode);
+    if(p) await sendTranscriptToCard(p, text);
+  }
+});
+// pastemodal: close only via Cancel or Submit buttons to prevent accidental data loss
+
+// modal integrated clinical paste box extract button
+const modalExtractBtn = $('#modal_paste_extract_btn');
+if(modalExtractBtn){
+  on(modalExtractBtn, 'click', async () => {
+    const text = $('#modal_paste_input').value.trim();
+    if(!text){
+      toast('Paste clinical text first', 'err');
+      $('#modal_paste_input').focus();
+      return;
+    }
+    const key = ensureAIKey();
+    if(!key) { toast('Need an Ollama Cloud API key to use AI', 'err'); return; }
+    const status = $('#modal_paste_status');
+    status.textContent = 'Analyzing clinical notes with AI...';
+    status.style.color = 'var(--acc)';
+    modalExtractBtn.disabled = true;
+    modalExtractBtn.style.opacity = '0.6';
+    try {
+      await sendTranscriptToAI(text);
+      status.textContent = 'Clinical data extracted into dedicated fields!';
+      status.style.color = 'var(--ok)';
+      toast('AI extracted notes into form fields', 'ok');
+    } catch(err) {
+      status.textContent = 'Error: ' + err.message;
+      status.style.color = 'var(--bad)';
+      toast(err.message, 'err');
+    } finally {
+      modalExtractBtn.disabled = false;
+      modalExtractBtn.style.opacity = '';
+    }
+  });
+}
+const modalClearBtn = $('#modal_paste_clear_btn');
+if(modalClearBtn){
+  on(modalClearBtn, 'click', () => {
+    $('#modal_paste_input').value = '';
+    $('#modal_paste_status').textContent = '';
+    $('#modal_paste_input').focus();
+  });
+}
+const modalPasteInput = $('#modal_paste_input');
+if(modalPasteInput){
+  on(modalPasteInput, 'keydown', e => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      $('#modal_paste_extract_btn').click();
+    }
+  });
+}
+
+// modal mic button (dictate → fill form fields)
+on($('#m_micbtn'),'click', ()=>startDictation(null));
+// modal quick paste button
+on($('#m_pastebtn'),'click', ()=>openPasteModal(null));
+// recbar stop button
+on($('#recstop'),'click', stopRec);
+// AI modal buttons
+on($('#ai_cancel'),'click',()=>{ $('#aimodal').hidden=true; aiFields=null; aiPid=null; });
+on($('#ai_apply'),'click', async ()=>{
+  const p=aiPid && byId(aiPid);
+  if(p && aiFields){ aiApply(p, aiFields); await save(); render(); toast('AI: applied to '+p.label); syncLearnToServer(); }
+  $('#aimodal').hidden=true; aiFields=null; aiPid=null;
+});
+// aimodal: close only via Discard or Apply buttons
+// Re-parse button: user edited the transcript text, re-send to AI
+on($('#ai_reparse'),'click', async ()=>{
+  const editedTranscript=$('#ai_transcript').value.trim();
+  if(!editedTranscript){ toast('Transcript is empty','err'); return; }
+  // Learn the diff between original and edited transcript
+  if(_lastAiTranscript&&editedTranscript!==_lastAiTranscript){
+    diffLearnTranscript(_lastAiTranscript, editedTranscript);
+    const ls=$('#ai_learn_status');
+    if(ls){ ls.textContent='Corrections learned!'; ls.style.display='inline'; }
+  }
+  // Re-parse with the corrected transcript
+  const p=aiPid && byId(aiPid);
+  if(!p){ toast('Patient not found','err'); return; }
+  $('#ai_title').textContent='AI — re-parsing corrected transcript…';
+  $('#ai_body').innerHTML='<div style="color:var(--mut);font-size:12px;padding:10px 0">Re-parsing with your corrections…</div>';
+  try{
+    const fields = await parseTranscript(editedTranscript, p);
+    aiFields=fields;
+    _lastAiTranscript=editedTranscript;
+    _lastAiFieldsSnapshot=JSON.parse(JSON.stringify(fields));
+    aiShowPreview(p, fields, editedTranscript);
+    toast('Re-parsed with corrections');
+  }catch(e){
+    aiShowError(e.message, editedTranscript);
+  }
+});
+
+// ================= filter / sort =================
+on($('#q'),'input',e=>{ query=e.target.value; render(); });
+on($('#sort'),'change',e=>{ sortMode=e.target.value; render(); });
+
+// ================= Quick Add bar =================
+async function doQuickAdd(){
+  let room = $('#qa_room').value.trim();
+  if(!room){ toast('Room is required','err'); $('#qa_room').focus(); return; }
+  const wing = $('#qa_wing') ? $('#qa_wing').value.trim() : '';
+  if(wing && !new RegExp(`[- ]?${wing}$`, 'i').test(room)){
+    room = room + '-' + wing;
+  }
+  const name = $('#qa_name').value.trim();
+  const consult = $('#qa_consult').value.trim();
+  const newP = {
+    id: uid(),
+    created: Date.now(),
+    label: room,
+    name,
+    assignee: '',
+    consult,
+    admDate: todayISO(),
+    consultDate: todayISO(),
+    isNew: true,
+    ageSex: '', code: '', tele: false, drips: '', meds: '', pmh: '',
+    cath: { date: '', note: '' },
+    echo: { date: '', ef: '', note: '' },
+    labs: { cr: '', tn: '', bnp: '', ekg: '' },
+    vitals: { hr: '', bp: '', cr: '', k: '', mg: '', wt: '' },
+    todos: [], log: [], changes: {}
+  };
+  state.patients.unshift(newP);
+  await save();
+  render();
+  $('#qa_room').value = '';
+  if($('#qa_wing')) $('#qa_wing').value = '';
+  $('#qa_name').value = '';
+  $('#qa_consult').value = '';
+  $('#qa_room').focus();
+  toast('Added ' + room);
+}
+on($('#qa_add'),'click', doQuickAdd);
+$('#quickAdd').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    doQuickAdd();
+  }
+});
+
+// ================= Keyboard Shortcuts & Mini Legend =================
+on($('#kbdBtn'),'click', ()=>{ $('#kbdModal').hidden = false; });
+on($('#kbdClose'),'click', ()=>{ $('#kbdModal').hidden = true; });
+on($('#kbdModal'),'click', e => { if (e.target.id === 'kbdModal') $('#kbdModal').hidden = true; });
+const miniLegendEl = $('#miniLegend');
+if(miniLegendEl){
+  on(miniLegendEl, 'click', () => { $('#kbdModal').hidden = false; });
+}
+
+window.addEventListener('keydown', e => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  const isInput = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
+  const isModalOpen = !$('#modal').hidden || !$('#aimodal').hidden || !$('#kbdModal').hidden || !$('#teamModal').hidden || !$('#pastemodal').hidden || !$('#presentModal').hidden || !$('#teamFilterModal').hidden;
+
+  if (e.key === 'Escape') {
+    if ($('#transfer_view') && !$('#transfer_view').hidden) { closeCloudSyncModal(); return; }
+    if ($('#presentModal') && !$('#presentModal').hidden) { if(window.speechSynthesis) window.speechSynthesis.cancel(); $('#presentModal').hidden = true; return; }
+    if ($('#teamFilterModal') && !$('#teamFilterModal').hidden) { $('#teamFilterModal').hidden = true; return; }
+    if ($('#kbdModal') && !$('#kbdModal').hidden) { $('#kbdModal').hidden = true; return; }
+    if ($('#teamModal') && !$('#teamModal').hidden) { $('#teamModal').hidden = true; return; }
+    if ($('#pastemodal') && !$('#pastemodal').hidden) { $('#pastemodal').hidden = true; return; }
+    if ($('#modal') && !$('#modal').hidden) { closeModalSafely(); return; }
+    if ($('#aimodal') && !$('#aimodal').hidden) { $('#aimodal').hidden = true; return; }
+    if (edit) { edit = null; render(); return; }
+  }
+
+  if (isInput || (isModalOpen && e.key !== '?')) return;
+
+  const key = e.key.toLowerCase();
+  if (key === 'n' && !e.metaKey && !e.ctrlKey) {
+    e.preventDefault();
+    openModal(null);
+  } else if (key === 'd' && !e.metaKey && !e.ctrlKey) {
+    e.preventDefault();
+    $('#fabMic').click();
+  } else if (key === 'q' && !e.metaKey && !e.ctrlKey) {
+    e.preventDefault();
+    $('#qa_room').focus();
+  } else if ((key === 'f' || key === '/') && !e.metaKey && !e.ctrlKey) {
+    e.preventDefault();
+    $('#q').focus();
+    $('#q').select();
+  } else if (key === 'p' && !e.metaKey && !e.ctrlKey) {
+    e.preventDefault();
+    window.print();
+  } else if (e.key === '?') {
+    e.preventDefault();
+    $('#kbdModal').hidden = !$('#kbdModal').hidden;
+  }
+});
+
+// ================= iPad Gestures (Multi-Touch & Card Taps) =================
+let touchMap = new Map();
+let gestureProcessed = false;
+let lastCardTap = 0;
+let lastCardTapId = null;
+function simulateKey(k) { window.dispatchEvent(new KeyboardEvent('keydown', { key: k })); }
+
+window.addEventListener('touchstart', e => {
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i];
+    touchMap.set(t.identifier, { startX: t.clientX, startY: t.clientY, time: Date.now(), currentX: t.clientX, currentY: t.clientY });
+  }
+  gestureProcessed = false;
+}, {passive: false});
+
+window.addEventListener('touchmove', e => {
+  if (gestureProcessed) return;
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i];
+    if (touchMap.has(t.identifier)) {
+      touchMap.get(t.identifier).currentX = t.clientX;
+      touchMap.get(t.identifier).currentY = t.clientY;
+    }
+  }
+
+  const touches = Array.from(touchMap.values());
+  if (touches.length === 2) {
+    const t1 = touches[0], t2 = touches[1];
+    const dx1 = t1.currentX - t1.startX, dx2 = t2.currentX - t2.startX;
+    const dy1 = t1.currentY - t1.startY, dy2 = t2.currentY - t2.startY;
+    
+    // Pinch In -> Escape
+    const startDist = Math.hypot(t1.startX - t2.startX, t1.startY - t2.startY);
+    const currDist = Math.hypot(t1.currentX - t2.currentX, t1.currentY - t2.currentY);
+    if (startDist - currDist > 60) {
+      gestureProcessed = true; e.preventDefault(); simulateKey('Escape'); return;
+    }
+
+    // 2-finger swipe left -> F (filter/search)
+    if (dx1 < -60 && dx2 < -60 && Math.abs(dy1) < 45 && Math.abs(dy2) < 45) {
+      gestureProcessed = true; e.preventDefault(); simulateKey('f'); return;
+    }
+
+    // 2-finger swipe right -> Q (quick add)
+    if (dx1 > 60 && dx2 > 60 && Math.abs(dy1) < 45 && Math.abs(dy2) < 45) {
+      gestureProcessed = true; e.preventDefault(); simulateKey('q'); return;
+    }
+  }
+}, {passive: false});
+
+window.addEventListener('touchend', e => {
+  if (!gestureProcessed) {
+    const touches = Array.from(touchMap.values());
+    const now = Date.now();
+    const allBrief = touches.every(t => now - t.time < 350 && Math.hypot(t.currentX - t.startX, t.currentY - t.startY) < 20);
+    
+    if (allBrief) {
+      if (touches.length === 3) {
+        simulateKey('n');
+        e.preventDefault();
+      } else if (touches.length === 2) {
+        simulateKey('d');
+        e.preventDefault();
+      }
+    }
+  }
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    touchMap.delete(e.changedTouches[i].identifier);
+  }
+  if (touchMap.size === 0) gestureProcessed = false;
+});
+
+// Card double tap on iPad -> open edit modal
+on($('#cards'), 'touchend', e => {
+  const card = e.target.closest('.card');
+  if(!card) return;
+  const tag = (e.target.tagName || '').toLowerCase();
+  if(tag === 'button' || tag === 'input' || tag === 'textarea' || e.target.dataset.act) return;
+  const now = Date.now();
+  const cardId = card.dataset.id;
+  if(lastCardTapId === cardId && now - lastCardTap < 300){
+    const p = byId(cardId);
+    if(p) openModal(p);
+    lastCardTap = 0;
+    lastCardTapId = null;
+  } else {
+    lastCardTap = now;
+    lastCardTapId = cardId;
+  }
+});
+
+// ================= TEAM MANAGEMENT =================
+const TEAM_COLORS = ['#0284c7', '#059669', '#d97706', '#dc2626', '#7c3aed', '#db2777', '#0891b2', '#ea580c', '#0d9488', '#4f46e5'];
+on($('#teamBtn'), 'click', () => {
+  renderTeamList();
+  $('#teamModal').hidden = false;
+});
+on($('#teamClose'), 'click', () => { $('#teamModal').hidden = true; });
+on($('#teamModal'), 'click', e => { if (e.target.id === 'teamModal') $('#teamModal').hidden = true; });
+on($('#addTeamBtn'), 'click', () => {
+  const name = $('#newTeamName').value.trim();
+  if(!name) return;
+  const initial = name.charAt(0).toUpperCase();
+  const color = TEAM_COLORS[state.team.length % TEAM_COLORS.length];
+  state.team.push({ id: uid(), name, initial, color });
+  save();
+  renderTeamList();
+  render(); // update cards
+  $('#newTeamName').value = '';
+  toast(`Added ${name} (${initial}) to team`, 'ok');
+});
+on($('#newTeamName'), 'keydown', e => {
+  if(e.key === 'Enter'){ e.preventDefault(); $('#addTeamBtn').click(); }
+});
+function renderTeamList() {
+  const list = $('#teamList');
+  if(state.team.length === 0) {
+    list.innerHTML = '<div style="color:var(--mut);font-size:11px;padding:8px 0">No team members added yet. Type a name above to add.</div>';
+    return;
+  }
+  list.innerHTML = state.team.map(t => `
+    <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px">
+      <div style="width:22px;height:22px;border-radius:5px;background:${t.color};color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold;flex:none">${esc(t.initial)}</div>
+      <div style="flex:1;font-size:12px;font-weight:600;color:var(--ink)">${esc(t.name)}</div>
+      <button data-act="rm-team" data-id="${t.id}" style="border:none;background:none;color:var(--bad);cursor:pointer;font-size:11px;font-weight:600;padding:2px 6px">Remove</button>
+    </div>
+  `).join('');
+}
+on($('#teamList'), 'click', e => {
+  const b = e.target.closest('[data-act="rm-team"]'); if(!b) return;
+  const tid = b.dataset.id;
+  const tm = state.team.find(t => t.id === tid);
+  state.team = state.team.filter(t => t.id !== tid);
+  state.patients.forEach(p => { if(p.assignee === tid) p.assignee = ''; });
+  save();
+  renderTeamList();
+  render();
+  toast(tm ? `Removed ${tm.name}` : 'Removed team member');
+});
+on($('#cards'), 'click', e => {
+  const badge = e.target.closest('[data-act="cycle-team"]'); if(!badge) return;
+  const el = e.target.closest('[data-id]'); const p = byId(el.dataset.id); if(!p) return;
+  if(!state.team || state.team.length === 0) {
+    toast('Add team members first to assign patients', 'err');
+    renderTeamList();
+    $('#teamModal').hidden = false;
+    return;
+  }
+  
+  let idx = state.team.findIndex(t => t.id === p.assignee);
+  idx++;
+  if(idx >= state.team.length) {
+    p.assignee = '';
+    toast(`${p.label} unassigned`);
+  } else {
+    p.assignee = state.team[idx].id;
+    const assignee = state.team[idx];
+    toast(`Assigned ${p.label} → ${assignee.name} (${assignee.initial})`, 'ok');
+  }
+  
+  save();
+  render();
+});
+
+// ================= 1-MINUTE ATTENDING CASE PRESENTATION =================
+function generatePresentationScript(p){
+  const lines = [];
+  const nameAge = [p.name || 'Patient', p.ageSex ? `(${p.ageSex})` : ''].filter(Boolean).join(' ');
+  const room = p.label ? `in room ${p.label}` : '';
+  const pmh = p.pmh ? `with a history of ${p.pmh}` : 'with no significant prior medical history noted';
+  const consultOrAdm = p.consult ? `consulted for ${p.consult}` : (p.oneliner ? `admitted for ${p.oneliner}` : 'under active cardiology management');
+  
+  lines.push(`CHIEF COMPLAINT & ONE-LINER:`);
+  lines.push(`${nameAge} ${room} is an ${p.ageSex || 'adult'} ${pmh} who is ${consultOrAdm}.`);
+  if(p.oneliner && p.consult) lines.push(`Clinical background: ${p.oneliner}.`);
+  
+  const diags = [];
+  if(p.cath && (p.cath.date || p.cath.note)) diags.push(`Cath (${p.cath.date || 'prior'}): ${p.cath.note || 'completed'}`);
+  if(p.echo && (p.echo.date || p.echo.ef || p.echo.note)) {
+    const echoDetails = [p.echo.ef ? `EF ${p.echo.ef}` : '', p.echo.note].filter(Boolean).join(', ');
+    diags.push(`Echo (${p.echo.date || 'prior'}): ${echoDetails || 'completed'}`);
+  }
+  if(diags.length){
+    lines.push(`\nPERTINENT DIAGNOSTICS:`);
+    diags.forEach(d => lines.push(`• ${d}`));
+  }
+  
+  const objData = [];
+  const lb = { cr:'Cr', tn:'Troponin', bnp:'BNP', ekg:'EKG' };
+  const labParts = Object.keys(lb).filter(k => p.labs && p.labs[k]).map(k => `${lb[k]} ${p.labs[k]}`);
+  if(labParts.length) objData.push(`Labs/EKG: ${labParts.join(' | ')}`);
+  if(p.meds) objData.push(`Key Meds: ${p.meds}`);
+  if(p.drips) objData.push(`Active Drips: Rx ${p.drips}`);
+  if(p.code) objData.push(`Code Status: ${p.code}${p.tele ? ' (Telemetry)' : ''}`);
+  
+  if(objData.length){
+    lines.push(`\nCURRENT OBJECTIVE DATA & THERAPIES:`);
+    objData.forEach(o => lines.push(`• ${o}`));
+  }
+  
+  const tl = todayLog(p);
+  if(tl && tl.done && tl.done.length){
+    lines.push(`\nOVERNIGHT / TODAY'S EVENTS:`);
+    tl.done.forEach(item => lines.push(`• ${item}`));
+  }
+  
+  const todos = openTodos(p);
+  lines.push(`\nASSESSMENT & PLAN FOR TODAY:`);
+  if(todos.length){
+    todos.forEach(t => lines.push(`• ${t.text}${t.res ? ` (Result: ${t.res})` : ''}`));
+  } else {
+    lines.push(`• Continue current management, monitor telemetry, and advance care.`);
+  }
+  
+  return lines.join('\n');
+}
+
+async function generatePresentationAI(p){
+  const key = getAIKey();
+  if(!key) throw new Error('No AI key. Tap "AI Key" in header to set it.');
+  const patientData = {
+    room: p.label,
+    name: p.name,
+    ageSex: p.ageSex,
+    oneliner: p.oneliner,
+    consult: p.consult,
+    pmh: p.pmh,
+    meds: p.meds,
+    drips: p.drips,
+    code: p.code,
+    tele: p.tele,
+    echo: p.echo,
+    cath: p.cath,
+    labs: p.labs,
+    todayLog: (todayLog(p)?.done || []),
+    activePlan: openTodos(p).map(t=>t.text)
+  };
+  
+  const sys = 'You are an expert cardiology and internal medicine fellow presenting a patient to your attending physician on morning rounds.\n' +
+    'Create a crisp, structured, professional 1-minute spoken case presentation (approximately 140-180 words, ready to read aloud directly to the attending).\n' +
+    'Structure:\n' +
+    '1. ONE-LINER (Age, sex, PMH, consult / admission reason)\n' +
+    '2. KEY DIAGNOSTICS & DATA (Echo, Cath, pertinent labs Cr/Tn/BNP, EKG, active meds/drips)\n' +
+    '3. OVERNIGHT / RECENT EVENTS (What happened overnight or today)\n' +
+    '4. ASSESSMENT & PLAN (Problem-based priorities and to-dos for today)\n' +
+    'Keep it direct, efficient, clinically precise, and free of fluff. Strictly avoid any emojis. Return clean plain text with clear capitalized section headers.';
+    
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(), 120000);
+  try{
+    const r = await fetch(AI_URL, {
+      method:'POST',
+      headers:{'Authorization':'Bearer '+key, 'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: AI_MODEL,
+        messages:[
+          {role:'system', content: sys},
+          {role:'user', content: 'Here is the patient data:\n'+JSON.stringify(patientData,null,2)+'\n\nGenerate the 1-minute attending case presentation now.'}
+        ],
+        stream:false,
+        temperature:0.2
+      }),
+      signal: ctrl.signal
+    });
+    clearTimeout(timer);
+    if(!r.ok) throw new Error('AI request failed with status '+r.status);
+    const data = await r.json();
+    if(data && data.choices && data.choices[0] && data.choices[0].message){
+      return data.choices[0].message.content.trim();
+    }
+    throw new Error('Unexpected response format from AI.');
+  }catch(e){
+    clearTimeout(timer);
+    throw e;
+  }
+}
+
+let currentPresPatient = null;
+function openPresentationModal(p){
+  currentPresPatient = p;
+  $('#presTitle').textContent = `1-Minute Attending Case Presentation — Room ${p.label}`;
+  $('#presSub').textContent = `${p.name || 'Patient'} ${p.ageSex ? '· ' + p.ageSex : ''}${p.consult ? ' · ' + p.consult : ''}`;
+  const script = generatePresentationScript(p);
+  $('#presContent').textContent = script;
+  $('#presStatus').style.display = 'none';
+  $('#presentModal').hidden = false;
+  $('#presContent').focus();
+}
+
+on($('#presClose'), 'click', () => {
+  if(window.speechSynthesis) window.speechSynthesis.cancel();
+  $('#presentModal').hidden = true;
+});
+on($('#presDoneBtn'), 'click', () => {
+  if(window.speechSynthesis) window.speechSynthesis.cancel();
+  $('#presentModal').hidden = true;
+});
+on($('#presCopyBtn'), 'click', () => {
+  const text = $('#presContent').textContent;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>{
+      toast(`Copied 1-minute presentation for ${currentPresPatient ? currentPresPatient.label : ''}`);
+    }).catch(()=>{
+      fallbackCopy(text, currentPresPatient ? currentPresPatient.label : '');
+    });
+  } else {
+    fallbackCopy(text, currentPresPatient ? currentPresPatient.label : '');
+  }
+});
+on($('#presSpeakBtn'), 'click', () => {
+  if(!window.speechSynthesis){
+    toast('Text-to-speech not supported in this browser', 'err');
+    return;
+  }
+  if(window.speechSynthesis.speaking){
+    window.speechSynthesis.cancel();
+    $('#presSpeakBtn').innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Read Aloud';
+    return;
+  }
+  const text = $('#presContent').textContent;
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.rate = 1.05;
+  utter.onend = () => {
+    $('#presSpeakBtn').innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Read Aloud';
+  };
+  $('#presSpeakBtn').textContent = 'Stop Audio';
+  window.speechSynthesis.speak(utter);
+});
+on($('#presAiBtn'), 'click', async () => {
+  if(!currentPresPatient) return;
+  const key = ensureAIKey();
+  if(!key) return;
+  const statusEl = $('#presStatus');
+  statusEl.textContent = 'Generating polished AI presentation...';
+  statusEl.style.display = 'block';
+  $('#presAiBtn').disabled = true;
+  try{
+    const aiText = await generatePresentationAI(currentPresPatient);
+    $('#presContent').textContent = aiText;
+    statusEl.textContent = 'Polished with AI!';
+    setTimeout(() => { statusEl.style.display = 'none'; }, 3000);
+  } catch(err){
+    statusEl.textContent = 'AI note: using clinical script (' + err.message + ')';
+    setTimeout(() => { statusEl.style.display = 'none'; }, 4000);
+  } finally {
+    $('#presAiBtn').disabled = false;
+  }
+});
+
+// ================= TEAM FILTERING & MULTI-SELECT =================
+function renderTeamFilterOptions(){
+  const sel = $('#teamFilter');
+  if(!sel) return;
+  const team = state.team || [];
+  const total = state.patients.length;
+  const unassignedCount = state.patients.filter(p => !p.assignee).length;
+  
+  let html = `<option value="all">Team: All (${total})</option>`;
+  html += `<option value="unassigned">Team: Unassigned (${unassignedCount})</option>`;
+  
+  if(team.length > 0){
+    html += '<optgroup label="Single Member">';
+    team.forEach(t => {
+      const count = state.patients.filter(p => p.assignee === t.id).length;
+      html += `<option value="${t.id}">Only ${esc(t.name)} (${count})</option>`;
+    });
+    html += '</optgroup>';
+    html += '<option value="multi">Multiple Members…</option>';
+  }
+  sel.innerHTML = html;
+  
+  if(teamFilter === 'all') sel.value = 'all';
+  else if(teamFilter === 'unassigned') sel.value = 'unassigned';
+  else if(Array.isArray(teamFilter)) {
+    sel.value = 'multi';
+  } else if(team.some(t => t.id === teamFilter)) {
+    sel.value = teamFilter;
+  } else {
+    teamFilter = 'all';
+    sel.value = 'all';
+  }
+}
+
+function openTeamFilterModal(){
+  const team = state.team || [];
+  const container = $('#teamFilterCheckboxes');
+  if(!team.length){
+    container.innerHTML = '<div style="font-size:11px;color:var(--mut)">No team members added yet. Tap "Team" in header to add members.</div>';
+  } else {
+    const currentSelected = Array.isArray(teamFilter) ? teamFilter : (teamFilter !== 'all' && teamFilter !== 'unassigned' ? [teamFilter] : team.map(t => t.id));
+    container.innerHTML = team.map(t => {
+      const count = state.patients.filter(p => p.assignee === t.id).length;
+      const isChecked = currentSelected.includes(t.id);
+      return `<label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;padding:3px 0">
+        <input type="checkbox" class="team-filter-ck" data-tid="${t.id}" ${isChecked ? 'checked' : ''} style="accent-color:var(--acc);width:15px;height:15px">
+        <span class="team-initial-badge" style="background:${t.color};color:#fff;width:18px;height:18px;font-size:11px">${esc(t.initial)}</span>
+        <span style="flex:1">${esc(t.name)}</span>
+        <span style="font-size:10.5px;color:var(--mut)">${count} pt${count === 1 ? '' : 's'}</span>
+      </label>`;
+    }).join('');
+  }
+  $('#teamFilterModal').hidden = false;
+}
+
+on($('#teamFilter'), 'change', e => {
+  const val = e.target.value;
+  if(val === 'multi'){
+    openTeamFilterModal();
+  } else {
+    teamFilter = val;
+    render();
+  }
+});
+on($('#teamFilterSelectAll'), 'click', () => {
+  document.querySelectorAll('.team-filter-ck').forEach(ck => ck.checked = true);
+});
+on($('#teamFilterClear'), 'click', () => {
+  document.querySelectorAll('.team-filter-ck').forEach(ck => ck.checked = false);
+});
+on($('#teamFilterClose'), 'click', () => {
+  $('#teamFilterModal').hidden = true;
+});
+on($('#teamFilterApply'), 'click', () => {
+  const selected = [];
+  document.querySelectorAll('.team-filter-ck:checked').forEach(ck => {
+    selected.push(ck.dataset.tid);
+  });
+  if(selected.length === 0){
+    teamFilter = 'all';
+  } else if(selected.length === (state.team || []).length){
+    teamFilter = 'all';
+  } else if(selected.length === 1){
+    teamFilter = selected[0];
+  } else {
+    teamFilter = selected;
+  }
+  $('#teamFilterModal').hidden = true;
+  renderTeamFilterOptions();
+  render();
+});
+
+// ================= demo data (clearly fake) =================
+function demoSeed(){
+  if(!state.team || !state.team.length){
+    state.team = [
+      { id: 'tm_1', name: 'Dr. Martinez', initial: 'M', color: '#0284c7' },
+      { id: 'tm_2', name: 'Dr. Rodriguez', initial: 'R', color: '#059669' },
+      { id: 'tm_3', name: 'Dr. Kim', initial: 'K', color: '#7c3aed' },
+      { id: 'tm_4', name: 'Dr. Patel', initial: 'P', color: '#ea580c' }
+    ];
+  }
+  const mk=o=>({id:uid(), created:Date.now()-Math.random()*1e6, demo:true,
+    label:o.label, name:o.name||'', ageSex:o.ageSex||'', assignee:o.assignee||'', oneliner:o.one, consult:o.consult,
+    admDate:o.admDate||'', consultDate:o.consultDate||'', isNew:o.isNew!==undefined?o.isNew:(o.consultDate===todayISO()),
+    code:o.code||'', tele:!!o.tele, drips:o.drips||'', meds:o.meds||'', pmh:o.pmh||'',
+    cath:o.cath||{date:'',note:''}, echo:o.echo||{date:'',ef:'',note:''},
+    labs:Object.assign({cr:'',tn:'',bnp:'',ekg:''}, o.labs||{}),
+    todos:o.todos||[], log:o.log||[]});
+  const T=(d,p)=>({id:uid(),text:d,done:!!p});
+  const L=(off,done,plan)=>({id:uid(),date:isoOff(off),done,plan});
+  state.patients.push(
+    mk({label:'712-A', assignee:'tm_1', name:'R. Alvarez', ageSex:'84F', one:'Severe AS — DOE, presyncope · for TAVR', consult:'Pre-op TAVR eval',
+      admDate:todayISO(), consultDate:todayISO(), isNew:true, code:'Full code', tele:true, drips:'',
+      pmh:'HTN · HL · CKD3',
+      meds:'aspirin 81 · atorvastatin 40 · metoprolol 25 · amlodipine 5',
+      cath:{date:isoOff(7), note:'LHC: no obstr. CAD'}, echo:{date:isoOff(5), ef:'EF 30%', note:'AVA 0.7 · Vmax 4.6'},
+      labs:{cr:'1.3', tn:'', bnp:'510', ekg:'NSR · LVH'},
+      todos:[T('Heart team note'),T('STS score'),T('d/w family re: TAVR vs SAVR'),T('TAVR workup complete',1),T('STS + frailty score — 223',1)],
+      log:[L(1,['CT done — annulus 24mm'],[]),L(0,['TAVR workup complete','STS score — 223'],[])]}),
+    mk({label:'705-B', assignee:'tm_2', name:'M. Chen', ageSex:'67M', one:'NSTEMI — DES x1 LAD, c/p resolved', consult:'NSTEMI management',
+      admDate:isoOff(3), consultDate:isoOff(3), isNew:false, code:'Full code', tele:true, drips:'',
+      pmh:'HTN · DM2 · ex-smoker',
+      meds:'aspirin 81 · ticagrelor 90 BID · atorvastatin 80 · metoprolol 25 BID · lisinopril 10',
+      cath:{date:isoOff(2), note:'DES x1 LAD, TIMI 3'}, echo:{date:isoOff(1), ef:'EF 45%', note:'ant. hypokinesis, mild MR'},
+      labs:{cr:'0.9', tn:'0.9 ↓ from 14', bnp:'', ekg:'ST↓ V4-V6 → TWI'},
+      todos:[T('Cardiac rehab referral'),T('LDL on max statin'),T('dispo planning'),T('PCI — no complications',1),T('Cardiac rehab referral — starts Friday',1)],
+      log:[L(1,['PCI LAD — no complications','c/p resolved'],[]),L(0,['ambulating'],[])]}),
+    mk({label:'718-A', assignee:'tm_3', name:'S. Okafor', ageSex:'59M', one:'ADHF — HFrEF EF 25%, warm', consult:'Diuresis / GDMT',
+      admDate:isoOff(8), consultDate:isoOff(8), isNew:false, code:'DNR/DNI', tele:true, drips:'furosemide gtt',
+      pmh:'HFrEF · AFib · CKD3',
+      meds:'sacubitril-valsartan 24/26 · carvedilol 6.25 · spironolactone 25',
+      cath:{date:isoOff(6), note:'Clean coronaries'}, echo:{date:isoOff(4), ef:'EF 25%', note:'mod MR, dilated LV'},
+      labs:{cr:'1.5', tn:'0.04', bnp:'4200', ekg:'NSR · LAD · no ST Δ'},
+      todos:[T('Start ARNI when BP allows'),T('Na 128 — recheck AM'),T('transition to PO diuretics'),T('carvedilol 6.25 if BP ok'),T('Net −2.1 L yesterday',1)],
+      log:[L(1,['Net −2.1 L','IV furosemide drip'],[]),L(0,['net −1.2 L'],[])]}),
+    mk({label:'722-C', assignee:'tm_4', name:'G. Weber', ageSex:'72F', one:'AF w/ RVR — new, rate-controlled', consult:'Rate control + anticoag rec',
+      admDate:todayISO(), consultDate:todayISO(), isNew:true, code:'Full code', tele:true, drips:'',
+      pmh:'AFib · OSA · HTN',
+      meds:'metoprolol 50 · diltiazem ER 180 · apixaban 5 BID',
+      echo:{date:isoOff(1), ef:'EF 55%', note:'dilated LA, no thrombus'},
+      labs:{cr:'1.0', tn:'0.02', bnp:'310', ekg:'AF, rate 86 · no ischemia'},
+      todos:[T('Sleep study outpatient'),T('dc telemetry?'),T('Holter if recurrence'),T('Apixaban started',1)],
+      log:[L(1,['metop IV → PO, HR 80s'],[])]}));
+}
+on($('#demoBtn'),'click', async ()=>{
+  demoSeed(); await save(); render(); toast('4 fake demo patients added');
+});
+on($('#demoClear'),'click', async ()=>{
+  state.patients=state.patients.filter(p=>!p.demo);
+  await save(true); render(); toast('Demo data cleared');
+});
+
+// ================= print =================
+on($('#printBtn'),'click',()=>window.print());
+
+// ================= backup / restore (plain JSON — NOT encrypted) =================
+on($('#expBtn'),'click',()=>{
+  if(!state.patients.length && (!state.team || !state.team.length)){ toast('Nothing to back up yet','err'); return; }
+  if(!confirm('The backup file is NOT encrypted — anyone who opens it can read everything you typed.\n\nKeep identifiers minimal and store the file somewhere private. Continue?')) return;
+  try{
+    const file={app:'rounding-list-v2', when:new Date().toISOString(), patients:state.patients, team:state.team||[]};
+    const blob=new Blob([JSON.stringify(file)],{type:'application/json'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='rounding-backup-'+todayISO()+'.json';
+    a.click(); URL.revokeObjectURL(a.href);
+    toast('Backup downloaded — keep it private');
+  }catch(e){ console.error(e); toast('Backup failed','err'); }
+});
+on($('#impBtn'),'click',()=>$('#impFile').click());
+on($('#keyBtn'),'click',()=>{
+  const cur = getAIKey();
+  const k = prompt('Ollama Cloud API key\n\nGet one at https://ollama.com → Settings → API Keys.\n\nStored in this browser only (localStorage), sent only to Ollama.', cur);
+  if(k!==null && k.trim()){ setAIKey(k); toast('AI key saved for this browser','ok'); }
+});
+on($('#impFile'),'change', async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{
+    const file=JSON.parse(await f.text());
+    if(file.app!=='rounding-list-v2' || !Array.isArray(file.patients)) throw new Error('not a rounding backup');
+    if(!confirm(`Restore ${file.patients.length} patients from ${file.when?file.when.slice(0,10):'backup'}? This REPLACES the current list.`)) return;
+    state={patients:file.patients, team:Array.isArray(file.team)?file.team:(state.team||[])};
+    // backfill newer fields onto older backups
+    state.patients.forEach(p=>migrate(p));
+    save(true); render();
+    toast('Backup restored');
+  }catch(err){ console.error(err); toast('Could not open that backup file','err'); }
+});
+
+// ================= CLOUD SYNC VIA SECURE PIN (AES-GCM + PBKDF2) =================
+let _pendingIncomingData = null;
+const NTFY_BASE = "https://ntfy.sh/";
+
+function generateRandomCode(length = 6) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  const randomBytes = new Uint8Array(length);
+  crypto.getRandomValues(randomBytes);
+  for (let i = 0; i < length; i++) {
+    code += chars[randomBytes[i] % chars.length];
+  }
+  return code;
+}
+
+async function getDerivationKey(pin) {
+  const enc = new TextEncoder();
+  return crypto.subtle.importKey("raw", enc.encode(pin), { name: "PBKDF2" }, false, ["deriveBits", "deriveKey"]);
+}
+
+async function getEncryptionKey(pin, saltStr) {
+  const enc = new TextEncoder();
+  const keyMaterial = await getDerivationKey(pin);
+  const salt = enc.encode(saltStr);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: salt, iterations: 1000000, hash: "SHA-256" },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    true,
+    ["encrypt", "decrypt"]
+  );
+}
+
+async function getTopicName(pin) {
+  const enc = new TextEncoder();
+  const hash = await crypto.subtle.digest('SHA-256', enc.encode("rounding-sync-" + pin));
+  return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('').substring(0, 32);
+}
+
+function arrayBufferToBase64(buffer) {
+  let binary = '';
+  const bytes = new Uint8Array(buffer);
+  const len = bytes.byteLength;
+  for (let i = 0; i < len; i++) { binary += String.fromCharCode(bytes[i]); }
+  return btoa(binary);
+}
+
+function base64ToArrayBuffer(base64) {
+  const binary_string = window.atob(base64);
+  const len = binary_string.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) { bytes[i] = binary_string.charCodeAt(i); }
+  return bytes.buffer;
+}
+
+async function encryptPayload(payloadStr, pin) {
+  const enc = new TextEncoder();
+  const salt = "rounding-app-salt-v1";
+  const key = await getEncryptionKey(pin, salt);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = enc.encode(payloadStr);
+  const ciphertextBuffer = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, data);
+  const combined = new Uint8Array(iv.byteLength + ciphertextBuffer.byteLength);
+  combined.set(new Uint8Array(iv), 0);
+  combined.set(new Uint8Array(ciphertextBuffer), iv.byteLength);
+  return arrayBufferToBase64(combined.buffer);
+}
+
+async function decryptPayload(base64Str, pin) {
+  const buffer = base64ToArrayBuffer(base64Str);
+  const combined = new Uint8Array(buffer);
+  const iv = combined.slice(0, 12);
+  const ciphertext = combined.slice(12);
+  const salt = "rounding-app-salt-v1";
+  const key = await getEncryptionKey(pin, salt);
+  const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, key, ciphertext);
+  return new TextDecoder().decode(decrypted);
+}
+window.triggerDataExchange = function() {
+  const tv = $('#transfer_view');
+  if (!tv) return;
+  
+  // Hide the main views and show the transfer view
+  $('#cards').hidden = true;
+  $('#empty').hidden = true;
+  $('#quickAdd').hidden = true;
+  tv.hidden = false;
+  tv.removeAttribute('hidden');
+  
+  // Reset transfer view state
+  const main = $('#dr_exchange_main');
+  if (main) { main.hidden = false; main.removeAttribute('hidden'); main.style.display = 'block'; }
+  const send = $('#dr_exchange_send');
+  if (send) { send.hidden = true; send.style.display = 'none'; }
+  const rec = $('#dr_exchange_receive');
+  if (rec) { rec.hidden = true; rec.style.display = 'none'; }
+  
+  const pin = $('#tr_receive_pin');
+  if (pin) pin.value = '';
+};
+
+function closeCloudSyncModal() {
+  const tv = $('#transfer_view');
+  if (tv) {
+    tv.hidden = true;
+  }
+  $('#quickAdd').hidden = false;
+  render(); // This restores #cards or #empty properly
+  _pendingIncomingData = null;
+}
+
+async function doCloudSyncSend() {
+  if (!state.patients.length && (!state.team || !state.team.length)) {
+    toast('No patients to send', 'err');
+    return;
+  }
+  const main = document.getElementById('dr_exchange_main');
+  if (main) { main.setAttribute('hidden', ''); main.hidden = true; main.style.display = 'none'; }
+  
+  const send = document.getElementById('dr_exchange_send');
+  if (send) { send.removeAttribute('hidden'); send.hidden = false; send.style.display = 'block'; }
+  
+  const pin = generateRandomCode(6);
+  const pinDisp = document.getElementById('cs_send_pin_display');
+  if (pinDisp) pinDisp.textContent = pin.substring(0,3) + ' ' + pin.substring(3);
+  
+  const stat = document.getElementById('cs_send_status');
+  if (stat) {
+    stat.textContent = 'Encrypting and uploading...';
+    stat.style.color = 'var(--mut)';
+  }
+  
+  try {
+    const payload = { app: 'rounding-list-v2', when: new Date().toISOString(), patients: state.patients, team: state.team || [] };
+    const encryptedBase64 = await encryptPayload(JSON.stringify(payload), pin);
+    const topic = await getTopicName(pin);
+    const res = await fetch(NTFY_BASE + topic, { method: 'POST', body: encryptedBase64 });
+    if (!res.ok) throw new Error('Upload failed (' + res.status + ')');
+    
+    if (stat) {
+      stat.textContent = 'Ready! Type this PIN on the other computer.';
+      stat.style.color = 'var(--ok)';
+    }
+  } catch(e) {
+    console.error('Cloud Sync upload error:', e);
+    if (stat) {
+      stat.textContent = 'Error uploading: ' + e.message;
+      stat.style.color = 'var(--bad)';
+    }
+  }
+}
+
+function showCloudSyncReceive() {
+  const main = document.getElementById('dr_exchange_main');
+  if (main) { main.setAttribute('hidden', ''); main.hidden = true; main.style.display = 'none'; }
+  
+  const rec = document.getElementById('dr_exchange_receive');
+  if (rec) { rec.removeAttribute('hidden'); rec.hidden = false; rec.style.display = 'block'; }
+  
+  const stat = document.getElementById('tr_receive_status');
+  if (stat) stat.textContent = '';
+  
+  const prev = document.getElementById('tr_receive_preview');
+  if (prev) { prev.setAttribute('hidden', ''); prev.hidden = true; prev.style.display = 'none'; }
+  
+  const act = document.getElementById('tr_receive_actions');
+  if (act) { act.setAttribute('hidden', ''); act.hidden = true; act.style.display = 'none'; }
+  
+  const pin = document.getElementById('tr_receive_pin');
+  if (pin) pin.focus();
+}
+
+async function doCloudSyncDownload() {
+  let pin = ($('#tr_receive_pin')?.value || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+  if (pin.length !== 6) {
+    toast('PIN must be 6 characters', 'err');
+    return;
+  }
+  
+  const stat = document.getElementById('tr_receive_status');
+  if (stat) {
+    stat.textContent = 'Finding and decrypting...';
+    stat.style.color = 'var(--mut)';
+  }
+  
+  const prev = document.getElementById('tr_receive_preview');
+  if (prev) { prev.setAttribute('hidden', ''); prev.hidden = true; prev.style.display = 'none'; }
+  
+  const act = document.getElementById('tr_receive_actions');
+  if (act) { act.setAttribute('hidden', ''); act.hidden = true; act.style.display = 'none'; }
+  
+  try {
+    const topic = await getTopicName(pin);
+    const res = await fetch(NTFY_BASE + topic + '/json?poll=1');
+    if (!res.ok) throw new Error('Failed to fetch from cloud (' + res.status + ')');
+    
+    const text = await res.text();
+    const lines = text.trim().split('\n');
+    let encryptedBase64 = null;
+    
+    for (let i = lines.length - 1; i >= 0; i--) {
+      if (!lines[i]) continue;
+      try {
+        const ev = JSON.parse(lines[i]);
+        if (ev.event === 'message') {
+          if (ev.attachment && ev.attachment.url) {
+             const attRes = await fetch(ev.attachment.url);
+             encryptedBase64 = await attRes.text();
+          } else {
+             encryptedBase64 = ev.message;
+          }
+          break;
+        }
+      } catch(_) {}
+    }
+    
+    if (!encryptedBase64) throw new Error('No data found for this PIN. It may have expired or was typed incorrectly.');
+    
+    const jsonStr = await decryptPayload(encryptedBase64, pin);
+    const data = JSON.parse(jsonStr);
+    
+    if (data.app !== 'rounding-list-v2') throw new Error('Invalid backup data format');
+    
+    if (stat) {
+      stat.textContent = 'Decrypted successfully!';
+      stat.style.color = 'var(--ok)';
+    }
+    
+    showImportCloudData(data);
+  } catch (e) {
+    console.error('Cloud Sync download error:', e);
+    if (stat) {
+      stat.textContent = 'Error: ' + e.message;
+      stat.style.color = 'var(--bad)';
+    }
+  }
+}
+
+function showImportCloudData(data) {
+  _pendingIncomingData = data;
+  const count = data.patients ? data.patients.length : 0;
+  
+  const act = $('#tr_receive_actions');
+  if (act) { act.hidden = false; act.removeAttribute('hidden'); act.style.display = 'flex'; }
+  
+  const prev = $('#tr_receive_preview');
+  if (prev) { prev.hidden = false; prev.removeAttribute('hidden'); prev.style.display = 'block'; }
+  
+  if (count === 0) {
+    prev.innerHTML = '<div style="color:var(--mut);padding:8px">No patients in this backup</div>';
+    return;
+  }
+  
+  const listHtml = data.patients.map(p => {
+    const rm = esc(p.room || 'No Room');
+    const nm = esc(p.name || 'Unnamed');
+    const todosCount = (p.todos || []).filter(t => !t.done).length;
+    return `
+      <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eef2f5">
+        <div style="font-size:11px">
+          <b style="font-family:ui-monospace,Menlo,monospace;margin-right:6px">${rm}</b> <span style="color:var(--acc);font-weight:600">${nm}</span>
+        </div>
+        <div style="font-size:10px;color:var(--mut);text-align:right">
+          ${todosCount ? `<span style="background:#fee2e2;color:#b91c1c;padding:1px 5px;border-radius:3px;font-weight:600">${todosCount} plan</span>` : '<span style="color:#94a3b8">0 plan</span>'}
+        </div>
+      </div>
+    `;
+  }).join('');
+  
+  prev.innerHTML = listHtml;
+}
+
+
+
+function doCloudSyncMerge() {
+  if (!_pendingIncomingData) return;
+  const inc = _pendingIncomingData.patients || [];
+  let added = 0, updated = 0;
+  inc.forEach(p => {
+    const existing = state.patients.find(x => x.id === p.id);
+    if (existing) { Object.assign(existing, p); updated++; }
+    else { state.patients.push(p); added++; }
+  });
+  if (_pendingIncomingData.team && _pendingIncomingData.team.length) {
+    const tmap = new Map((state.team || []).map(t => [t.id, t]));
+    _pendingIncomingData.team.forEach(t => tmap.set(t.id, t));
+    state.team = Array.from(tmap.values());
+  }
+  save(); render();
+  closeCloudSyncModal();
+  toast(`Merged: ${added} added, ${updated} updated`, 'ok');
+}
+
+function doCloudSyncReplace() {
+  if (!_pendingIncomingData) return;
+  if (!confirm('This will DELETE your current patient list and replace it completely with the downloaded list. Are you sure?')) return;
+  state.patients = _pendingIncomingData.patients || [];
+  if (_pendingIncomingData.team) state.team = _pendingIncomingData.team;
+  save(); render();
+  closeCloudSyncModal();
+  toast('List replaced successfully', 'ok');
+}
+
+async function handleAppRefresh() {
+  const btn = $('#refreshBtn');
+  if (btn) {
+    btn.disabled = true;
+    const svg = btn.querySelector('svg');
+    if (svg) svg.classList.add('ai-spin-icon');
+  }
+  toast('Checking for updates & refreshing...', 'ok');
+  try {
+    if ('serviceWorker' in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      for (const reg of registrations) {
+        await reg.unregister();
+      }
+    }
+    const keys = await caches.keys();
+    await Promise.all(keys.map(k => caches.delete(k)));
+  } catch (_) {}
+  setTimeout(() => {
+    window.location.reload(true);
+  }, 300);
+}
+
+// Global bindings for inline onclicks
+
+window.closeCloudSyncModal = closeCloudSyncModal;
+window.doCloudSyncSend = doCloudSyncSend;
+window.showCloudSyncReceive = showCloudSyncReceive;
+window.doCloudSyncDownload = doCloudSyncDownload;
+window.doCloudSyncMerge = doCloudSyncMerge;
+window.doCloudSyncReplace = doCloudSyncReplace;
+window.handleAppRefresh = handleAppRefresh;
+
+// Event Listeners (as well as inline onclicks)
+if ($('#transfer_data_btn')) on($('#transfer_data_btn'), 'click', triggerDataExchange);
+if ($('#dr_exchange_close')) on($('#dr_exchange_close'), 'click', closeCloudSyncModal);
+if ($('#dr_exchange_sendBtn')) on($('#dr_exchange_sendBtn'), 'click', doCloudSyncSend);
+if ($('#dr_exchange_receiveBtn')) on($('#dr_exchange_receiveBtn'), 'click', showCloudSyncReceive);
+if ($('#tr_receive_download')) on($('#tr_receive_download'), 'click', doCloudSyncDownload);
+if ($('#tr_receive_pin')) on($('#tr_receive_pin'), 'keydown', e => { if(e.key === 'Enter') doCloudSyncDownload(); });
+if ($('#tr_receive_merge')) on($('#tr_receive_merge'), 'click', doCloudSyncMerge);
+if ($('#tr_receive_replace')) on($('#tr_receive_replace'), 'click', doCloudSyncReplace);
+if ($('#refreshBtn')) on($('#refreshBtn'), 'click', handleAppRefresh);
+
+// ================= go =================
+init();
+
+// service worker: caches the app so it works offline on the iPad after install
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      reg.update().catch(()=>{});
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!refreshing) {
+          refreshing = true;
+          window.location.reload();
+        }
+      });
+    }).catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>

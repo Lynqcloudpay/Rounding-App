@@ -1,0 +1,14 @@
+{
+  "name": "Rounding List",
+  "short_name": "Rounding",
+  "description": "Cardiology rounding list — local, offline, private",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f6f7",
+  "theme_color": "#0e5a72",
+  "icons": [
+    {"src":"data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='180'%20height='180'%20viewBox='0%200%20180%20180'%3E%3Crect%20width='180'%20height='180'%20rx='40'%20fill='%230e5a72'/%3E%3Cpath%20d='M28%2095%20L55%2095%20L68%2062%20L85%20128%20L102%2078%20L115%2095%20L152%2095'%20stroke='%23fff'%20stroke-width='9'%20fill='none'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E","sizes":"any","type":"image/svg+xml","purpose":"any"}
+  ]
+}

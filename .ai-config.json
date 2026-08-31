@@ -1,0 +1,6 @@
+{
+  "ollama_url": "https://api.ollama.com/v1/chat/completions",
+  "model": "glm-5.3-flash:cloud",
+  "whisper_bin": "/opt/homebrew/bin/whisper-cli",
+  "whisper_model": "/Users/mjrodriguez/Rounding App/.models/ggml-small.en.bin"
+}
