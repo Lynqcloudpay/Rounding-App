@@ -56,45 +56,54 @@ DEFAULT_CFG = {
 }
 
 
-def parse_custom_headers(raw):
-    """Parse ANTHROPIC_CUSTOM_HEADERS (newline 'Name: value', JSON, or dict) into a dict."""
+def parse_custom_headers(raw, base_url=""):
+    """Parse ANTHROPIC_CUSTOM_HEADERS (newline 'Name: value', '=' pair, JSON, dict, or raw Charterward key)."""
     out = {}
     if not raw:
         return out
     if isinstance(raw, dict):
         for k, v in raw.items():
             name = str(k or "").strip()
-            val = str(v if v is not None else "").strip()
+            val = re.sub(r'^["\']+|["\']+$', "", str(v if v is not None else "").strip()).strip()
             if name and val:
                 out[name] = val
         return out
     s = str(raw).strip()
     if not s:
         return out
-    s = re.sub(r"^export\s+ANTHROPIC_CUSTOM_HEADERS\s*=\s*", "", s, flags=re.I).strip()
-    if (s.startswith('"') and s.endswith('"')) or (s.startswith("'") and s.endswith("'")):
-        s = s[1:-1].strip()
+    s = re.sub(r"^(?:export\s+ANTHROPIC_CUSTOM_HEADERS|default_headers)\s*=\s*", "", s, flags=re.I).strip()
+    s = re.sub(r'^["\']+|["\']+$', "", s).strip()
     if s.startswith("{"):
-        try:
-            obj = json.loads(s)
-            if isinstance(obj, dict):
-                return parse_custom_headers(obj)
-        except Exception:
-            pass
+        for candidate in (s, re.sub(r"'([^'\\]*(?:\\.[^'\\]*)*)'", r'"\1"', s)):
+            try:
+                obj = json.loads(candidate)
+                if isinstance(obj, dict):
+                    return parse_custom_headers(obj, base_url)
+            except Exception:
+                pass
     for line in s.splitlines():
         trimmed = line.strip()
-        if not trimmed or ":" not in trimmed:
+        if not trimmed:
             continue
-        name, val = trimmed.split(":", 1)
-        name, val = name.strip(), val.strip()
-        if name and val:
-            out[name] = val
+        sep = ":" if ":" in trimmed else ("=" if "=" in trimmed else None)
+        if sep:
+            name, val = trimmed.split(sep, 1)
+            name = name.strip()
+            val = re.sub(r'^["\']+|["\']+$', "", val.strip()).strip()
+            if name and val:
+                out[name] = val
+        elif re.search(r"charterward", str(base_url or ""), re.I) and not re.search(r"\s", trimmed):
+            out["x-charterward-key"] = trimmed
     return out
 
 
 def normalize_anthropic_base_url(raw):
-    """Normalize an Anthropic base URL (strips trailing /, /v1, or /v1/messages)."""
-    u = (raw or "").strip().rstrip("/")
+    """Normalize an Anthropic base URL (strips quotes, prefixes, trailing /, /v1, or /v1/messages)."""
+    u = (raw or "").strip()
+    if not u:
+        return ANTHROPIC_DEFAULT_BASE_URL
+    u = re.sub(r"^(?:export\s+ANTHROPIC_BASE_URL|base_url)\s*=\s*", "", u, flags=re.I).strip()
+    u = re.sub(r'^["\']+|["\']+$', "", u).strip().rstrip("/")
     if not u:
         return ANTHROPIC_DEFAULT_BASE_URL
     u = re.sub(r"/v1/messages$", "", u, flags=re.I)
@@ -301,7 +310,7 @@ def get_configured_providers(cfg=None):
     ant_base = normalize_anthropic_base_url(
         c.get("anthropic_base_url") or c.get("anthropic_url") or ANTHROPIC_DEFAULT_BASE_URL
     )
-    ant_headers = parse_custom_headers(c.get("anthropic_custom_headers", ""))
+    ant_headers = parse_custom_headers(c.get("anthropic_custom_headers", ""), ant_base)
     if ant_key or (ant_base != ANTHROPIC_DEFAULT_BASE_URL and ant_headers):
         by_id["anthropic"] = {
             "id": "anthropic",
@@ -566,7 +575,7 @@ def proxy_anthropic_request(body_dict):
         return 400, {"error": {"message": "Invalid Anthropic base URL."}}
 
     api_key = str(body_dict.get("apiKey") or "").strip()
-    custom_headers = parse_custom_headers(body_dict.get("customHeaders") or {})
+    custom_headers = parse_custom_headers(body_dict.get("customHeaders") or {}, base_url)
     if not api_key and not custom_headers:
         return 400, {"error": {"message": "Provide an Anthropic API key or gateway custom header."}}
 
@@ -690,6 +699,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Expose-Headers", "X-Rounding-Proxy")
+            self.send_header("X-Rounding-Proxy", "1")
             self.send_header("Content-Length", str(len(payload)))
             self.end_headers()
             self.wfile.write(payload)

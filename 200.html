@@ -845,6 +845,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
           <textarea id="ai_ant_headers" class="inp" rows="2" autocomplete="off" spellcheck="false" placeholder="x-charterward-key: &lt;your gateway key&gt;" style="flex:1;min-width:0;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:11px"></textarea>
           <button type="button" class="btn" id="ai_ant_headers_clear" style="font-size:10px;padding:3px 7px">Clear</button>
         </div>
+        <div id="ai_ant_headers_preview" style="font-size:10px;margin-top:3px;display:none"></div>
       </div>
       <div style="font-size:10px;color:var(--mut);margin-top:5px">Leave Base URL blank for direct Anthropic API (console.anthropic.com/settings/keys), or enter a gateway/proxy Base URL + header (e.g. <code>x-charterward-key: ...</code>, with or without an Anthropic key). Uses the official Anthropic SDK.</div>
     </div>
@@ -2358,10 +2359,8 @@ function setAnthropicModel(m){
 function normalizeAnthropicBaseUrl(raw){
   let u = (raw || '').trim();
   if(!u) return ANTHROPIC_DEFAULT_BASE_URL;
-  u = u.replace(/^export\s+ANTHROPIC_BASE_URL\s*=\s*/i, '').trim();
-  if((u.startsWith('"') && u.endsWith('"')) || (u.startsWith("'") && u.endsWith("'"))){
-    u = u.slice(1, -1).trim();
-  }
+  u = u.replace(/^(?:export\s+ANTHROPIC_BASE_URL|base_url)\s*=\s*/i, '').trim();
+  u = u.replace(/^["']+|["']+$/g, '').trim();
   u = u.replace(/\/+$/, '');
   u = u.replace(/\/v1\/messages$/i, '');
   u = u.replace(/\/v1$/i, '');
@@ -2381,39 +2380,48 @@ function setAnthropicBaseUrl(u){
   if(norm === ANTHROPIC_DEFAULT_BASE_URL) localStorage.removeItem('rl_anthropic_base_url');
   else localStorage.setItem('rl_anthropic_base_url', norm);
 }
-function parseCustomHeaders(raw){
+function parseCustomHeaders(raw, baseURL = ''){
   const out = {};
   if(!raw) return out;
   if(typeof raw === 'object' && !Array.isArray(raw)){
     for(const [k, v] of Object.entries(raw)){
       const name = String(k || '').trim();
-      const val = String(v ?? '').trim();
+      const val = String(v ?? '').trim().replace(/^["']+|["']+$/g, '').trim();
       if(name && val) out[name] = val;
     }
     return out;
   }
   let s = String(raw).trim();
   if(!s) return out;
-  s = s.replace(/^export\s+ANTHROPIC_CUSTOM_HEADERS\s*=\s*/i, '').trim();
-  if((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))){
-    s = s.slice(1, -1).trim();
-  }
+  s = s.replace(/^(?:export\s+ANTHROPIC_CUSTOM_HEADERS|default_headers)\s*=\s*/i, '').trim();
+  s = s.replace(/^["']+|["']+$/g, '').trim();
   if(s.startsWith('{')){
     try{
       const obj = JSON.parse(s);
       if(obj && typeof obj === 'object' && !Array.isArray(obj)){
-        return parseCustomHeaders(obj);
+        return parseCustomHeaders(obj, baseURL);
       }
-    }catch(_){}
+    }catch(_){
+      try{
+        const obj2 = JSON.parse(s.replace(/'([^'\\]*(?:\\.[^'\\]*)*)'/g, '"$1"'));
+        if(obj2 && typeof obj2 === 'object' && !Array.isArray(obj2)){
+          return parseCustomHeaders(obj2, baseURL);
+        }
+      }catch(__){}
+    }
   }
   for(const line of s.split(/\r?\n/)){
     const trimmed = line.trim();
     if(!trimmed) continue;
-    const idx = trimmed.indexOf(':');
-    if(idx <= 0) continue;
-    const name = trimmed.slice(0, idx).trim();
-    const val = trimmed.slice(idx + 1).trim();
-    if(name && val) out[name] = val;
+    let idx = trimmed.indexOf(':');
+    if(idx <= 0) idx = trimmed.indexOf('=');
+    if(idx > 0){
+      const name = trimmed.slice(0, idx).trim();
+      const val = trimmed.slice(idx + 1).trim().replace(/^["']+|["']+$/g, '').trim();
+      if(name && val) out[name] = val;
+    } else if(/charterward/i.test(String(baseURL || '')) && !/\s/.test(trimmed)){
+      out['x-charterward-key'] = trimmed;
+    }
   }
   return out;
 }
@@ -2425,8 +2433,8 @@ function setAnthropicCustomHeadersRaw(raw){
   if(v) localStorage.setItem('rl_anthropic_custom_headers', v);
   else localStorage.removeItem('rl_anthropic_custom_headers');
 }
-function getAnthropicCustomHeaders(){
-  return parseCustomHeaders(getAnthropicCustomHeadersRaw());
+function getAnthropicCustomHeaders(baseURL){
+  return parseCustomHeaders(getAnthropicCustomHeadersRaw(), baseURL || getAnthropicBaseUrl());
 }
 let _anthropicSdkPromise = null;
 async function loadAnthropicSDK(){
@@ -2467,7 +2475,7 @@ function getConfiguredProviders(){
   migrateLegacyAIKey();
   const { antKey, orKey, olKey } = resolveKeySlots(getAnthropicKey(), getOpenRouterKey(), getOllamaKey());
   const antBase = getAnthropicBaseUrl();
-  const antHeaders = getAnthropicCustomHeaders();
+  const antHeaders = getAnthropicCustomHeaders(antBase);
   const antConfigured = !!antKey || (antBase !== ANTHROPIC_DEFAULT_BASE_URL && Object.keys(antHeaders).length > 0);
   const byId = {};
   if(antConfigured){
@@ -2538,8 +2546,25 @@ function refreshAIKeyModalPreview(){
   const pref = $('#ai_provider_sel')?.value || 'auto';
   const antModel = ($('#ai_ant_model')?.value || '').trim() || ANTHROPIC_DEFAULT_MODEL;
   const antBase = normalizeAnthropicBaseUrl($('#ai_ant_base_url')?.value || '');
-  const antHdrCount = Object.keys(parseCustomHeaders($('#ai_ant_headers')?.value || '')).length;
+  const antHdrRaw = ($('#ai_ant_headers')?.value || '').trim();
+  const antHdrNames = Object.keys(parseCustomHeaders(antHdrRaw, antBase));
+  const antHdrCount = antHdrNames.length;
   const antConfigured = !!antKey || (antBase !== ANTHROPIC_DEFAULT_BASE_URL && antHdrCount > 0);
+  const hdrPrev = $('#ai_ant_headers_preview');
+  if(hdrPrev){
+    if(antHdrCount > 0){
+      hdrPrev.style.display = 'block';
+      hdrPrev.style.color = 'var(--ok)';
+      hdrPrev.textContent = '✓ Will send header(s): ' + antHdrNames.join(', ');
+    } else if(antHdrRaw){
+      hdrPrev.style.display = 'block';
+      hdrPrev.style.color = 'var(--bad)';
+      hdrPrev.textContent = '⚠ Header not recognized — use "Header-Name: value" (e.g. x-charterward-key: your-key)';
+    } else {
+      hdrPrev.style.display = 'none';
+      hdrPrev.textContent = '';
+    }
+  }
   const orModel = ($('#ai_or_model')?.value || '').trim() || OPENROUTER_DEFAULT_MODEL;
   const olModel = ($('#ai_ol_model')?.value || '').trim() || OLLAMA_DEFAULT_MODEL;
 
@@ -2649,7 +2674,7 @@ async function callAnthropicViaProxy(endpoint, prov, params, timeoutMs){
   } finally {
     clearTimeout(timer);
   }
-  if(r.status === 404 || r.status === 405){
+  if((r.status === 404 || r.status === 405) && !r.headers.get('x-rounding-proxy')){
     const err = new Error('Gateway proxy not available on this host (HTTP ' + r.status + ')');
     err.proxyUnavailable = true;
     throw err;
@@ -2781,7 +2806,12 @@ async function callAIChat({ messages, temperature = 0.1, jsonMode = false, timeo
             data = await callAnthropicDirectSDK(prov, params, timeoutMs);
           } catch(directErr){
             if(!directErr?.status && isHttpOrigin){
-              data = await callAnthropicViaProxy('/api/anthropic', prov, params, timeoutMs);
+              try{
+                data = await callAnthropicViaProxy('/api/anthropic', prov, params, timeoutMs);
+              } catch(proxyErr){
+                if(proxyErr.proxyUnavailable) throw directErr;
+                throw proxyErr;
+              }
             } else {
               throw directErr;
             }
@@ -4197,7 +4227,12 @@ on($('#aiKeyTest'),'click',async ()=>{
   if(ts){
     ts.style.display = 'block';
     ts.style.color = 'var(--acc)';
-    ts.textContent = 'Testing ' + active.label + ' (' + active.model + ')…';
+    const hdrList = [];
+    if(active.key) hdrList.push('x-api-key');
+    if(active.customHeaders) hdrList.push(...Object.keys(active.customHeaders));
+    const viaHost = active.baseURL ? (' → ' + active.baseURL.replace(/^https?:\/\//i, '').split('/')[0]) : '';
+    const hdrInfo = hdrList.length ? (' · headers: ' + hdrList.join(', ')) : '';
+    ts.textContent = 'Testing ' + active.label + viaHost + ' (' + active.model + hdrInfo + ')…';
   }
   try{
     const res = await callAIChat({

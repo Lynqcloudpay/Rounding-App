@@ -7,10 +7,8 @@ const ANTHROPIC_VERSION = '2023-06-01';
 export function normalizeAnthropicBaseUrl(raw) {
   let u = String(raw || '').trim();
   if (!u) return ANTHROPIC_DEFAULT_BASE_URL;
-  u = u.replace(/^export\s+ANTHROPIC_BASE_URL\s*=\s*/i, '').trim();
-  if ((u.startsWith('"') && u.endsWith('"')) || (u.startsWith("'") && u.endsWith("'"))) {
-    u = u.slice(1, -1).trim();
-  }
+  u = u.replace(/^(?:export\s+ANTHROPIC_BASE_URL|base_url)\s*=\s*/i, '').trim();
+  u = u.replace(/^["']+|["']+$/g, '').trim();
   u = u.replace(/\/+$/, '');
   u = u.replace(/\/v1\/messages$/i, '');
   u = u.replace(/\/v1$/i, '');
@@ -68,41 +66,50 @@ export function validateGatewayBaseUrl(rawBaseUrl) {
   return normalized;
 }
 
-export function parseCustomHeaders(raw) {
+export function parseCustomHeaders(raw, baseURL = '') {
   const out = {};
   if (!raw) return out;
   if (typeof raw === 'object' && !Array.isArray(raw)) {
     for (const [k, v] of Object.entries(raw)) {
       const name = String(k || '').trim();
-      const val = String(v ?? '').trim();
+      const val = String(v ?? '').trim().replace(/^["']+|["']+$/g, '').trim();
       if (name && val) out[name] = val;
     }
     return out;
   }
   let s = String(raw).trim();
   if (!s) return out;
-  s = s.replace(/^export\s+ANTHROPIC_CUSTOM_HEADERS\s*=\s*/i, '').trim();
-  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
-    s = s.slice(1, -1).trim();
-  }
+  s = s.replace(/^(?:export\s+ANTHROPIC_CUSTOM_HEADERS|default_headers)\s*=\s*/i, '').trim();
+  s = s.replace(/^["']+|["']+$/g, '').trim();
   if (s.startsWith('{')) {
     try {
       const obj = JSON.parse(s);
       if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
-        return parseCustomHeaders(obj);
+        return parseCustomHeaders(obj, baseURL);
       }
     } catch {
-      // fall through to line-by-line parsing
+      try {
+        const obj2 = JSON.parse(s.replace(/'([^'\\]*(?:\\.[^'\\]*)*)'/g, '"$1"'));
+        if (obj2 && typeof obj2 === 'object' && !Array.isArray(obj2)) {
+          return parseCustomHeaders(obj2, baseURL);
+        }
+      } catch {
+        // fall through to line-by-line parsing
+      }
     }
   }
   for (const line of s.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed) continue;
-    const idx = trimmed.indexOf(':');
-    if (idx <= 0) continue;
-    const name = trimmed.slice(0, idx).trim();
-    const val = trimmed.slice(idx + 1).trim();
-    if (name && val) out[name] = val;
+    let idx = trimmed.indexOf(':');
+    if (idx <= 0) idx = trimmed.indexOf('=');
+    if (idx > 0) {
+      const name = trimmed.slice(0, idx).trim();
+      const val = trimmed.slice(idx + 1).trim().replace(/^["']+|["']+$/g, '').trim();
+      if (name && val) out[name] = val;
+    } else if (/charterward/i.test(String(baseURL || '')) && !/\s/.test(trimmed)) {
+      out['x-charterward-key'] = trimmed;
+    }
   }
   return out;
 }
@@ -111,6 +118,8 @@ function setCorsHeaders(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Expose-Headers', 'X-Rounding-Proxy');
+  res.setHeader('X-Rounding-Proxy', '1');
 }
 
 async function readJsonBody(req) {
@@ -167,7 +176,7 @@ export default async function handler(req, res) {
   }
 
   const cleanKey = String(apiKey || '').trim();
-  const hdrs = parseCustomHeaders(customHeaders);
+  const hdrs = parseCustomHeaders(customHeaders, normalizedBaseURL);
   if (!cleanKey && Object.keys(hdrs).length === 0) {
     res.status(400).json({ error: { message: 'Provide an Anthropic API key or gateway custom header.' } });
     return;
