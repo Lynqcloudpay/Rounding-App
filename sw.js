@@ -1,6 +1,6 @@
 // Service worker — caches the app for offline use on iPad, iPhone, and desktop.
 // Network-first ALWAYS (fetches newest version when online, falls back to cache only when offline).
-const CACHE = 'rounding-v26-charterward-workflow';
+const CACHE = 'rounding-v27-mobile-menu-keys-fix';
 const ASSETS = [
   './',
   './index.html',
