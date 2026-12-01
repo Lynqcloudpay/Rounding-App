@@ -42,11 +42,11 @@ Bookmark this link on your iPad, iPhone, laptop, or work computer. It works on:
 
 ## 🎙️ AI Dictation Setup (One-Time)
 
-The app transcribes speech directly in your browser and uses Ollama Cloud to parse clinical text into structured fields.
+The app transcribes speech directly in your browser and supports **OpenRouter** and **Ollama Cloud** (you can provide either key, or both for automatic fallback) to parse clinical text into structured fields.
 
 1. Open **[https://rounding-list-app.surge.sh](https://rounding-list-app.surge.sh)** on your device.
 2. Tap the **AI Key** button in the top toolbar.
-3. Paste your Ollama API key (get one free at [ollama.com](https://ollama.com) → Settings → API Keys) and tap **OK**.
+3. Paste an **OpenRouter** API key (from [openrouter.ai/keys](https://openrouter.ai/keys), direct HTTPS with no proxy needed) or an **Ollama Cloud** API key (from [ollama.com](https://ollama.com) → Settings → API Keys) — or both — and tap **Save Settings**.
 4. Tap the **🎤** button on any patient row or in the **+ Patient** modal to dictate!
 
 ---

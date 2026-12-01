@@ -1,4 +1,7 @@
 {
+  "provider": "auto",
+  "openrouter_url": "https://openrouter.ai/api/v1/chat/completions",
+  "openrouter_model": "google/gemini-2.5-flash",
   "ollama_url": "https://api.ollama.com/v1/chat/completions",
   "model": "glm-5.3-flash:cloud",
   "whisper_bin": "/opt/homebrew/bin/whisper-cli",

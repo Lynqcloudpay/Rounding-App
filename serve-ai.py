@@ -4,19 +4,19 @@ Rounding List — HTTPS server + AI dictation bridge.
 
 Serves the app over HTTPS (so the iPad can install it offline) AND exposes:
 
-    POST /transcribe   (audio blob → local Whisper → Ollama Cloud → structured JSON)
+    POST /transcribe   (audio blob → local Whisper → OpenRouter / Ollama Cloud → structured JSON)
 
 The bridge is the ONLY thing that talks to the network. The app on the iPad
 posts audio to it over the LAN; the Mac transcribes locally with whisper.cpp
-(audio never leaves the Mac), then sends the *transcript text* to Ollama
-Cloud for parsing into fields. The structured JSON comes back to the iPad,
-which shows a preview the user accepts before anything is written.
+(audio never leaves the Mac), then sends the *transcript text* to OpenRouter
+or Ollama Cloud for parsing into fields. The structured JSON comes back to the
+iPad, which shows a preview the user accepts before anything is written.
 
 Prereqs (installed by setup-ai.command, run once):
   - whisper.cpp  (brew install whisper-cpp)
   - ffmpeg       (brew install ffmpeg)
-  - .ollama_key  (a file containing your Ollama Cloud API key, chmod 600)
-  - .ai-config.json (auto-written by setup-ai.command; you can edit model/path)
+  - .openrouter_key and/or .ollama_key (API key file(s), chmod 600)
+  - .ai-config.json (auto-written by setup-ai.command; you can edit provider/model/path)
 """
 import http.server
 import ssl
@@ -37,9 +37,13 @@ DIR = os.path.dirname(os.path.abspath(__file__))
 CERT = os.path.join(DIR, "cert.pem")
 KEY  = os.path.join(DIR, "key.pem")
 KEYFILE  = os.path.join(DIR, ".ollama_key")
+OPENROUTER_KEYFILE = os.path.join(DIR, ".openrouter_key")
 CFGFILE  = os.path.join(DIR, ".ai-config.json")
 
 DEFAULT_CFG = {
+    "provider": "auto",
+    "openrouter_url": "https://openrouter.ai/api/v1/chat/completions",
+    "openrouter_model": "google/gemini-2.5-flash",
     "ollama_url": "https://api.ollama.com/v1/chat/completions",
     "model": "glm-5.3-flash:cloud",
     "whisper_model": os.path.join(DIR, ".models", "ggml-small.en.bin"),
@@ -50,12 +54,16 @@ def load_cfg():
     cfg = dict(DEFAULT_CFG)
     if os.path.exists(CFGFILE):
         try:
-            cfg.update(json.load(open(CFGFILE)))
+            with open(CFGFILE) as f:
+                cfg.update(json.load(f))
         except Exception as e:
             print("WARN: bad .ai-config.json:", e, file=sys.stderr)
-    cfg["ollama_url"]     = os.environ.get("OLLAMA_URL", cfg["ollama_url"])
-    cfg["model"]          = os.environ.get("OLLAMA_MODEL", cfg["model"])
-    cfg["whisper_model"]  = os.environ.get("WHISPER_MODEL", cfg["whisper_model"])
+    cfg["provider"]         = os.environ.get("AI_PROVIDER", cfg.get("provider", "auto")).strip().lower() or "auto"
+    cfg["openrouter_url"]   = os.environ.get("OPENROUTER_URL", cfg["openrouter_url"])
+    cfg["openrouter_model"] = os.environ.get("OPENROUTER_MODEL", cfg["openrouter_model"])
+    cfg["ollama_url"]       = os.environ.get("OLLAMA_URL", cfg["ollama_url"])
+    cfg["model"]            = os.environ.get("OLLAMA_MODEL", cfg["model"])
+    cfg["whisper_model"]    = os.environ.get("WHISPER_MODEL", cfg["whisper_model"])
     wb = os.environ.get("WHISPER_BIN") or cfg.get("whisper_bin") \
          or shutil.which("whisper-cli") or shutil.which("whisper") \
          or "/opt/homebrew/bin/whisper-cli"
@@ -65,29 +73,6 @@ def load_cfg():
 
 CFG = load_cfg()
 mimetypes.add_type("application/x-x509-ca-cert", ".pem")
-
-# --- auto-generate self-signed cert if missing (same as serve-https.py) ----
-if not os.path.exists(CERT) or not os.path.exists(KEY):
-    print("Generating self-signed certificate (one-time)…")
-    subprocess.run(
-        ["openssl", "req", "-x509", "-newkey", "rsa:2048",
-         "-keyout", KEY, "-out", CERT, "-sha256", "-days", "3650", "-nodes",
-         "-subj", "/CN=Rounding-List-Local"],
-        check=True, capture_output=True,
-    )
-    print("Certificate generated.\n")
-
-# --- detect Mac LAN IP ----------------------------------------------------
-IP = None
-try:
-    for iface in ("en0", "en1", "en2"):
-        r = subprocess.run(["ipconfig", "getifaddr", iface],
-                           capture_output=True, text=True)
-        if r.stdout.strip():
-            IP = r.stdout.strip()
-            break
-except Exception:
-    pass  # non-macOS or ipconfig missing — user can still read the IP manually
 
 
 SYSTEM_PROMPT = (
@@ -217,17 +202,124 @@ def pre_process_transcript(text):
     return text
 
 
+def read_key_file(path):
+    """Read and strip an API key file if present."""
+    try:
+        if path and os.path.exists(path):
+            with open(path) as f:
+                return f.read().strip()
+    except Exception:
+        pass
+    return ""
+
+
+def get_configured_providers(cfg=None):
+    """Return ordered list of configured AI providers (OpenRouter and/or Ollama Cloud)."""
+    c = cfg or CFG
+    or_key = os.environ.get("OPENROUTER_API_KEY", "").strip() or read_key_file(OPENROUTER_KEYFILE)
+    ol_key = os.environ.get("OLLAMA_API_KEY", "").strip() or read_key_file(KEYFILE)
+    if not or_key and ol_key.lower().startswith("sk-or-"):
+        or_key = ol_key
+        ol_key = ""
+
+    or_prov = {
+        "id": "openrouter",
+        "label": "OpenRouter",
+        "url": c["openrouter_url"],
+        "key": or_key,
+        "model": c["openrouter_model"],
+    } if or_key else None
+
+    ol_prov = {
+        "id": "ollama",
+        "label": "Ollama Cloud",
+        "url": c["ollama_url"],
+        "key": ol_key,
+        "model": c["model"],
+    } if ol_key else None
+
+    pref = (c.get("provider") or "auto").strip().lower()
+    if or_prov and ol_prov:
+        return [ol_prov, or_prov] if pref == "ollama" else [or_prov, ol_prov]
+    if or_prov:
+        return [or_prov]
+    if ol_prov:
+        return [ol_prov]
+    return []
+
+
+def call_llm(full_prompt, transcript_text, cfg=None):
+    """Send transcript to configured AI provider(s) with automatic fallback."""
+    providers = get_configured_providers(cfg)
+    if not providers:
+        raise RuntimeError(
+            "No AI API key found. Paste an OpenRouter key into .openrouter_key "
+            "or an Ollama Cloud key into .ollama_key."
+        )
+
+    errors = []
+    for idx, prov in enumerate(providers):
+        headers = {
+            "Authorization": "Bearer " + prov["key"],
+            "Content-Type": "application/json",
+        }
+        if prov["id"] == "openrouter":
+            headers["HTTP-Referer"] = "https://rounding-list-app.surge.sh"
+            headers["X-Title"] = "Rounding List"
+
+        def send_request(use_json_format=True):
+            payload = {
+                "model": prov["model"],
+                "messages": [
+                    {"role": "system", "content": full_prompt},
+                    {"role": "user", "content": 'Transcript:\n"""\n' + transcript_text + '\n"""\nReturn the JSON object now.'},
+                ],
+                "stream": False,
+                "temperature": 0.1,
+            }
+            if use_json_format:
+                payload["response_format"] = {"type": "json_object"}
+            req = urllib.request.Request(
+                prov["url"], data=json.dumps(payload).encode(), headers=headers
+            )
+            with urllib.request.urlopen(req, timeout=90) as resp:
+                return json.loads(resp.read().decode())
+
+        try:
+            try:
+                data = send_request(True)
+            except urllib.error.HTTPError as e:
+                err_body = e.read().decode(errors="replace")
+                if prov["id"] == "openrouter" and e.code == 400 and re.search(
+                    r"response_format|json_object|structured|not supported", err_body, re.I
+                ):
+                    data = send_request(False)
+                else:
+                    raise RuntimeError(f"{prov['label']} error {e.code}: {err_body[:300]}")
+
+            content = data["choices"][0]["message"]["content"].strip()
+            m = re.search(r"\{.*\}", content, re.S)
+            fields = json.loads(m.group(0)) if m else json.loads(content)
+            return fields, prov["id"]
+        except Exception as e:
+            errors.append(str(e))
+            if idx < len(providers) - 1:
+                print(f"[AI] {prov['label']} failed ({e}); trying fallback provider", file=sys.stderr)
+
+    raise RuntimeError(" | Fallback: ".join(errors) if len(errors) > 1 else errors[0])
+
+
 def transcribe(audio_bytes, mime, client_vocab=None):
-    if not os.path.exists(KEYFILE) or not open(KEYFILE).read().strip():
-        return {"error": "No Ollama Cloud API key in .ollama_key. Run setup-ai.command and paste your key, then restart start-ai.command."}
-    key = open(KEYFILE).read().strip()
+    if not get_configured_providers():
+        return {"error": "No AI API key in .openrouter_key or .ollama_key. Run setup-ai.command and paste either key, then restart start-ai.command."}
 
     # 1) decode any container → 16 kHz mono wav with ffmpeg
     with tempfile.TemporaryDirectory() as td:
         ext = ".webm" if "webm" in (mime or "") else (".mp4" if "mp4" in (mime or "") else ".bin")
         ain = os.path.join(td, "in" + ext)
         wav = os.path.join(td, "out.wav")
-        open(ain, "wb").write(audio_bytes)
+        with open(ain, "wb") as f:
+            f.write(audio_bytes)
         r = subprocess.run(
             ["ffmpeg", "-y", "-i", ain, "-ar", "16000", "-ac", "1",
              "-c:a", "pcm_s16le", wav],
@@ -284,37 +376,16 @@ def transcribe(audio_bytes, mime, client_vocab=None):
     if text != raw_text:
         print(f"[Learn] Pre-processed transcript: {raw_text[:80]}... → {text[:80]}...")
 
-    # 3) Ollama Cloud parses the transcript → structured JSON
+    # 3) OpenRouter / Ollama Cloud parses the transcript → structured JSON
     #    Append learned corrections context to system prompt
     learned_context = build_learned_context()
     full_prompt = SYSTEM_PROMPT + learned_context
 
     try:
-        body = json.dumps({
-            "model": CFG["model"],
-            "messages": [
-                {"role": "system", "content": full_prompt},
-                {"role": "user", "content": 'Transcript:\n"""\n' + text + '\n"""\nReturn the JSON object now.'},
-            ],
-            "stream": False,
-            "response_format": {"type": "json_object"},
-            "temperature": 0.1,
-        }).encode()
-        req = urllib.request.Request(
-            CFG["ollama_url"], data=body,
-            headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=90) as resp:
-            data = json.loads(resp.read().decode())
-        content = data["choices"][0]["message"]["content"].strip()
-        m = re.search(r"\{.*\}", content, re.S)
-        fields = json.loads(m.group(0)) if m else json.loads(content)
-        return {"transcript": text, "fields": fields}
-    except urllib.error.HTTPError as e:
-        return {"error": f"Ollama Cloud error {e.code}: " + e.read().decode()[:300],
-                "transcript": text}
+        fields, prov_id = call_llm(full_prompt, text)
+        return {"transcript": text, "fields": fields, "provider": prov_id}
     except Exception as e:
-        return {"error": "Parse failed: " + str(e), "transcript": text}
+        return {"error": str(e), "transcript": text}
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -324,7 +395,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Security-Policy",
             "default-src 'none'; script-src 'unsafe-inline' 'self'; "
             "style-src 'unsafe-inline'; img-src data:; manifest-src 'self'; "
-            "worker-src 'self'; connect-src 'self' https://api.ollama.com")
+            "worker-src 'self'; connect-src 'self' https://ntfy.sh https://*.ntfy.sh "
+            "https://proxy.cors.sh https://ollama.com https://*.ollama.com "
+            "https://api.ollama.com https://openrouter.ai")
         super().end_headers()
 
     def do_POST(self):
@@ -433,56 +506,86 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
 
 
-os.chdir(DIR)
-httpd = http.server.ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
-ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-ctx.load_cert_chain(CERT, KEY)
-httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True)
+def main():
+    # --- auto-generate self-signed cert if missing (same as serve-https.py) ----
+    if not os.path.exists(CERT) or not os.path.exists(KEY):
+        print("Generating self-signed certificate (one-time)…")
+        subprocess.run(
+            ["openssl", "req", "-x509", "-newkey", "rsa:2048",
+             "-keyout", KEY, "-out", CERT, "-sha256", "-days", "3650", "-nodes",
+             "-subj", "/CN=Rounding-List-Local"],
+            check=True, capture_output=True,
+        )
+        print("Certificate generated.\n")
 
-# Plain-HTTP copy for THIS Mac's browser. Browsers treat 127.0.0.1 as a
-# secure context, so the mic works here with NO certificate click-through.
-# Bound to 127.0.0.1 only — not reachable from other devices. The iPad
-# keeps using the HTTPS server on PORT above.
-HTTP_PORT = 8808
-try:
-    httpd_plain = http.server.ThreadingHTTPServer(("127.0.0.1", HTTP_PORT), Handler)
-    threading.Thread(target=httpd_plain.serve_forever, daemon=True).start()
-except OSError as e:
-    print(f"NOTE: http://127.0.0.1:{HTTP_PORT} unavailable ({e}) — using https only.")
+    # --- detect Mac LAN IP ----------------------------------------------------
+    ip = None
+    try:
+        for iface in ("en0", "en1", "en2"):
+            r = subprocess.run(["ipconfig", "getifaddr", iface],
+                               capture_output=True, text=True)
+            if r.stdout.strip():
+                ip = r.stdout.strip()
+                break
+    except Exception:
+        pass  # non-macOS or ipconfig missing — user can still read the IP manually
 
-bar = "=" * 56
-print(bar)
-print("  Rounding List — AI dictation bridge + HTTPS server")
-print(bar)
-if IP:
-    print(f"\n  On this Mac (Chrome/Safari, no cert warning):")
-    print(f"    http://127.0.0.1:{HTTP_PORT}/rounding-list.html")
-    print(f"\n  On iPad:")
-    print(f"    https://{IP}:{PORT}/rounding-list.html\n")
-else:
-    print(f"\n  Could not auto-detect your Mac's LAN IP.")
-    print(f"  On this Mac:  http://127.0.0.1:{HTTP_PORT}/rounding-list.html")
-    print(f"  On iPad:      https://<YOUR-MAC-IP>:{PORT}/rounding-list.html")
-    print(f"  (Find the Mac's IP in System Settings → Network)\n")
+    os.chdir(DIR)
+    httpd = http.server.ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.load_cert_chain(CERT, KEY)
+    httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True)
 
-issues = []
-if not os.path.exists(KEYFILE) or not open(KEYFILE).read().strip():
-    issues.append("• .ollama_key is empty — paste your Ollama Cloud API key into it.")
-if not shutil.which("ffmpeg"):
-    issues.append("• ffmpeg not found — run setup-ai.command.")
-if not os.path.exists(CFG["whisper_model"]):
-    issues.append(f"• Whisper model not found at {CFG['whisper_model']} — run setup-ai.command.")
-if not os.path.exists(CFG["whisper_bin"]):
-    issues.append(f"• whisper binary not found at {CFG['whisper_bin']} — run setup-ai.command.")
-if issues:
-    print("  Status (fix these to enable dictation):")
-    for i in issues:
-        print("  " + i)
-else:
-    print("  Whisper + Ollama ready. Dictation enabled.")
-print("\n  Press Ctrl+C to stop.\n" + bar + "\n")
+    # Plain-HTTP copy for THIS Mac's browser. Browsers treat 127.0.0.1 as a
+    # secure context, so the mic works here with NO certificate click-through.
+    # Bound to 127.0.0.1 only — not reachable from other devices. The iPad
+    # keeps using the HTTPS server on PORT above.
+    http_port = 8808
+    try:
+        httpd_plain = http.server.ThreadingHTTPServer(("127.0.0.1", http_port), Handler)
+        threading.Thread(target=httpd_plain.serve_forever, daemon=True).start()
+    except OSError as e:
+        print(f"NOTE: http://127.0.0.1:{http_port} unavailable ({e}) — using https only.")
 
-try:
-    httpd.serve_forever()
-except KeyboardInterrupt:
-    print("\nServer stopped.")
+    bar = "=" * 56
+    print(bar)
+    print("  Rounding List — AI dictation bridge + HTTPS server")
+    print(bar)
+    if ip:
+        print(f"\n  On this Mac (Chrome/Safari, no cert warning):")
+        print(f"    http://127.0.0.1:{http_port}/rounding-list.html")
+        print(f"\n  On iPad:")
+        print(f"    https://{ip}:{PORT}/rounding-list.html\n")
+    else:
+        print(f"\n  Could not auto-detect your Mac's LAN IP.")
+        print(f"  On this Mac:  http://127.0.0.1:{http_port}/rounding-list.html")
+        print(f"  On iPad:      https://<YOUR-MAC-IP>:{PORT}/rounding-list.html")
+        print(f"  (Find the Mac's IP in System Settings → Network)\n")
+
+    provs = get_configured_providers()
+    issues = []
+    if not provs:
+        issues.append("• Neither .openrouter_key nor .ollama_key has a key — paste at least one API key.")
+    if not shutil.which("ffmpeg"):
+        issues.append("• ffmpeg not found — run setup-ai.command.")
+    if not os.path.exists(CFG["whisper_model"]):
+        issues.append(f"• Whisper model not found at {CFG['whisper_model']} — run setup-ai.command.")
+    if not os.path.exists(CFG["whisper_bin"]):
+        issues.append(f"• whisper binary not found at {CFG['whisper_bin']} — run setup-ai.command.")
+    if issues:
+        print("  Status (fix these to enable dictation):")
+        for i in issues:
+            print("  " + i)
+    else:
+        names = " + ".join(f"{p['label']} ({p['model']})" for p in provs)
+        print(f"  Whisper + {names} ready. Dictation enabled.")
+    print("\n  Press Ctrl+C to stop.\n" + bar + "\n")
+
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\nServer stopped.")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,6 +1,6 @@
 // Service worker — caches the app for offline use on iPad, iPhone, and desktop.
 // Network-first ALWAYS (fetches newest version when online, falls back to cache only when offline).
-const CACHE = 'rounding-v19-instant-sync';
+const CACHE = 'rounding-v20-openrouter';
 const ASSETS = [
   './',
   './index.html',
@@ -32,7 +32,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
 
-  // External APIs (Ollama, ntfy) are never cached
+  // External APIs (OpenRouter, Ollama, ntfy) are never cached
   try {
     const url = new URL(req.url);
     if (url.origin !== self.location.origin) return;

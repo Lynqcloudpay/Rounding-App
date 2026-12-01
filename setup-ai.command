@@ -1,7 +1,7 @@
 #!/bin/bash
 # One-time setup for AI dictation in the Rounding List app.
-# Installs whisper.cpp + ffmpeg, downloads a Whisper model, and creates a
-# .ollama_key file for you to paste your Ollama Cloud API key into.
+# Installs whisper.cpp + ffmpeg, downloads a Whisper model, and creates
+# .openrouter_key and .ollama_key files for your AI API key(s).
 # Double-click this file on your Mac.
 set -e
 cd "$(dirname "$0")" || exit 1
@@ -45,37 +45,52 @@ echo
 # --- Config file ----------------------------------------------------------
 cat > .ai-config.json <<EOF
 {
+  "provider": "auto",
+  "openrouter_url": "https://openrouter.ai/api/v1/chat/completions",
+  "openrouter_model": "google/gemini-2.5-flash",
   "ollama_url": "https://api.ollama.com/v1/chat/completions",
   "model": "glm-5.3-flash:cloud",
   "whisper_bin": "$WHISPER_BIN",
   "whisper_model": "$MODEL"
 }
 EOF
-echo "→ Wrote .ai-config.json  (edit later to switch model/paths)"
+echo "→ Wrote .ai-config.json  (edit later to switch provider/model/paths)"
 
-# --- Ollama Cloud key -----------------------------------------------------
+# --- API keys (OpenRouter and/or Ollama Cloud) ----------------------------
+if [ ! -f .openrouter_key ]; then
+  printf "" > .openrouter_key
+  chmod 600 .openrouter_key
+  echo "→ Created .openrouter_key (empty, chmod 600)."
+fi
 if [ ! -f .ollama_key ]; then
   printf "" > .ollama_key
   chmod 600 .ollama_key
   echo "→ Created .ollama_key (empty, chmod 600)."
 fi
 
-if [ ! -s .ollama_key ]; then
+if [ ! -s .openrouter_key ] && [ ! -s .ollama_key ]; then
   cat <<KEYMSG
 
 ════════════════════════════════════════════════════════════
-  ONE LAST STEP — paste your Ollama Cloud API key
+  ONE LAST STEP — paste an OpenRouter or Ollama API key
 ════════════════════════════════════════════════════════════
-  1) Sign in at https://ollama.com  (or open the Ollama desktop app)
-     → Settings → API Keys → New API key
+  Option A — OpenRouter (recommended):
+  1) Sign in at https://openrouter.ai/keys → Create Key
+  2) Open  Rounding App/.openrouter_key  in TextEdit
+  3) Paste the key (sk-or-...) and save.
+
+  Option B — Ollama Cloud:
+  1) Sign in at https://ollama.com → Settings → API Keys
   2) Open  Rounding App/.ollama_key  in TextEdit
-     (Finder → Rounding App → right-click .ollama_key → Open With → TextEdit)
-  3) Paste the key and save. Nothing else in the file.
+  3) Paste the key and save.
+
+  (You can also configure both keys for automatic fallback.)
 ════════════════════════════════════════════════════════════
 
 KEYMSG
 else
-  echo "→ .ollama_key already has content. Good."
+  [ -s .openrouter_key ] && echo "→ .openrouter_key already has content. Good."
+  [ -s .ollama_key ] && echo "→ .ollama_key already has content. Good."
 fi
 
 echo "✅ Setup complete."

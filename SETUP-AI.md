@@ -4,14 +4,14 @@ The Rounding List app has built-in AI dictation. Tap the mic button, speak your 
 
 ## How it works
 
-The app uses your **browser's built-in speech recognition** (no server needed). Your speech is transcribed in real time by the browser, then the transcript text is sent to **Ollama Cloud** for parsing into structured fields. You see a preview — tap "Apply" or "Discard."
+The app uses your **browser's built-in speech recognition** (no server needed). Your speech is transcribed in real time by the browser, then the transcript text is sent to **OpenRouter** or **Ollama Cloud** (whichever key you configure — or both, with automatic fallback) for parsing into structured fields. You see a preview — tap "Apply" or "Discard."
 
-Because Ollama's API doesn't support CORS (browser security), the request goes through a small proxy (`proxy.cors.sh`) that adds the necessary CORS headers. The proxy just forwards the request — it doesn't store your data.
+OpenRouter connects directly over HTTPS (`https://openrouter.ai/api/v1/chat/completions`) without needing a proxy. Because Ollama's API doesn't support CORS, Ollama requests go through `proxy.cors.sh`.
 
 ```
-Your browser  ──speech──▶  Browser SpeechRecognition  ──▶  transcript  ──▶  proxy.cors.sh  ──▶  Ollama Cloud  ──▶  JSON fields
-     ▲                                                                                                              │
-     └────────────────────────────────  preview / accept  ◀─────────────────────────────────────────────────────────┘
+Your browser  ──speech──▶  Browser SpeechRecognition  ──▶  transcript  ──▶  OpenRouter (direct) or Ollama Cloud (proxy.cors.sh)  ──▶  JSON fields
+     ▲                                                                                                                                    │
+     └──────────────────────────────────────────────  preview / accept  ◀─────────────────────────────────────────────────────────────────┘
 ```
 
 Nothing is written to the patient's card until you tap "Apply."
@@ -24,18 +24,22 @@ Bookmark this on every device you use. To update the app after editing `rounding
 
 ## Setup (2 minutes)
 
-### 1. Get an Ollama Cloud API key
+### 1. Get an API key (OpenRouter and/or Ollama Cloud)
 
-1. Go to https://ollama.com → Settings → API Keys → New API key
-2. Copy the key
+You only need **one** key — or you can enter **both** so the app automatically falls back if one provider has an outage:
 
-### 2. Enter your API key in the app
+- **Option A — OpenRouter (direct HTTPS, no proxy):** Go to https://openrouter.ai/keys → Create Key (starts with `sk-or-`). Default model: `google/gemini-2.5-flash` (you can pick any OpenRouter model in the AI Key modal).
+- **Option B — Ollama Cloud:** Go to https://ollama.com → Settings → API Keys → New API key. Default model: `glm-5.3-flash:cloud`.
+
+### 2. Enter your API key(s) in the app
 
 1. Open **https://rounding-list-app.surge.sh** in your browser
 2. Tap the **AI Key** button in the toolbar
-3. Paste your Ollama key and click OK
+3. Paste your OpenRouter key, your Ollama Cloud key, or both, choose your preferred active provider if both are set, and click **Save Settings**
 
-The key is stored only in that browser's localStorage — it's never in the page source or sent anywhere except Ollama (via the proxy). You enter it once per device.
+If you use the optional local Mac bridge (`start-ai.command`), you can also place your key(s) in `.openrouter_key` and/or `.ollama_key`.
+
+Keys are stored only in that browser's localStorage — never in the page source or sent anywhere except the configured provider. You enter them once per device.
 
 ### 3. Start dictating
 
@@ -88,7 +92,7 @@ In Safari, tap Share → "Add to Home Screen." The app opens full-screen and is 
 
 - Speak naturally — no need for special syntax or commands.
 - Pause briefly between sections if the AI misses something.
-- The model is `glm-5.3-flash:cloud` (fast and accurate for medical parsing). To switch models, edit the `AI_MODEL` constant near the top of the script in `rounding-list.html`.
+- Default models are `google/gemini-2.5-flash` (OpenRouter) and `glm-5.3-flash:cloud` (Ollama Cloud). You can customize either model directly inside the **AI Key** modal.
 - If speech recognition stops on its own (some browsers cap at ~60 seconds), just tap the mic again and continue.
 
 ## Troubleshooting
@@ -97,9 +101,9 @@ In Safari, tap Share → "Add to Home Screen." The app opens full-screen and is 
 
 **"No speech detected"** — The browser didn't hear you. Check that your microphone is working and that the browser has microphone permission (Safari: Settings → Safari → Microphone; Chrome: click the camera icon in the address bar).
 
-**"Ollama API key invalid or expired"** — Tap the **AI Key** button and re-enter your key. Get a new one at https://ollama.com → Settings → API Keys if needed.
+**"OpenRouter / Ollama API key invalid or unauthorized"** — Tap the **AI Key** button and verify or re-enter your key. Get a new OpenRouter key at https://openrouter.ai/keys or an Ollama key at https://ollama.com → Settings → API Keys.
 
-**"Ollama HTTP 5xx" or parsing fails** — The CORS proxy may be temporarily down. Wait a minute and try again. If it persists, the proxy service (proxy.cors.sh) might be unavailable.
+**"Ollama error (HTTP 5xx)" or parsing fails** — The CORS proxy (`proxy.cors.sh`) or upstream provider may be temporarily down. Wait a minute and try again, or add an OpenRouter key (which connects directly without a proxy).
 
 **"Dictation unavailable from a file:// page"** — You opened the HTML file by double-clicking it. Speech recognition requires HTTPS. Use https://rounding-list-app.surge.sh or run `start-ai.command` to open it from http://127.0.0.1:8808.
 
@@ -108,8 +112,8 @@ In Safari, tap Share → "Add to Home Screen." The app opens full-screen and is 
 ## Privacy
 
 - Speech recognition is done by your browser (Chrome uses Google's recognizer; Safari uses Apple's). Audio is processed by the browser's speech service, not stored.
-- Only the transcript text is sent to Ollama Cloud (via proxy.cors.sh for CORS) for parsing into fields. The proxy forwards the request and does not store data.
-- The Ollama API key is stored in your browser's localStorage — never in the page source or sent anywhere except Ollama.
+- Only the transcript text is sent to your configured provider — OpenRouter (direct HTTPS) or Ollama Cloud (via `proxy.cors.sh` for CORS) — for parsing into fields.
+- Your API key(s) are stored in your browser's localStorage — never in the page source or sent anywhere except your configured AI provider.
 - Patient data lives in the browser's localStorage (unencrypted). Protection is via your device's passcode/Touch ID/Face ID.
 - No data is synced to iCloud, Dropbox, or any other cloud service. Use Backup/Restore to move data between devices.
 
