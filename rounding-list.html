@@ -896,7 +896,9 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
       <div style="font-size:10px;color:var(--mut);margin-top:5px">Get a key at ollama.com &rarr; Settings &rarr; API Keys.</div>
     </div>
     <div id="ai_active_summary" style="font-size:11px;color:var(--acc);font-weight:600;margin-bottom:4px"></div>
+    <div id="ai_test_status" style="font-size:11px;margin-bottom:6px;display:none;line-height:1.35"></div>
     <div class="m-foot">
+      <button type="button" class="btn" id="aiKeyTest" style="margin-right:auto">Test Connection</button>
       <button type="button" class="btn" id="aiKeyCancel">Cancel</button>
       <button type="button" class="btn primary" id="aiKeySave">Save Settings</button>
     </div>
@@ -2356,6 +2358,10 @@ function setAnthropicModel(m){
 function normalizeAnthropicBaseUrl(raw){
   let u = (raw || '').trim();
   if(!u) return ANTHROPIC_DEFAULT_BASE_URL;
+  u = u.replace(/^export\s+ANTHROPIC_BASE_URL\s*=\s*/i, '').trim();
+  if((u.startsWith('"') && u.endsWith('"')) || (u.startsWith("'") && u.endsWith("'"))){
+    u = u.slice(1, -1).trim();
+  }
   u = u.replace(/\/+$/, '');
   u = u.replace(/\/v1\/messages$/i, '');
   u = u.replace(/\/v1$/i, '');
@@ -2601,6 +2607,8 @@ function openAIKeyModal(){
     $('#ai_ol_key').type = 'password';
     $('#ai_ol_toggle').textContent = 'Show';
     $('#ai_ol_model').value = getOllamaModel();
+    const ts = $('#ai_test_status');
+    if(ts){ ts.style.display = 'none'; ts.textContent = ''; }
     refreshAIKeyModalPreview();
     $('#aiKeyModal').hidden = false;
     setTimeout(() => {
@@ -2617,8 +2625,115 @@ async function ensureAIKey(){
   return await openAIKeyModal();
 }
 
+// ---- Helpers for Anthropic official SDK & CORS-safe same-origin gateway proxy ----
+async function callAnthropicViaProxy(endpoint, prov, params, timeoutMs){
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  let r;
+  try{
+    r = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        baseURL: prov.baseURL || ANTHROPIC_DEFAULT_BASE_URL,
+        apiKey: prov.key || '',
+        customHeaders: prov.customHeaders || {},
+        model: params.model,
+        max_tokens: params.max_tokens,
+        temperature: params.temperature,
+        system: params.system,
+        messages: params.messages
+      }),
+      signal: ctrl.signal
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+  if(r.status === 404 || r.status === 405){
+    const err = new Error('Gateway proxy not available on this host (HTTP ' + r.status + ')');
+    err.proxyUnavailable = true;
+    throw err;
+  }
+  const text = await r.text();
+  let parsed = null;
+  try{ parsed = JSON.parse(text); }catch(_){}
+  if(!r.ok){
+    const detail = parsed?.error?.message || parsed?.message || text;
+    const err = new Error(
+      (r.status === 401 || r.status === 403)
+        ? (prov.label + ' / gateway unauthorized (HTTP ' + r.status + '): ' + String(detail).slice(0, 150))
+        : (prov.label + ' error (HTTP ' + r.status + '): ' + String(detail).slice(0, 150))
+    );
+    err.status = r.status;
+    throw err;
+  }
+  return parsed || {};
+}
+
+async function callAnthropicDirectSDK(prov, params, timeoutMs){
+  const customHeaders = prov.customHeaders || {};
+  const lowerKeys = Object.keys(customHeaders).map(k => k.toLowerCase());
+  const hasCustomAuth = lowerKeys.includes('authorization');
+  const hasCustomXApiKey = lowerKeys.includes('x-api-key');
+  const hasCustomVersion = lowerKeys.includes('anthropic-version');
+  const AnthropicCtor = await loadAnthropicSDK();
+  if(AnthropicCtor){
+    const defaultHeaders = { ...customHeaders };
+    if(!hasCustomVersion) defaultHeaders['anthropic-version'] = ANTHROPIC_VERSION;
+    if(prov.key && !hasCustomXApiKey) defaultHeaders['x-api-key'] = prov.key;
+    if(!hasCustomAuth) defaultHeaders.authorization = null;
+    const client = new AnthropicCtor({
+      apiKey: prov.key || 'gateway-managed',
+      baseURL: prov.baseURL || ANTHROPIC_DEFAULT_BASE_URL,
+      defaultHeaders,
+      dangerouslyAllowBrowser: true,
+      maxRetries: 0,
+      timeout: timeoutMs,
+      fetch: (...args) => fetch(...args)
+    });
+    return await client.messages.create(params);
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  let r;
+  try{
+    const headers = {
+      'anthropic-version': ANTHROPIC_VERSION,
+      'anthropic-dangerous-direct-browser-access': 'true',
+      'content-type': 'application/json'
+    };
+    if(prov.key) headers['x-api-key'] = prov.key;
+    Object.assign(headers, customHeaders);
+    r = await fetch(prov.url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(params),
+      signal: ctrl.signal
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+  if(r.status === 401 || r.status === 403){
+    const errTxt = await r.text();
+    let detail = errTxt;
+    try{ const j = JSON.parse(errTxt); detail = j?.error?.message || errTxt; }catch(_){}
+    const err = new Error(prov.label + ' API key invalid or unauthorized (HTTP ' + r.status + '): ' + String(detail).slice(0, 150));
+    err.status = r.status;
+    throw err;
+  }
+  if(!r.ok){
+    const errTxt = await r.text();
+    let detail = errTxt;
+    try{ const j = JSON.parse(errTxt); detail = j?.error?.message || errTxt; }catch(_){}
+    const err = new Error(prov.label + ' error (HTTP ' + r.status + '). ' + String(detail).slice(0, 150));
+    err.status = r.status;
+    throw err;
+  }
+  return await r.json();
+}
+
 // ---- Unified chat request with official Anthropic SDK (Messages API + custom Base URL & headers), OpenRouter & Ollama Cloud + automatic fallback ----
-async function callAIChat({ messages, temperature = 0.1, jsonMode = false, timeoutMs = 150000 }){
+async function callAIChat({ messages, temperature = 0.1, jsonMode = false, timeoutMs = 150000, maxTokens = 4096 }){
   const providers = getConfiguredProviders();
   if(!providers.length){
     throw new Error('No AI API key configured. Tap the "AI Key" button to enter an Anthropic, OpenRouter, or Ollama key.');
@@ -2631,65 +2746,46 @@ async function callAIChat({ messages, temperature = 0.1, jsonMode = false, timeo
       const chatMsgs = messages.filter(m => m.role !== 'system').map(m => ({ role: m.role, content: m.content }));
       const params = {
         model: prov.model,
-        max_tokens: 4096,
+        max_tokens: maxTokens,
         temperature,
         messages: chatMsgs
       };
       if(sysText) params.system = sysText;
-      const customHeaders = prov.customHeaders || {};
-      const hasCustomAuth = Object.keys(customHeaders).some(k => k.toLowerCase() === 'authorization');
+      const isCustomGateway = (prov.baseURL || ANTHROPIC_DEFAULT_BASE_URL) !== ANTHROPIC_DEFAULT_BASE_URL;
+      const isHttpOrigin = typeof location !== 'undefined' && /^https?:$/i.test(location.protocol || '');
       try{
         let data;
-        const AnthropicCtor = await loadAnthropicSDK();
-        if(AnthropicCtor){
-          const defaultHeaders = { ...customHeaders };
-          if(!prov.key && !hasCustomAuth){
-            defaultHeaders.authorization = null;
+        if(isCustomGateway){
+          let handledByProxy = false;
+          if(isHttpOrigin){
+            try{
+              data = await callAnthropicViaProxy('/api/anthropic', prov, params, timeoutMs);
+              handledByProxy = true;
+            } catch(proxyErr){
+              if(!proxyErr.proxyUnavailable) throw proxyErr;
+            }
           }
-          const sdkOpts = {
-            apiKey: prov.key || 'gateway-managed',
-            baseURL: prov.baseURL || ANTHROPIC_DEFAULT_BASE_URL,
-            dangerouslyAllowBrowser: true,
-            maxRetries: 0,
-            timeout: timeoutMs,
-            fetch: (...args) => fetch(...args)
-          };
-          if(Object.keys(defaultHeaders).length > 0){
-            sdkOpts.defaultHeaders = defaultHeaders;
+          if(!handledByProxy){
+            try{
+              data = await callAnthropicDirectSDK(prov, params, timeoutMs);
+            } catch(directErr){
+              if(!directErr?.status && !directErr?.proxyUnavailable && /^https:/i.test(prov.baseURL || '')){
+                data = await callAnthropicViaProxy('https://rounding-list-app.vercel.app/api/anthropic', prov, params, timeoutMs);
+              } else {
+                throw directErr;
+              }
+            }
           }
-          const client = new AnthropicCtor(sdkOpts);
-          data = await client.messages.create(params);
         } else {
-          const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-          let r;
           try{
-            const headers = {
-              'anthropic-version': ANTHROPIC_VERSION,
-              'anthropic-dangerous-direct-browser-access': 'true',
-              'content-type': 'application/json'
-            };
-            if(prov.key) headers['x-api-key'] = prov.key;
-            Object.assign(headers, customHeaders);
-            r = await fetch(prov.url, {
-              method: 'POST',
-              headers,
-              body: JSON.stringify(params),
-              signal: ctrl.signal
-            });
-          } finally {
-            clearTimeout(timer);
+            data = await callAnthropicDirectSDK(prov, params, timeoutMs);
+          } catch(directErr){
+            if(!directErr?.status && isHttpOrigin){
+              data = await callAnthropicViaProxy('/api/anthropic', prov, params, timeoutMs);
+            } else {
+              throw directErr;
+            }
           }
-          if(r.status === 401 || r.status === 403){
-            throw new Error(prov.label + ' API key invalid or unauthorized (HTTP ' + r.status + '). Tap "AI Key" to verify it.');
-          }
-          if(!r.ok){
-            const errTxt = await r.text();
-            let detail = errTxt;
-            try{ const j = JSON.parse(errTxt); detail = j?.error?.message || errTxt; }catch(_){}
-            throw new Error(prov.label + ' error (HTTP ' + r.status + '). ' + String(detail).slice(0, 150));
-          }
-          data = await r.json();
         }
         const content = Array.isArray(data?.content)
           ? data.content.filter(b => b && b.type === 'text').map(b => b.text).join('\n').trim()
@@ -2701,12 +2797,16 @@ async function callAIChat({ messages, temperature = 0.1, jsonMode = false, timeo
         return { content, provider: prov };
       } catch(e){
         let msg;
-        if(e?.status === 401 || e?.status === 403){
-          msg = prov.label + ' API key invalid or unauthorized (HTTP ' + e.status + '). Tap "AI Key" to verify it.';
-        } else if(e?.name === 'AbortError' || e?.name === 'APIConnectionTimeoutError'){
+        if(e?.name === 'AbortError' || e?.name === 'APIConnectionTimeoutError'){
           msg = prov.label + ' took too long (' + Math.round(timeoutMs / 1000) + 's) to respond.';
+        } else if(e?.status === 401 || e?.status === 403){
+          const detail = e?.error?.error?.message || e?.error?.message || e?.apiMessage || e?.message || '';
+          msg = detail && /unauthorized|gateway|key/i.test(detail)
+            ? detail
+            : (prov.label + ' API key invalid or unauthorized (HTTP ' + e.status + '). ' + String(detail).slice(0, 150));
         } else if(e?.status){
-          msg = prov.label + ' error (HTTP ' + e.status + '). ' + String(e?.error?.error?.message || e?.message || '').slice(0, 150);
+          const detail = e?.error?.error?.message || e?.error?.message || e?.apiMessage || e?.message || '';
+          msg = prov.label + ' error (HTTP ' + e.status + '). ' + String(detail).slice(0, 150);
         } else {
           msg = e?.message || ('Could not reach ' + prov.label);
         }
@@ -4059,7 +4159,7 @@ on($('#ai_ol_clear'),'click',()=>{ $('#ai_ol_key').value=''; refreshAIKeyModalPr
   on($(sel),'input',refreshAIKeyModalPreview);
 });
 on($('#ai_provider_sel'),'change',refreshAIKeyModalPreview);
-on($('#aiKeySave'),'click',()=>{
+function persistAIModalInputs(){
   const rawAnt = ($('#ai_ant_key').value || '').trim();
   const rawOr  = ($('#ai_or_key').value || '').trim();
   const rawOl  = ($('#ai_ol_key').value || '').trim();
@@ -4077,7 +4177,52 @@ on($('#aiKeySave'),'click',()=>{
   setAIProviderPref($('#ai_provider_sel').value);
   localStorage.removeItem('rl_ai_key');
   updateKeyBtnUI();
-  const active = getActiveAIProvider();
+  return { swappedTo, active: getActiveAIProvider() };
+}
+on($('#aiKeyTest'),'click',async ()=>{
+  const ts = $('#ai_test_status');
+  const btn = $('#aiKeyTest');
+  const { active } = persistAIModalInputs();
+  refreshAIKeyModalPreview();
+  if(!active){
+    if(ts){
+      ts.style.display = 'block';
+      ts.style.color = 'var(--bad)';
+      ts.textContent = 'Enter an API key or gateway Base URL + header first.';
+    }
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'Testing…';
+  if(ts){
+    ts.style.display = 'block';
+    ts.style.color = 'var(--acc)';
+    ts.textContent = 'Testing ' + active.label + ' (' + active.model + ')…';
+  }
+  try{
+    const res = await callAIChat({
+      messages: [{ role: 'user', content: 'Reply with the single word OK.' }],
+      temperature: 0,
+      jsonMode: false,
+      timeoutMs: 25000,
+      maxTokens: 16
+    });
+    if(ts){
+      ts.style.color = 'var(--ok)';
+      ts.textContent = '✓ Connected via ' + res.provider.label + ' (' + res.provider.model + ')';
+    }
+  } catch(err){
+    if(ts){
+      ts.style.color = 'var(--bad)';
+      ts.textContent = '✗ ' + (err?.message || 'Connection failed');
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Test Connection';
+  }
+});
+on($('#aiKeySave'),'click',()=>{
+  const { swappedTo, active } = persistAIModalInputs();
   if(swappedTo){
     toast('Detected ' + swappedTo + ' key — saved under ' + swappedTo + ' (' + (active?.model || '') + ')', 'ok');
   } else if(active){

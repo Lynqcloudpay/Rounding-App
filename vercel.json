@@ -1,3 +1,7 @@
 {
-  "name": "rounding-list-app"
+  "functions": {
+    "api/anthropic.js": {
+      "maxDuration": 60
+    }
+  }
 }

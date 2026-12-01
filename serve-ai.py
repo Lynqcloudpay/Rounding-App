@@ -360,15 +360,20 @@ def call_llm(full_prompt, transcript_text, cfg=None):
                     anthropic_sdk = None
 
                 if anthropic_sdk is not None:
-                    default_headers = dict(prov.get("custom_headers") or {})
+                    raw_custom = dict(prov.get("custom_headers") or {})
+                    lower_keys = {k.lower() for k in raw_custom}
+                    default_headers = dict(raw_custom)
+                    if "anthropic-version" not in lower_keys:
+                        default_headers["anthropic-version"] = ANTHROPIC_VERSION
+                    if prov["key"] and "x-api-key" not in lower_keys:
+                        default_headers["x-api-key"] = prov["key"]
                     sdk_kwargs = {
                         "api_key": prov["key"] or "gateway-managed",
                         "base_url": prov["base_url"],
+                        "default_headers": default_headers,
                         "max_retries": 0,
                         "timeout": 90.0,
                     }
-                    if default_headers:
-                        sdk_kwargs["default_headers"] = default_headers
                     client = anthropic_sdk.Anthropic(**sdk_kwargs)
                     resp_msg = client.messages.create(
                         model=prov["model"],
@@ -550,6 +555,102 @@ def transcribe(audio_bytes, mime, client_vocab=None):
         return {"error": str(e), "transcript": text}
 
 
+def proxy_anthropic_request(body_dict):
+    """Handle POST /api/anthropic locally (mirrors Vercel's api/anthropic.js)."""
+    messages = body_dict.get("messages")
+    if not isinstance(messages, list) or not messages:
+        return 400, {"error": {"message": "messages array is required."}}
+
+    base_url = normalize_anthropic_base_url(body_dict.get("baseURL") or ANTHROPIC_DEFAULT_BASE_URL)
+    if not re.match(r"^https?://", base_url, re.I):
+        return 400, {"error": {"message": "Invalid Anthropic base URL."}}
+
+    api_key = str(body_dict.get("apiKey") or "").strip()
+    custom_headers = parse_custom_headers(body_dict.get("customHeaders") or {})
+    if not api_key and not custom_headers:
+        return 400, {"error": {"message": "Provide an Anthropic API key or gateway custom header."}}
+
+    model = str(body_dict.get("model") or "claude-sonnet-4-5").strip() or "claude-sonnet-4-5"
+    max_tokens = int(body_dict.get("max_tokens") or 4096)
+    temperature = body_dict.get("temperature")
+    system_prompt = body_dict.get("system")
+
+    lower_keys = {k.lower() for k in custom_headers}
+    try:
+        import anthropic as anthropic_sdk
+    except ImportError:
+        anthropic_sdk = None
+
+    if anthropic_sdk is not None:
+        default_headers = dict(custom_headers)
+        if "anthropic-version" not in lower_keys:
+            default_headers["anthropic-version"] = ANTHROPIC_VERSION
+        if api_key and "x-api-key" not in lower_keys:
+            default_headers["x-api-key"] = api_key
+        try:
+            client = anthropic_sdk.Anthropic(
+                api_key=api_key or "gateway-managed",
+                base_url=base_url,
+                default_headers=default_headers,
+                max_retries=0,
+                timeout=55.0,
+            )
+            kwargs = {
+                "model": model,
+                "max_tokens": max_tokens,
+                "messages": messages,
+            }
+            if isinstance(temperature, (int, float)):
+                kwargs["temperature"] = temperature
+            if system_prompt:
+                kwargs["system"] = system_prompt
+            resp_msg = client.messages.create(**kwargs)
+            if hasattr(resp_msg, "model_dump"):
+                return 200, resp_msg.model_dump()
+            blocks = getattr(resp_msg, "content", []) or []
+            return 200, {
+                "content": [
+                    {"type": getattr(b, "type", "text"), "text": getattr(b, "text", "")}
+                    for b in blocks
+                ]
+            }
+        except Exception as e:
+            status = getattr(e, "status_code", None) or getattr(e, "status", None) or 502
+            return int(status), {"error": {"message": str(e)}}
+
+    headers = {
+        "anthropic-version": ANTHROPIC_VERSION,
+        "content-type": "application/json",
+    }
+    if api_key:
+        headers["x-api-key"] = api_key
+    headers.update(custom_headers)
+    payload = {
+        "model": model,
+        "max_tokens": max_tokens,
+        "messages": messages,
+    }
+    if isinstance(temperature, (int, float)):
+        payload["temperature"] = temperature
+    if system_prompt:
+        payload["system"] = system_prompt
+
+    req = urllib.request.Request(
+        base_url + "/v1/messages", data=json.dumps(payload).encode(), headers=headers
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=55) as resp:
+            return 200, json.loads(resp.read().decode())
+    except urllib.error.HTTPError as e:
+        err_txt = e.read().decode(errors="replace")
+        try:
+            return e.code, json.loads(err_txt)
+        except Exception:
+            return e.code, {"error": {"message": err_txt[:300]}}
+    except Exception as e:
+        return 502, {"error": {"message": str(e)}}
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         # Set CSP via HTTP header — Safari's <meta> CSP handling for
@@ -571,6 +672,22 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 result = {"error": "server: " + str(e)}
             payload = json.dumps(result).encode()
             self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        elif self.path == "/api/anthropic":
+            length = int(self.headers.get("Content-Length", 0))
+            raw = self.rfile.read(length)
+            try:
+                body_dict = json.loads(raw.decode() or "{}")
+                status, result = proxy_anthropic_request(body_dict)
+            except Exception as e:
+                status, result = 400, {"error": {"message": str(e)}}
+            payload = json.dumps(result).encode()
+            self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Content-Length", str(len(payload)))
