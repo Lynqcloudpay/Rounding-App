@@ -4,14 +4,14 @@ The Rounding List app has built-in AI dictation. Tap the mic button, speak your 
 
 ## How it works
 
-The app uses your **browser's built-in speech recognition** (no server needed). Your speech is transcribed in real time by the browser, then the transcript text is sent to **OpenRouter** or **Ollama Cloud** (whichever key you configure — or both, with automatic fallback) for parsing into structured fields. You see a preview — tap "Apply" or "Discard."
+The app uses your **browser's built-in speech recognition** (no server needed). Your speech is transcribed in real time by the browser, then the transcript text is sent to **Anthropic (Claude)**, **OpenRouter**, or **Ollama Cloud** (whichever key you configure — or multiple, with automatic fallback) for parsing into structured fields. You see a preview — tap "Apply" or "Discard."
 
-OpenRouter connects directly over HTTPS (`https://openrouter.ai/api/v1/chat/completions`) without needing a proxy. Because Ollama's API doesn't support CORS, Ollama requests go through `proxy.cors.sh`.
+Anthropic (`https://api.anthropic.com/v1/messages`) and OpenRouter (`https://openrouter.ai/api/v1/chat/completions`) connect directly over HTTPS without needing a proxy. Because Ollama's API doesn't support CORS, Ollama requests go through `proxy.cors.sh`.
 
 ```
-Your browser  ──speech──▶  Browser SpeechRecognition  ──▶  transcript  ──▶  OpenRouter (direct) or Ollama Cloud (proxy.cors.sh)  ──▶  JSON fields
-     ▲                                                                                                                                    │
-     └──────────────────────────────────────────────  preview / accept  ◀─────────────────────────────────────────────────────────────────┘
+Your browser  ──speech──▶  Browser SpeechRecognition  ──▶  transcript  ──▶  Anthropic / OpenRouter (direct) or Ollama Cloud (proxy.cors.sh)  ──▶  JSON fields
+     ▲                                                                                                                                                │
+     └───────────────────────────────────────────────────────────  preview / accept  ◀────────────────────────────────────────────────────────────────┘
 ```
 
 Nothing is written to the patient's card until you tap "Apply."
@@ -24,20 +24,21 @@ Bookmark this on every device you use. To update the app after editing `rounding
 
 ## Setup (2 minutes)
 
-### 1. Get an API key (OpenRouter and/or Ollama Cloud)
+### 1. Get an API key (Anthropic, OpenRouter, and/or Ollama Cloud)
 
-You only need **one** key — or you can enter **both** so the app automatically falls back if one provider has an outage:
+You only need **one** key — or you can enter multiple so the app automatically falls back if a provider has an outage:
 
-- **Option A — OpenRouter (direct HTTPS, no proxy):** Go to https://openrouter.ai/keys → Create Key (starts with `sk-or-`). Default model: `google/gemini-2.5-flash` (you can pick any OpenRouter model in the AI Key modal).
-- **Option B — Ollama Cloud:** Go to https://ollama.com → Settings → API Keys → New API key. Default model: `glm-5.3-flash:cloud`.
+- **Option A — Anthropic (Claude, official Anthropic SDK & Messages API):** Go to https://console.anthropic.com/settings/keys → Create Key (starts with `sk-ant-`). Default model: `claude-sonnet-4-5`. Leave **Base URL** blank for direct `https://api.anthropic.com`, or enter any Anthropic-compatible gateway/proxy base URL.
+- **Option B — OpenRouter (direct HTTPS, no proxy):** Go to https://openrouter.ai/keys → Create Key (starts with `sk-or-`). Default model: `google/gemini-2.5-flash` (you can pick any OpenRouter model in the AI Key modal).
+- **Option C — Ollama Cloud:** Go to https://ollama.com → Settings → API Keys → New API key. Default model: `glm-5.3-flash:cloud`.
 
 ### 2. Enter your API key(s) in the app
 
 1. Open **https://rounding-list-app.surge.sh** in your browser
 2. Tap the **AI Key** button in the toolbar
-3. Paste your OpenRouter key, your Ollama Cloud key, or both, choose your preferred active provider if both are set, and click **Save Settings**
+3. Paste your Anthropic, OpenRouter, and/or Ollama Cloud key(s), choose your preferred active provider if multiple are set, and click **Save Settings**
 
-If you use the optional local Mac bridge (`start-ai.command`), you can also place your key(s) in `.openrouter_key` and/or `.ollama_key`.
+If you use the optional local Mac bridge (`start-ai.command`), you can also place your key(s) in `.anthropic_key`, `.openrouter_key`, and/or `.ollama_key`.
 
 Keys are stored only in that browser's localStorage — never in the page source or sent anywhere except the configured provider. You enter them once per device.
 
@@ -92,7 +93,7 @@ In Safari, tap Share → "Add to Home Screen." The app opens full-screen and is 
 
 - Speak naturally — no need for special syntax or commands.
 - Pause briefly between sections if the AI misses something.
-- Default models are `google/gemini-2.5-flash` (OpenRouter) and `glm-5.3-flash:cloud` (Ollama Cloud). You can customize either model directly inside the **AI Key** modal.
+- Default models are `claude-sonnet-4-5` (Anthropic), `google/gemini-2.5-flash` (OpenRouter), and `glm-5.3-flash:cloud` (Ollama Cloud). You can customize any model directly inside the **AI Key** modal.
 - If speech recognition stops on its own (some browsers cap at ~60 seconds), just tap the mic again and continue.
 
 ## Troubleshooting
@@ -101,9 +102,9 @@ In Safari, tap Share → "Add to Home Screen." The app opens full-screen and is 
 
 **"No speech detected"** — The browser didn't hear you. Check that your microphone is working and that the browser has microphone permission (Safari: Settings → Safari → Microphone; Chrome: click the camera icon in the address bar).
 
-**"OpenRouter / Ollama API key invalid or unauthorized"** — Tap the **AI Key** button and verify or re-enter your key. Get a new OpenRouter key at https://openrouter.ai/keys or an Ollama key at https://ollama.com → Settings → API Keys.
+**"Anthropic / OpenRouter / Ollama API key invalid or unauthorized"** — Tap the **AI Key** button and verify or re-enter your key. Get an Anthropic key at https://console.anthropic.com/settings/keys, an OpenRouter key at https://openrouter.ai/keys, or an Ollama key at https://ollama.com → Settings → API Keys.
 
-**"Ollama error (HTTP 5xx)" or parsing fails** — The CORS proxy (`proxy.cors.sh`) or upstream provider may be temporarily down. Wait a minute and try again, or add an OpenRouter key (which connects directly without a proxy).
+**"Ollama error (HTTP 5xx)" or parsing fails** — The CORS proxy (`proxy.cors.sh`) or upstream provider may be temporarily down. Wait a minute and try again, or add an Anthropic or OpenRouter key (both connect directly without a proxy).
 
 **"Dictation unavailable from a file:// page"** — You opened the HTML file by double-clicking it. Speech recognition requires HTTPS. Use https://rounding-list-app.surge.sh or run `start-ai.command` to open it from http://127.0.0.1:8808.
 
@@ -112,7 +113,7 @@ In Safari, tap Share → "Add to Home Screen." The app opens full-screen and is 
 ## Privacy
 
 - Speech recognition is done by your browser (Chrome uses Google's recognizer; Safari uses Apple's). Audio is processed by the browser's speech service, not stored.
-- Only the transcript text is sent to your configured provider — OpenRouter (direct HTTPS) or Ollama Cloud (via `proxy.cors.sh` for CORS) — for parsing into fields.
+- Only the transcript text is sent to your configured provider — Anthropic (direct HTTPS), OpenRouter (direct HTTPS), or Ollama Cloud (via `proxy.cors.sh` for CORS) — for parsing into fields.
 - Your API key(s) are stored in your browser's localStorage — never in the page source or sent anywhere except your configured AI provider.
 - Patient data lives in the browser's localStorage (unencrypted). Protection is via your device's passcode/Touch ID/Face ID.
 - No data is synced to iCloud, Dropbox, or any other cloud service. Use Backup/Restore to move data between devices.

@@ -1,4 +1,5 @@
 .vercel
+.anthropic_key
 .openrouter_key
 .ai-learn.json
 __pycache__/

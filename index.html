@@ -30,9 +30,9 @@
 })();
 </script>
 <!-- Privacy: speech recognition uses the browser's built-in API (Chrome→Google, Safari→Apple).
-     Only the transcript text is sent to your chosen AI provider (OpenRouter or Ollama Cloud) for parsing. No audio is stored.
+     Only the transcript text is sent to your chosen AI provider (Anthropic, OpenRouter, or Ollama Cloud) for parsing. No audio is stored.
      Patient data stays in this browser's localStorage. API keys are in localStorage, never in page source. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://ntfy.sh https://*.ntfy.sh https://proxy.cors.sh https://ollama.com https://*.ollama.com https://openrouter.ai">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https: http://127.0.0.1:* http://localhost:*">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -605,7 +605,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
     <button class="btn" id="transfer_data_btn" title="Transfer patient list securely to another computer" style="background:#f0fdf4;color:#15803d;border-color:#bbf7d0;font-weight:600">Transfer</button>
     <button class="btn" id="expBtn" title="Download a backup file (NOT encrypted — keep it private)">Backup</button>
     <button class="btn" id="impBtn" title="Restore from a backup file">Restore</button>
-    <button class="btn" id="keyBtn" title="Configure OpenRouter or Ollama Cloud API keys for AI dictation">AI Key</button>
+    <button class="btn" id="keyBtn" title="Configure Anthropic, OpenRouter, or Ollama Cloud API keys for AI dictation">AI Key</button>
     <button class="btn" id="teamBtn" title="Manage your team for assignments" style="background:#f0f9ff;color:#0284c7;border-color:#bae6fd;font-weight:600">Team</button>
     <div id="miniLegend" title="Click to view all Keyboard Shortcuts & iPad Gestures">
       <span class="legend-badge"><b>N</b>ew · <b>D</b>ictate · <b>/</b>Find</span>
@@ -795,19 +795,51 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 <div id="aiKeyModal" hidden>
   <div class="m-card" style="width:460px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <h3 style="margin:0;color:var(--acc)">AI API Keys (OpenRouter / Ollama)</h3>
+      <h3 style="margin:0;color:var(--acc)">AI API Keys (Anthropic / OpenRouter / Ollama)</h3>
       <button id="aiKeyClose" type="button" style="border:none;background:none;font-size:16px;cursor:pointer;color:var(--mut)">&times;</button>
     </div>
     <div style="font-size:11px;color:var(--mut);margin-bottom:10px;line-height:1.4">
-      Provide an OpenRouter API key, an Ollama Cloud API key, or both. Either key powers AI dictation, note parsing, and presentations. Keys stay only in this browser (localStorage).
+      Provide an Anthropic (Claude), OpenRouter, or Ollama Cloud API key — or any combination for automatic fallback. Keys stay only in this browser (localStorage).
     </div>
     <div class="fld" style="margin-bottom:10px">
-      <label for="ai_provider_sel">Active Provider (when both keys are set)</label>
+      <label for="ai_provider_sel">Active Provider (when multiple keys are set)</label>
       <select id="ai_provider_sel" class="inp">
-        <option value="auto">Auto (OpenRouter first, fallback to Ollama)</option>
+        <option value="auto">Auto (Anthropic &rarr; OpenRouter &rarr; Ollama)</option>
+        <option value="anthropic">Anthropic (Claude)</option>
         <option value="openrouter">OpenRouter</option>
         <option value="ollama">Ollama Cloud</option>
       </select>
+    </div>
+    <div class="ai-prov-box">
+      <div class="ai-prov-head">
+        <span>Anthropic (Claude)</span>
+        <span id="ai_ant_status" class="ai-prov-badge">Not set</span>
+      </div>
+      <div class="fld" style="margin-bottom:6px">
+        <label for="ai_ant_key">API Key</label>
+        <div class="ai-key-row">
+          <input type="password" id="ai_ant_key" class="inp" autocomplete="off" placeholder="sk-ant-api03-...">
+          <button type="button" class="btn" id="ai_ant_toggle" style="font-size:10px;padding:3px 7px">Show</button>
+          <button type="button" class="btn" id="ai_ant_clear" style="font-size:10px;padding:3px 7px">Clear</button>
+        </div>
+      </div>
+      <div class="fld">
+        <label for="ai_ant_model">Model</label>
+        <input type="text" id="ai_ant_model" class="inp" list="ai_ant_models" placeholder="claude-sonnet-4-5">
+        <datalist id="ai_ant_models">
+          <option value="claude-sonnet-4-5">
+          <option value="claude-haiku-4-5">
+          <option value="claude-opus-4-1">
+          <option value="claude-sonnet-4-20250514">
+          <option value="claude-3-7-sonnet-latest">
+          <option value="claude-3-5-haiku-latest">
+        </datalist>
+      </div>
+      <div class="fld" style="margin-top:6px">
+        <label for="ai_ant_base_url">Base URL (optional — direct or gateway/proxy)</label>
+        <input type="url" id="ai_ant_base_url" class="inp" autocomplete="off" placeholder="https://api.anthropic.com">
+      </div>
+      <div style="font-size:10px;color:var(--mut);margin-top:5px">Leave blank for direct Anthropic API (console.anthropic.com/settings/keys), or enter any Anthropic-compatible gateway/proxy base URL. Uses the official Anthropic SDK.</div>
     </div>
     <div class="ai-prov-box">
       <div class="ai-prov-head">
@@ -1902,9 +1934,9 @@ on($('#m_save'),'click', async ()=>{
   toast(editing?'Saved':'Patient added');
 });
 
-// ================= AI dictation (browser speech recognition → OpenRouter / Ollama Cloud → preview → apply) =================
+// ================= AI dictation (browser speech recognition → Anthropic / OpenRouter / Ollama Cloud → preview → apply) =================
 // The browser's built-in SpeechRecognition API transcribes your speech in real time.
-// The transcript is sent to your configured AI provider (OpenRouter or Ollama Cloud) for parsing into structured fields.
+// The transcript is sent to your configured AI provider (Anthropic, OpenRouter, or Ollama Cloud) for parsing into structured fields.
 // API keys are stored in localStorage (entered once per device, never in the page source).
 // Nothing is written to the patient card until you tap "Apply".
 let recog=null, recPid=null, recMode=null, finalText='', aiFields=null, aiPid=null;
@@ -2157,7 +2189,10 @@ function syncLearnToServer(){
 // Read dynamically so polyfills/mocks installed after page load still work
 function getSR(){ return window.SpeechRecognition || window.webkitSpeechRecognition; }
 // Ollama Cloud doesn't support CORS, so requests go through proxy.cors.sh
-// OpenRouter supports CORS directly over HTTPS.
+// Anthropic and OpenRouter support CORS directly over HTTPS.
+const ANTHROPIC_DEFAULT_BASE_URL = 'https://api.anthropic.com';
+const ANTHROPIC_DEFAULT_MODEL = 'claude-sonnet-4-5';
+const ANTHROPIC_VERSION = '2023-06-01';
 const OLLAMA_URL = 'https://proxy.cors.sh/https://ollama.com/v1/chat/completions';
 const OLLAMA_DEFAULT_MODEL = 'glm-5.3-flash:cloud';
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
@@ -2263,18 +2298,27 @@ const AI_PROMPT_CARD =
   'Response: {"echo":{"date":"' + (new Date().getFullYear()-1) + '","ef":"EF 50%","note":"improved from EF 30%"},' +
   '"todoDone":["Obtain echo"],"log":["Echo done — EF 50%, improved from 30%"]}\n';
 
-// ---- AI API keys & provider selection (OpenRouter + Ollama Cloud, stored per-device in localStorage) ----
+// ---- AI API keys & provider selection (Anthropic + OpenRouter + Ollama Cloud, stored per-device in localStorage) ----
+function isAnthropicKey(k){ return typeof k === 'string' && /^sk-ant-/i.test(k.trim()); }
 function isOpenRouterKey(k){ return typeof k === 'string' && /^sk-or-/i.test(k.trim()); }
 function migrateLegacyAIKey(){
   const legacy = (localStorage.getItem('rl_ai_key') || '').trim();
   if(!legacy) return;
-  const hasOR = !!(localStorage.getItem('rl_openrouter_key') || '').trim();
-  const hasOL = !!(localStorage.getItem('rl_ollama_key') || '').trim();
-  if(!hasOR && !hasOL){
-    if(isOpenRouterKey(legacy)) localStorage.setItem('rl_openrouter_key', legacy);
+  const hasANT = !!(localStorage.getItem('rl_anthropic_key') || '').trim();
+  const hasOR  = !!(localStorage.getItem('rl_openrouter_key') || '').trim();
+  const hasOL  = !!(localStorage.getItem('rl_ollama_key') || '').trim();
+  if(!hasANT && !hasOR && !hasOL){
+    if(isAnthropicKey(legacy)) localStorage.setItem('rl_anthropic_key', legacy);
+    else if(isOpenRouterKey(legacy)) localStorage.setItem('rl_openrouter_key', legacy);
     else localStorage.setItem('rl_ollama_key', legacy);
   }
   localStorage.removeItem('rl_ai_key');
+}
+function getAnthropicKey(){ migrateLegacyAIKey(); return (localStorage.getItem('rl_anthropic_key') || '').trim(); }
+function setAnthropicKey(k){
+  const v = (k || '').trim();
+  if(v) localStorage.setItem('rl_anthropic_key', v);
+  else localStorage.removeItem('rl_anthropic_key');
 }
 function getOpenRouterKey(){ migrateLegacyAIKey(); return (localStorage.getItem('rl_openrouter_key') || '').trim(); }
 function setOpenRouterKey(k){
@@ -2291,10 +2335,51 @@ function setOllamaKey(k){
 }
 function getAIProviderPref(){
   const p = localStorage.getItem('rl_ai_provider') || 'auto';
-  return (p === 'openrouter' || p === 'ollama' || p === 'auto') ? p : 'auto';
+  return (p === 'anthropic' || p === 'openrouter' || p === 'ollama' || p === 'auto') ? p : 'auto';
 }
 function setAIProviderPref(p){
-  localStorage.setItem('rl_ai_provider', (p === 'openrouter' || p === 'ollama') ? p : 'auto');
+  localStorage.setItem('rl_ai_provider', (p === 'anthropic' || p === 'openrouter' || p === 'ollama') ? p : 'auto');
+}
+function getAnthropicModel(){ return (localStorage.getItem('rl_anthropic_model') || '').trim() || ANTHROPIC_DEFAULT_MODEL; }
+function setAnthropicModel(m){
+  const v = (m || '').trim();
+  if(v) localStorage.setItem('rl_anthropic_model', v);
+  else localStorage.removeItem('rl_anthropic_model');
+}
+function normalizeAnthropicBaseUrl(raw){
+  let u = (raw || '').trim();
+  if(!u) return ANTHROPIC_DEFAULT_BASE_URL;
+  u = u.replace(/\/+$/, '');
+  u = u.replace(/\/v1\/messages$/i, '');
+  u = u.replace(/\/v1$/i, '');
+  u = u.replace(/\/+$/, '');
+  return u || ANTHROPIC_DEFAULT_BASE_URL;
+}
+function getAnthropicBaseUrl(){
+  return normalizeAnthropicBaseUrl(localStorage.getItem('rl_anthropic_base_url') || '');
+}
+function setAnthropicBaseUrl(u){
+  const raw = (u || '').trim();
+  if(!raw){
+    localStorage.removeItem('rl_anthropic_base_url');
+    return;
+  }
+  const norm = normalizeAnthropicBaseUrl(raw);
+  if(norm === ANTHROPIC_DEFAULT_BASE_URL) localStorage.removeItem('rl_anthropic_base_url');
+  else localStorage.setItem('rl_anthropic_base_url', norm);
+}
+let _anthropicSdkPromise = null;
+async function loadAnthropicSDK(){
+  if(typeof globalThis.__rlAnthropicSDK === 'function') return globalThis.__rlAnthropicSDK;
+  if(!_anthropicSdkPromise){
+    _anthropicSdkPromise = import('./anthropic-sdk.mjs')
+      .then(m => m.Anthropic || m.default || null)
+      .catch(err => {
+        console.warn('[AI] Could not load ./anthropic-sdk.mjs; using direct Messages API fetch fallback:', err?.message || err);
+        return null;
+      });
+  }
+  return await _anthropicSdkPromise;
 }
 function getOpenRouterModel(){ return (localStorage.getItem('rl_openrouter_model') || '').trim() || OPENROUTER_DEFAULT_MODEL; }
 function setOpenRouterModel(m){
@@ -2308,34 +2393,41 @@ function setOllamaModel(m){
   if(v) localStorage.setItem('rl_ollama_model', v);
   else localStorage.removeItem('rl_ollama_model');
 }
+function resolveKeySlots(antIn, orIn, olIn){
+  let antKey = (antIn || '').trim();
+  let orKey  = (orIn || '').trim();
+  let olKey  = (olIn || '').trim();
+  if(!antKey && isAnthropicKey(orKey)){ antKey = orKey; orKey = ''; }
+  if(!antKey && isAnthropicKey(olKey)){ antKey = olKey; olKey = ''; }
+  if(!orKey && isOpenRouterKey(olKey)){ orKey = olKey; olKey = ''; }
+  if(!orKey && isOpenRouterKey(antKey)){ orKey = antKey; antKey = ''; }
+  return { antKey, orKey, olKey };
+}
 function getConfiguredProviders(){
   migrateLegacyAIKey();
-  let orKey = getOpenRouterKey();
-  let olKey = getOllamaKey();
-  if(!orKey && isOpenRouterKey(olKey)){
-    orKey = olKey;
-    olKey = '';
+  const { antKey, orKey, olKey } = resolveKeySlots(getAnthropicKey(), getOpenRouterKey(), getOllamaKey());
+  const byId = {};
+  if(antKey){
+    const antBase = getAnthropicBaseUrl();
+    byId.anthropic = { id: 'anthropic', label: 'Anthropic', shortLabel: 'Claude', baseURL: antBase, url: antBase + '/v1/messages', key: antKey, model: getAnthropicModel() };
   }
-  const list = [];
-  const orProv = orKey ? { id: 'openrouter', label: 'OpenRouter', shortLabel: 'OR', url: OPENROUTER_URL, key: orKey, model: getOpenRouterModel() } : null;
-  const olProv = olKey ? { id: 'ollama', label: 'Ollama Cloud', shortLabel: 'Ollama', url: OLLAMA_URL, key: olKey, model: getOllamaModel() } : null;
+  if(orKey)  byId.openrouter = { id: 'openrouter', label: 'OpenRouter',   shortLabel: 'OR',     url: OPENROUTER_URL, key: orKey,  model: getOpenRouterModel() };
+  if(olKey)  byId.ollama     = { id: 'ollama',     label: 'Ollama Cloud', shortLabel: 'Ollama', url: OLLAMA_URL,     key: olKey,  model: getOllamaModel() };
+
+  const defaultOrder = ['anthropic', 'openrouter', 'ollama'];
   const pref = getAIProviderPref();
-  if(orProv && olProv){
-    if(pref === 'ollama'){ list.push(olProv, orProv); }
-    else { list.push(orProv, olProv); }
-  } else if(orProv){
-    list.push(orProv);
-  } else if(olProv){
-    list.push(olProv);
-  }
-  return list;
+  const order = (pref !== 'auto' && byId[pref])
+    ? [pref, ...defaultOrder.filter(id => id !== pref)]
+    : defaultOrder;
+  return order.map(id => byId[id]).filter(Boolean);
 }
 function getActiveAIProvider(){ return getConfiguredProviders()[0] || null; }
 function getActiveProviderLabel(){ return (getActiveAIProvider() || {}).label || 'AI'; }
 function getAIKey(){ return (getActiveAIProvider() || {}).key || ''; }
 function setAIKey(k){
   const v = (k || '').trim();
-  if(isOpenRouterKey(v)) setOpenRouterKey(v);
+  if(isAnthropicKey(v)) setAnthropicKey(v);
+  else if(isOpenRouterKey(v)) setOpenRouterKey(v);
   else setOllamaKey(v);
   updateKeyBtnUI();
 }
@@ -2347,47 +2439,59 @@ function updateKeyBtnUI(){
     const active = provs[0];
     btn.classList.add('ai-ready');
     btn.textContent = 'AI Key · ' + active.shortLabel;
-    const backup = provs[1] ? (' (backup: ' + provs[1].label + ')') : '';
-    btn.title = 'Active AI: ' + active.label + ' [' + active.model + ']' + backup + ' — click to configure keys';
+    const via = (active.id === 'anthropic' && active.baseURL !== ANTHROPIC_DEFAULT_BASE_URL)
+      ? (' @ ' + active.baseURL) : '';
+    const backups = provs.slice(1).map(p => p.label).join(', ');
+    const backupTxt = backups ? (' (backup: ' + backups + ')') : '';
+    btn.title = 'Active AI: ' + active.label + ' [' + active.model + via + ']' + backupTxt + ' — click to configure keys';
   } else {
     btn.classList.remove('ai-ready');
     btn.textContent = 'AI Key';
-    btn.title = 'Configure OpenRouter or Ollama Cloud API keys for AI dictation';
+    btn.title = 'Configure Anthropic, OpenRouter, or Ollama Cloud API keys for AI dictation';
   }
 }
 
 let _aiKeyModalResolve = null;
 function refreshAIKeyModalPreview(){
+  const antKey = ($('#ai_ant_key')?.value || '').trim();
   const orKey = ($('#ai_or_key')?.value || '').trim();
   const olKey = ($('#ai_ol_key')?.value || '').trim();
   const pref = $('#ai_provider_sel')?.value || 'auto';
+  const antModel = ($('#ai_ant_model')?.value || '').trim() || ANTHROPIC_DEFAULT_MODEL;
+  const antBase = normalizeAnthropicBaseUrl($('#ai_ant_base_url')?.value || '');
   const orModel = ($('#ai_or_model')?.value || '').trim() || OPENROUTER_DEFAULT_MODEL;
   const olModel = ($('#ai_ol_model')?.value || '').trim() || OLLAMA_DEFAULT_MODEL;
-  const orBadge = $('#ai_or_status');
-  const olBadge = $('#ai_ol_status');
-  if(orBadge){
-    orBadge.textContent = orKey ? 'Saved' : 'Not set';
-    orBadge.className = 'ai-prov-badge' + (orKey ? ' ok' : '');
-  }
-  if(olBadge){
-    olBadge.textContent = olKey ? 'Saved' : 'Not set';
-    olBadge.className = 'ai-prov-badge' + (olKey ? ' ok' : '');
-  }
+
+  const setBadge = (el, ok) => {
+    if(!el) return;
+    el.textContent = ok ? 'Saved' : 'Not set';
+    el.className = 'ai-prov-badge' + (ok ? ' ok' : '');
+  };
+  setBadge($('#ai_ant_status'), !!antKey);
+  setBadge($('#ai_or_status'), !!orKey);
+  setBadge($('#ai_ol_status'), !!olKey);
+
   const sum = $('#ai_active_summary');
   if(sum){
-    if(orKey && olKey){
-      const primary = pref === 'ollama' ? ('Ollama Cloud (' + olModel + ')') : ('OpenRouter (' + orModel + ')');
-      const backup = pref === 'ollama' ? 'OpenRouter' : 'Ollama Cloud';
-      sum.textContent = 'Active: ' + primary + ' · Automatic fallback: ' + backup;
-      sum.style.color = 'var(--ok)';
-    } else if(orKey){
-      sum.textContent = 'Active: OpenRouter (' + orModel + ')';
-      sum.style.color = 'var(--ok)';
-    } else if(olKey){
-      sum.textContent = 'Active: Ollama Cloud (' + olModel + ')';
+    const antVia = antBase !== ANTHROPIC_DEFAULT_BASE_URL ? (' @ ' + antBase) : '';
+    const candidates = {
+      anthropic: antKey ? ('Anthropic (' + antModel + antVia + ')') : null,
+      openrouter: orKey ? ('OpenRouter (' + orModel + ')') : null,
+      ollama: olKey ? ('Ollama Cloud (' + olModel + ')') : null
+    };
+    const defaultOrder = ['anthropic', 'openrouter', 'ollama'];
+    const order = (pref !== 'auto' && candidates[pref])
+      ? [pref, ...defaultOrder.filter(id => id !== pref)]
+      : defaultOrder;
+    const activeList = order.map(id => candidates[id]).filter(Boolean);
+    if(activeList.length){
+      const backupTxt = activeList.length > 1
+        ? ' · Fallback: ' + activeList.slice(1).map(s => s.split(' (')[0]).join(' → ')
+        : '';
+      sum.textContent = 'Active: ' + activeList[0] + backupTxt;
       sum.style.color = 'var(--ok)';
     } else {
-      sum.textContent = 'Enter at least one API key (OpenRouter or Ollama Cloud) to enable AI.';
+      sum.textContent = 'Enter at least one API key (Anthropic, OpenRouter, or Ollama Cloud) to enable AI.';
       sum.style.color = 'var(--mut)';
     }
   }
@@ -2406,6 +2510,12 @@ function openAIKeyModal(){
   return new Promise(resolve => {
     _aiKeyModalResolve = resolve;
     $('#ai_provider_sel').value = getAIProviderPref();
+    $('#ai_ant_key').value = getAnthropicKey();
+    $('#ai_ant_key').type = 'password';
+    $('#ai_ant_toggle').textContent = 'Show';
+    $('#ai_ant_model').value = getAnthropicModel();
+    const antBase = getAnthropicBaseUrl();
+    $('#ai_ant_base_url').value = (antBase === ANTHROPIC_DEFAULT_BASE_URL) ? '' : antBase;
     $('#ai_or_key').value = getOpenRouterKey();
     $('#ai_or_key').type = 'password';
     $('#ai_or_toggle').textContent = 'Show';
@@ -2417,7 +2527,7 @@ function openAIKeyModal(){
     refreshAIKeyModalPreview();
     $('#aiKeyModal').hidden = false;
     setTimeout(() => {
-      if(!$('#ai_or_key').value && !$('#ai_ol_key').value) $('#ai_or_key').focus();
+      if(!$('#ai_ant_key').value && !$('#ai_or_key').value && !$('#ai_ol_key').value) $('#ai_ant_key').focus();
     }, 30);
   });
 }
@@ -2430,15 +2540,95 @@ async function ensureAIKey(){
   return await openAIKeyModal();
 }
 
-// ---- Unified OpenAI-compatible chat request with OpenRouter + Ollama Cloud support & automatic fallback ----
+// ---- Unified chat request with official Anthropic SDK (Messages API + custom Base URL), OpenRouter & Ollama Cloud + automatic fallback ----
 async function callAIChat({ messages, temperature = 0.1, jsonMode = false, timeoutMs = 150000 }){
   const providers = getConfiguredProviders();
   if(!providers.length){
-    throw new Error('No AI API key configured. Tap the "AI Key" button to enter an OpenRouter or Ollama key.');
+    throw new Error('No AI API key configured. Tap the "AI Key" button to enter an Anthropic, OpenRouter, or Ollama key.');
   }
   const errors = [];
   for(let i = 0; i < providers.length; i++){
     const prov = providers[i];
+    if(prov.id === 'anthropic'){
+      const sysText = messages.filter(m => m.role === 'system').map(m => m.content).join('\n\n');
+      const chatMsgs = messages.filter(m => m.role !== 'system').map(m => ({ role: m.role, content: m.content }));
+      const params = {
+        model: prov.model,
+        max_tokens: 4096,
+        temperature,
+        messages: chatMsgs
+      };
+      if(sysText) params.system = sysText;
+      try{
+        let data;
+        const AnthropicCtor = await loadAnthropicSDK();
+        if(AnthropicCtor){
+          const client = new AnthropicCtor({
+            apiKey: prov.key,
+            baseURL: prov.baseURL || ANTHROPIC_DEFAULT_BASE_URL,
+            dangerouslyAllowBrowser: true,
+            maxRetries: 0,
+            timeout: timeoutMs,
+            fetch: (...args) => fetch(...args)
+          });
+          data = await client.messages.create(params);
+        } else {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+          let r;
+          try{
+            r = await fetch(prov.url, {
+              method: 'POST',
+              headers: {
+                'x-api-key': prov.key,
+                'anthropic-version': ANTHROPIC_VERSION,
+                'anthropic-dangerous-direct-browser-access': 'true',
+                'content-type': 'application/json'
+              },
+              body: JSON.stringify(params),
+              signal: ctrl.signal
+            });
+          } finally {
+            clearTimeout(timer);
+          }
+          if(r.status === 401 || r.status === 403){
+            throw new Error(prov.label + ' API key invalid or unauthorized (HTTP ' + r.status + '). Tap "AI Key" to verify it.');
+          }
+          if(!r.ok){
+            const errTxt = await r.text();
+            let detail = errTxt;
+            try{ const j = JSON.parse(errTxt); detail = j?.error?.message || errTxt; }catch(_){}
+            throw new Error(prov.label + ' error (HTTP ' + r.status + '). ' + String(detail).slice(0, 150));
+          }
+          data = await r.json();
+        }
+        const content = Array.isArray(data?.content)
+          ? data.content.filter(b => b && b.type === 'text').map(b => b.text).join('\n').trim()
+          : '';
+        if(!content){
+          console.error('[AI] Unexpected/empty response from ' + prov.label + ':', JSON.stringify(data).slice(0, 300));
+          throw new Error(prov.label + ' returned an empty response.');
+        }
+        return { content, provider: prov };
+      } catch(e){
+        let msg;
+        if(e?.status === 401 || e?.status === 403){
+          msg = prov.label + ' API key invalid or unauthorized (HTTP ' + e.status + '). Tap "AI Key" to verify it.';
+        } else if(e?.name === 'AbortError' || e?.name === 'APIConnectionTimeoutError'){
+          msg = prov.label + ' took too long (' + Math.round(timeoutMs / 1000) + 's) to respond.';
+        } else if(e?.status){
+          msg = prov.label + ' error (HTTP ' + e.status + '). ' + String(e?.error?.error?.message || e?.message || '').slice(0, 150);
+        } else {
+          msg = e?.message || ('Could not reach ' + prov.label);
+        }
+        errors.push(msg);
+        if(i < providers.length - 1){
+          console.warn('[AI] ' + prov.label + ' failed, trying fallback provider:', msg);
+        }
+        continue;
+      }
+    }
+
     const headers = {
       'Authorization': 'Bearer ' + prov.key,
       'Content-Type': 'application/json'
@@ -2498,7 +2688,7 @@ async function callAIChat({ messages, temperature = 0.1, jsonMode = false, timeo
         throw new Error(prov.label + ' error (HTTP ' + r.status + '). ' + String(detail).slice(0, 150));
       }
       const data = await r.json();
-      const content = data?.choices?.[0]?.message?.content?.trim();
+      const content = data?.choices?.[0]?.message?.content?.trim() || '';
       if(!content){
         console.error('[AI] Unexpected/empty response from ' + prov.label + ':', JSON.stringify(data).slice(0, 300));
         throw new Error(prov.label + ' returned an empty response.');
@@ -2517,7 +2707,7 @@ async function callAIChat({ messages, temperature = 0.1, jsonMode = false, timeo
   throw new Error(errors.length > 1 ? errors.join(' | Fallback: ') : errors[0]);
 }
 
-// ---- call active AI provider (OpenRouter or Ollama Cloud) to parse transcript → structured fields ----
+// ---- call active AI provider (Anthropic, OpenRouter, or Ollama Cloud) to parse transcript → structured fields ----
 // When p (patient) is provided, uses card-mode prompt with current patient data as context.
 // Integrates the self-learning engine: pre-processes transcript + injects learned corrections.
 async function parseTranscript(text, p){
@@ -2575,7 +2765,7 @@ async function startDictation(p){
   }
   const key = await ensureAIKey();
   if(!key){
-    const msg='Need an OpenRouter or Ollama API key to dictate. Tap the "AI Key" button.';
+    const msg='Need an Anthropic, OpenRouter, or Ollama API key to dictate. Tap the "AI Key" button.';
     if(modalMode) micNoteError(msg); else toast(msg,'err');
     return;
   }
@@ -3045,7 +3235,7 @@ on($('#paste_submit'), 'click', async () => {
   
   // ensure AI key
   const key = await ensureAIKey();
-  if(!key) { toast('Need an OpenRouter or Ollama API key to use AI', 'err'); return; }
+  if(!key) { toast('Need an Anthropic, OpenRouter, or Ollama API key to use AI', 'err'); return; }
 
   const pMode = pastePid;
   pastePid = null;
@@ -3073,7 +3263,7 @@ if(modalExtractBtn){
       return;
     }
     const key = await ensureAIKey();
-    if(!key) { toast('Need an OpenRouter or Ollama API key to use AI', 'err'); return; }
+    if(!key) { toast('Need an Anthropic, OpenRouter, or Ollama API key to use AI', 'err'); return; }
     const status = $('#modal_paste_status');
     status.textContent = 'Analyzing clinical notes with AI...';
     status.style.color = 'var(--acc)';
@@ -3473,7 +3663,7 @@ function generatePresentationScript(p){
 
 async function generatePresentationAI(p){
   const key = getAIKey();
-  if(!key) throw new Error('No AI key. Tap "AI Key" in header to set an OpenRouter or Ollama key.');
+  if(!key) throw new Error('No AI key. Tap "AI Key" in header to set an Anthropic, OpenRouter, or Ollama key.');
   const patientData = {
     room: p.label,
     name: p.name,
@@ -3760,6 +3950,10 @@ on($('#keyBtn'),'click',()=>{ openAIKeyModal(); });
 on($('#aiKeyClose'),'click',()=>closeAIKeyModal(''));
 on($('#aiKeyCancel'),'click',()=>closeAIKeyModal(''));
 on($('#aiKeyModal'),'click',e=>{ if(e.target.id==='aiKeyModal') closeAIKeyModal(''); });
+on($('#ai_ant_toggle'),'click',()=>{
+  const inp=$('#ai_ant_key'); const show=inp.type==='password';
+  inp.type=show?'text':'password'; $('#ai_ant_toggle').textContent=show?'Hide':'Show';
+});
 on($('#ai_or_toggle'),'click',()=>{
   const inp=$('#ai_or_key'); const show=inp.type==='password';
   inp.type=show?'text':'password'; $('#ai_or_toggle').textContent=show?'Hide':'Show';
@@ -3768,33 +3962,37 @@ on($('#ai_ol_toggle'),'click',()=>{
   const inp=$('#ai_ol_key'); const show=inp.type==='password';
   inp.type=show?'text':'password'; $('#ai_ol_toggle').textContent=show?'Hide':'Show';
 });
+on($('#ai_ant_clear'),'click',()=>{ $('#ai_ant_key').value=''; refreshAIKeyModalPreview(); });
 on($('#ai_or_clear'),'click',()=>{ $('#ai_or_key').value=''; refreshAIKeyModalPreview(); });
 on($('#ai_ol_clear'),'click',()=>{ $('#ai_ol_key').value=''; refreshAIKeyModalPreview(); });
-['#ai_or_key','#ai_ol_key','#ai_or_model','#ai_ol_model'].forEach(sel=>{
+['#ai_ant_key','#ai_or_key','#ai_ol_key','#ai_ant_model','#ai_ant_base_url','#ai_or_model','#ai_ol_model'].forEach(sel=>{
   on($(sel),'input',refreshAIKeyModalPreview);
 });
 on($('#ai_provider_sel'),'change',refreshAIKeyModalPreview);
 on($('#aiKeySave'),'click',()=>{
-  let orKey = ($('#ai_or_key').value || '').trim();
-  let olKey = ($('#ai_ol_key').value || '').trim();
-  let swapped = false;
-  if(!orKey && isOpenRouterKey(olKey)){
-    orKey = olKey;
-    olKey = '';
-    swapped = true;
-  }
+  const rawAnt = ($('#ai_ant_key').value || '').trim();
+  const rawOr  = ($('#ai_or_key').value || '').trim();
+  const rawOl  = ($('#ai_ol_key').value || '').trim();
+  const { antKey, orKey, olKey } = resolveKeySlots(rawAnt, rawOr, rawOl);
+  const swappedTo = (antKey && antKey !== rawAnt) ? 'Anthropic'
+    : (orKey && orKey !== rawOr) ? 'OpenRouter' : '';
+  setAnthropicKey(antKey);
   setOpenRouterKey(orKey);
   setOllamaKey(olKey);
+  setAnthropicModel($('#ai_ant_model').value);
+  setAnthropicBaseUrl($('#ai_ant_base_url').value);
   setOpenRouterModel($('#ai_or_model').value);
   setOllamaModel($('#ai_ol_model').value);
   setAIProviderPref($('#ai_provider_sel').value);
   localStorage.removeItem('rl_ai_key');
   updateKeyBtnUI();
   const active = getActiveAIProvider();
-  if(swapped){
-    toast('Detected OpenRouter key — saved under OpenRouter (' + (active?.model || '') + ')', 'ok');
+  if(swappedTo){
+    toast('Detected ' + swappedTo + ' key — saved under ' + swappedTo + ' (' + (active?.model || '') + ')', 'ok');
   } else if(active){
-    toast('AI settings saved — active: ' + active.label + ' (' + active.model + ')', 'ok');
+    const via = (active.id === 'anthropic' && active.baseURL !== ANTHROPIC_DEFAULT_BASE_URL)
+      ? (' @ ' + active.baseURL) : '';
+    toast('AI settings saved — active: ' + active.label + ' (' + active.model + via + ')', 'ok');
   } else {
     toast('AI keys cleared for this browser', 'ok');
   }

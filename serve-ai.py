@@ -4,18 +4,18 @@ Rounding List — HTTPS server + AI dictation bridge.
 
 Serves the app over HTTPS (so the iPad can install it offline) AND exposes:
 
-    POST /transcribe   (audio blob → local Whisper → OpenRouter / Ollama Cloud → structured JSON)
+    POST /transcribe   (audio blob → local Whisper → Anthropic / OpenRouter / Ollama Cloud → structured JSON)
 
 The bridge is the ONLY thing that talks to the network. The app on the iPad
 posts audio to it over the LAN; the Mac transcribes locally with whisper.cpp
-(audio never leaves the Mac), then sends the *transcript text* to OpenRouter
-or Ollama Cloud for parsing into fields. The structured JSON comes back to the
+(audio never leaves the Mac), then sends the *transcript text* to Anthropic,
+OpenRouter, or Ollama Cloud for parsing into fields. The structured JSON comes back to the
 iPad, which shows a preview the user accepts before anything is written.
 
 Prereqs (installed by setup-ai.command, run once):
   - whisper.cpp  (brew install whisper-cpp)
   - ffmpeg       (brew install ffmpeg)
-  - .openrouter_key and/or .ollama_key (API key file(s), chmod 600)
+  - .anthropic_key, .openrouter_key, and/or .ollama_key (API key file(s), chmod 600)
   - .ai-config.json (auto-written by setup-ai.command; you can edit provider/model/path)
 """
 import http.server
@@ -38,16 +38,32 @@ CERT = os.path.join(DIR, "cert.pem")
 KEY  = os.path.join(DIR, "key.pem")
 KEYFILE  = os.path.join(DIR, ".ollama_key")
 OPENROUTER_KEYFILE = os.path.join(DIR, ".openrouter_key")
+ANTHROPIC_KEYFILE = os.path.join(DIR, ".anthropic_key")
+ANTHROPIC_VERSION = "2023-06-01"
+ANTHROPIC_DEFAULT_BASE_URL = "https://api.anthropic.com"
 CFGFILE  = os.path.join(DIR, ".ai-config.json")
 
 DEFAULT_CFG = {
     "provider": "auto",
+    "anthropic_base_url": ANTHROPIC_DEFAULT_BASE_URL,
+    "anthropic_model": "claude-sonnet-4-5",
     "openrouter_url": "https://openrouter.ai/api/v1/chat/completions",
     "openrouter_model": "google/gemini-2.5-flash",
     "ollama_url": "https://api.ollama.com/v1/chat/completions",
     "model": "glm-5.3-flash:cloud",
     "whisper_model": os.path.join(DIR, ".models", "ggml-small.en.bin"),
 }
+
+
+def normalize_anthropic_base_url(raw):
+    """Normalize an Anthropic base URL (strips trailing /, /v1, or /v1/messages)."""
+    u = (raw or "").strip().rstrip("/")
+    if not u:
+        return ANTHROPIC_DEFAULT_BASE_URL
+    u = re.sub(r"/v1/messages$", "", u, flags=re.I)
+    u = re.sub(r"/v1$", "", u, flags=re.I)
+    u = u.rstrip("/")
+    return u or ANTHROPIC_DEFAULT_BASE_URL
 
 
 def load_cfg():
@@ -58,12 +74,21 @@ def load_cfg():
                 cfg.update(json.load(f))
         except Exception as e:
             print("WARN: bad .ai-config.json:", e, file=sys.stderr)
-    cfg["provider"]         = os.environ.get("AI_PROVIDER", cfg.get("provider", "auto")).strip().lower() or "auto"
-    cfg["openrouter_url"]   = os.environ.get("OPENROUTER_URL", cfg["openrouter_url"])
-    cfg["openrouter_model"] = os.environ.get("OPENROUTER_MODEL", cfg["openrouter_model"])
-    cfg["ollama_url"]       = os.environ.get("OLLAMA_URL", cfg["ollama_url"])
-    cfg["model"]            = os.environ.get("OLLAMA_MODEL", cfg["model"])
-    cfg["whisper_model"]    = os.environ.get("WHISPER_MODEL", cfg["whisper_model"])
+    cfg["provider"]           = os.environ.get("AI_PROVIDER", cfg.get("provider", "auto")).strip().lower() or "auto"
+    raw_ant_base              = (
+        os.environ.get("ANTHROPIC_BASE_URL")
+        or os.environ.get("ANTHROPIC_URL")
+        or cfg.get("anthropic_base_url")
+        or cfg.get("anthropic_url")
+        or ANTHROPIC_DEFAULT_BASE_URL
+    )
+    cfg["anthropic_base_url"] = normalize_anthropic_base_url(raw_ant_base)
+    cfg["anthropic_model"]    = os.environ.get("ANTHROPIC_MODEL", cfg["anthropic_model"])
+    cfg["openrouter_url"]     = os.environ.get("OPENROUTER_URL", cfg["openrouter_url"])
+    cfg["openrouter_model"]   = os.environ.get("OPENROUTER_MODEL", cfg["openrouter_model"])
+    cfg["ollama_url"]         = os.environ.get("OLLAMA_URL", cfg["ollama_url"])
+    cfg["model"]              = os.environ.get("OLLAMA_MODEL", cfg["model"])
+    cfg["whisper_model"]      = os.environ.get("WHISPER_MODEL", cfg["whisper_model"])
     wb = os.environ.get("WHISPER_BIN") or cfg.get("whisper_bin") \
          or shutil.which("whisper-cli") or shutil.which("whisper") \
          or "/opt/homebrew/bin/whisper-cli"
@@ -73,6 +98,7 @@ def load_cfg():
 
 CFG = load_cfg()
 mimetypes.add_type("application/x-x509-ca-cert", ".pem")
+mimetypes.add_type("application/javascript", ".mjs")
 
 
 SYSTEM_PROMPT = (
@@ -214,38 +240,59 @@ def read_key_file(path):
 
 
 def get_configured_providers(cfg=None):
-    """Return ordered list of configured AI providers (OpenRouter and/or Ollama Cloud)."""
+    """Return ordered list of configured AI providers (Anthropic, OpenRouter, and/or Ollama Cloud)."""
     c = cfg or CFG
-    or_key = os.environ.get("OPENROUTER_API_KEY", "").strip() or read_key_file(OPENROUTER_KEYFILE)
-    ol_key = os.environ.get("OLLAMA_API_KEY", "").strip() or read_key_file(KEYFILE)
+    ant_key = os.environ.get("ANTHROPIC_API_KEY", "").strip() or read_key_file(ANTHROPIC_KEYFILE)
+    or_key  = os.environ.get("OPENROUTER_API_KEY", "").strip() or read_key_file(OPENROUTER_KEYFILE)
+    ol_key  = os.environ.get("OLLAMA_API_KEY", "").strip() or read_key_file(KEYFILE)
+
+    # Smart prefix recovery if a key was placed in another provider's file
+    if not ant_key and or_key.lower().startswith("sk-ant-"):
+        ant_key, or_key = or_key, ""
+    if not ant_key and ol_key.lower().startswith("sk-ant-"):
+        ant_key, ol_key = ol_key, ""
     if not or_key and ol_key.lower().startswith("sk-or-"):
-        or_key = ol_key
-        ol_key = ""
+        or_key, ol_key = ol_key, ""
+    if not or_key and ant_key.lower().startswith("sk-or-"):
+        or_key, ant_key = ant_key, ""
 
-    or_prov = {
-        "id": "openrouter",
-        "label": "OpenRouter",
-        "url": c["openrouter_url"],
-        "key": or_key,
-        "model": c["openrouter_model"],
-    } if or_key else None
+    by_id = {}
+    if ant_key:
+        ant_base = normalize_anthropic_base_url(
+            c.get("anthropic_base_url") or c.get("anthropic_url") or ANTHROPIC_DEFAULT_BASE_URL
+        )
+        by_id["anthropic"] = {
+            "id": "anthropic",
+            "label": "Anthropic",
+            "base_url": ant_base,
+            "url": ant_base + "/v1/messages",
+            "key": ant_key,
+            "model": c["anthropic_model"],
+        }
+    if or_key:
+        by_id["openrouter"] = {
+            "id": "openrouter",
+            "label": "OpenRouter",
+            "url": c["openrouter_url"],
+            "key": or_key,
+            "model": c["openrouter_model"],
+        }
+    if ol_key:
+        by_id["ollama"] = {
+            "id": "ollama",
+            "label": "Ollama Cloud",
+            "url": c["ollama_url"],
+            "key": ol_key,
+            "model": c["model"],
+        }
 
-    ol_prov = {
-        "id": "ollama",
-        "label": "Ollama Cloud",
-        "url": c["ollama_url"],
-        "key": ol_key,
-        "model": c["model"],
-    } if ol_key else None
-
+    default_order = ["anthropic", "openrouter", "ollama"]
     pref = (c.get("provider") or "auto").strip().lower()
-    if or_prov and ol_prov:
-        return [ol_prov, or_prov] if pref == "ollama" else [or_prov, ol_prov]
-    if or_prov:
-        return [or_prov]
-    if ol_prov:
-        return [ol_prov]
-    return []
+    if pref != "auto" and pref in by_id:
+        order = [pref] + [pid for pid in default_order if pid != pref]
+    else:
+        order = default_order
+    return [by_id[pid] for pid in order if pid in by_id]
 
 
 def call_llm(full_prompt, transcript_text, cfg=None):
@@ -253,12 +300,78 @@ def call_llm(full_prompt, transcript_text, cfg=None):
     providers = get_configured_providers(cfg)
     if not providers:
         raise RuntimeError(
-            "No AI API key found. Paste an OpenRouter key into .openrouter_key "
-            "or an Ollama Cloud key into .ollama_key."
+            "No AI API key found. Paste an Anthropic key into .anthropic_key, "
+            "an OpenRouter key into .openrouter_key, or an Ollama Cloud key into .ollama_key."
         )
 
     errors = []
     for idx, prov in enumerate(providers):
+        is_anthropic = prov["id"] == "anthropic"
+        user_msg = 'Transcript:\n"""\n' + transcript_text + '\n"""\nReturn the JSON object now.'
+
+        if is_anthropic:
+            try:
+                try:
+                    import anthropic as anthropic_sdk
+                except ImportError:
+                    anthropic_sdk = None
+
+                if anthropic_sdk is not None:
+                    client = anthropic_sdk.Anthropic(
+                        api_key=prov["key"],
+                        base_url=prov["base_url"],
+                        max_retries=0,
+                        timeout=90.0,
+                    )
+                    resp_msg = client.messages.create(
+                        model=prov["model"],
+                        max_tokens=4096,
+                        temperature=0.1,
+                        system=full_prompt,
+                        messages=[{"role": "user", "content": user_msg}],
+                    )
+                    blocks = getattr(resp_msg, "content", []) or []
+                    content = "\n".join(
+                        getattr(b, "text", "") for b in blocks
+                        if getattr(b, "type", None) == "text"
+                    ).strip()
+                else:
+                    headers = {
+                        "x-api-key": prov["key"],
+                        "anthropic-version": ANTHROPIC_VERSION,
+                        "content-type": "application/json",
+                    }
+                    payload = {
+                        "model": prov["model"],
+                        "max_tokens": 4096,
+                        "temperature": 0.1,
+                        "system": full_prompt,
+                        "messages": [{"role": "user", "content": user_msg}],
+                    }
+                    req = urllib.request.Request(
+                        prov["url"], data=json.dumps(payload).encode(), headers=headers
+                    )
+                    try:
+                        with urllib.request.urlopen(req, timeout=90) as resp:
+                            data = json.loads(resp.read().decode())
+                    except urllib.error.HTTPError as e:
+                        err_body = e.read().decode(errors="replace")
+                        raise RuntimeError(f"{prov['label']} error {e.code}: {err_body[:300]}")
+                    blocks = data.get("content", [])
+                    content = "\n".join(
+                        b.get("text", "") for b in blocks
+                        if isinstance(b, dict) and b.get("type") == "text"
+                    ).strip()
+
+                m = re.search(r"\{.*\}", content, re.S)
+                fields = json.loads(m.group(0)) if m else json.loads(content)
+                return fields, prov["id"]
+            except Exception as e:
+                errors.append(str(e))
+                if idx < len(providers) - 1:
+                    print(f"[AI] {prov['label']} failed ({e}); trying fallback provider", file=sys.stderr)
+                continue
+
         headers = {
             "Authorization": "Bearer " + prov["key"],
             "Content-Type": "application/json",
@@ -272,7 +385,7 @@ def call_llm(full_prompt, transcript_text, cfg=None):
                 "model": prov["model"],
                 "messages": [
                     {"role": "system", "content": full_prompt},
-                    {"role": "user", "content": 'Transcript:\n"""\n' + transcript_text + '\n"""\nReturn the JSON object now.'},
+                    {"role": "user", "content": user_msg},
                 ],
                 "stream": False,
                 "temperature": 0.1,
@@ -311,7 +424,7 @@ def call_llm(full_prompt, transcript_text, cfg=None):
 
 def transcribe(audio_bytes, mime, client_vocab=None):
     if not get_configured_providers():
-        return {"error": "No AI API key in .openrouter_key or .ollama_key. Run setup-ai.command and paste either key, then restart start-ai.command."}
+        return {"error": "No AI API key in .anthropic_key, .openrouter_key, or .ollama_key. Run setup-ai.command and paste any key, then restart start-ai.command."}
 
     # 1) decode any container → 16 kHz mono wav with ffmpeg
     with tempfile.TemporaryDirectory() as td:
@@ -395,9 +508,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Security-Policy",
             "default-src 'none'; script-src 'unsafe-inline' 'self'; "
             "style-src 'unsafe-inline'; img-src data:; manifest-src 'self'; "
-            "worker-src 'self'; connect-src 'self' https://ntfy.sh https://*.ntfy.sh "
-            "https://proxy.cors.sh https://ollama.com https://*.ollama.com "
-            "https://api.ollama.com https://openrouter.ai")
+            "worker-src 'self'; connect-src 'self' https: http://127.0.0.1:* http://localhost:*")
         super().end_headers()
 
     def do_POST(self):
@@ -565,7 +676,7 @@ def main():
     provs = get_configured_providers()
     issues = []
     if not provs:
-        issues.append("• Neither .openrouter_key nor .ollama_key has a key — paste at least one API key.")
+        issues.append("• Neither .anthropic_key, .openrouter_key, nor .ollama_key has a key — paste at least one API key.")
     if not shutil.which("ffmpeg"):
         issues.append("• ffmpeg not found — run setup-ai.command.")
     if not os.path.exists(CFG["whisper_model"]):

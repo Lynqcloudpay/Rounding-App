@@ -1,7 +1,7 @@
 #!/bin/bash
 # One-time setup for AI dictation in the Rounding List app.
 # Installs whisper.cpp + ffmpeg, downloads a Whisper model, and creates
-# .openrouter_key and .ollama_key files for your AI API key(s).
+# .anthropic_key, .openrouter_key, and .ollama_key files for your AI API key(s).
 # Double-click this file on your Mac.
 set -e
 cd "$(dirname "$0")" || exit 1
@@ -23,6 +23,7 @@ fi
 
 echo "→ Installing whisper-cpp and ffmpeg (skips if already installed)…"
 brew install whisper-cpp ffmpeg || echo "(continuing — may already be installed)"
+python3 -m pip install --user anthropic >/dev/null 2>&1 || true
 echo
 
 # --- Whisper binary path (for .ai-config.json) ----------------------------
@@ -46,6 +47,8 @@ echo
 cat > .ai-config.json <<EOF
 {
   "provider": "auto",
+  "anthropic_base_url": "https://api.anthropic.com",
+  "anthropic_model": "claude-sonnet-4-5",
   "openrouter_url": "https://openrouter.ai/api/v1/chat/completions",
   "openrouter_model": "google/gemini-2.5-flash",
   "ollama_url": "https://api.ollama.com/v1/chat/completions",
@@ -56,7 +59,12 @@ cat > .ai-config.json <<EOF
 EOF
 echo "→ Wrote .ai-config.json  (edit later to switch provider/model/paths)"
 
-# --- API keys (OpenRouter and/or Ollama Cloud) ----------------------------
+# --- API keys (Anthropic, OpenRouter, and/or Ollama Cloud) ----------------
+if [ ! -f .anthropic_key ]; then
+  printf "" > .anthropic_key
+  chmod 600 .anthropic_key
+  echo "→ Created .anthropic_key (empty, chmod 600)."
+fi
 if [ ! -f .openrouter_key ]; then
   printf "" > .openrouter_key
   chmod 600 .openrouter_key
@@ -68,27 +76,33 @@ if [ ! -f .ollama_key ]; then
   echo "→ Created .ollama_key (empty, chmod 600)."
 fi
 
-if [ ! -s .openrouter_key ] && [ ! -s .ollama_key ]; then
+if [ ! -s .anthropic_key ] && [ ! -s .openrouter_key ] && [ ! -s .ollama_key ]; then
   cat <<KEYMSG
 
 ════════════════════════════════════════════════════════════
-  ONE LAST STEP — paste an OpenRouter or Ollama API key
+  ONE LAST STEP — paste an Anthropic, OpenRouter, or Ollama key
 ════════════════════════════════════════════════════════════
-  Option A — OpenRouter (recommended):
+  Option A — Anthropic (Claude):
+  1) Sign in at https://console.anthropic.com/settings/keys → Create Key
+  2) Open  Rounding App/.anthropic_key  in TextEdit
+  3) Paste the key (sk-ant-...) and save.
+
+  Option B — OpenRouter:
   1) Sign in at https://openrouter.ai/keys → Create Key
   2) Open  Rounding App/.openrouter_key  in TextEdit
   3) Paste the key (sk-or-...) and save.
 
-  Option B — Ollama Cloud:
+  Option C — Ollama Cloud:
   1) Sign in at https://ollama.com → Settings → API Keys
   2) Open  Rounding App/.ollama_key  in TextEdit
   3) Paste the key and save.
 
-  (You can also configure both keys for automatic fallback.)
+  (You can configure multiple keys for automatic fallback.)
 ════════════════════════════════════════════════════════════
 
 KEYMSG
 else
+  [ -s .anthropic_key ] && echo "→ .anthropic_key already has content. Good."
   [ -s .openrouter_key ] && echo "→ .openrouter_key already has content. Good."
   [ -s .ollama_key ] && echo "→ .ollama_key already has content. Good."
 fi

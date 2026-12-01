@@ -1,12 +1,13 @@
 // Service worker — caches the app for offline use on iPad, iPhone, and desktop.
 // Network-first ALWAYS (fetches newest version when online, falls back to cache only when offline).
-const CACHE = 'rounding-v20-openrouter';
+const CACHE = 'rounding-v22-anthropic-sdk';
 const ASSETS = [
   './',
   './index.html',
   './rounding-list.html',
   './200.html',
-  './manifest.json'
+  './manifest.json',
+  './anthropic-sdk.mjs'
 ];
 
 self.addEventListener('install', e => {
@@ -32,7 +33,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
 
-  // External APIs (OpenRouter, Ollama, ntfy) are never cached
+  // External APIs (Anthropic, OpenRouter, Ollama, ntfy) are never cached
   try {
     const url = new URL(req.url);
     if (url.origin !== self.location.origin) return;

@@ -19,6 +19,7 @@ KEY  = os.path.join(DIR, "key.pem")
 # --- MIME type for .pem so iOS offers to install the profile -----------
 import mimetypes
 mimetypes.add_type("application/x-x509-ca-cert", ".pem")
+mimetypes.add_type("application/javascript", ".mjs")
 
 # --- Auto-generate self-signed cert if missing -------------------------
 if not os.path.exists(CERT) or not os.path.exists(KEY):
