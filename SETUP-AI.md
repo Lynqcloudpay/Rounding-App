@@ -28,9 +28,16 @@ Bookmark this on every device you use. To update the app after editing `rounding
 
 You only need **one** key — or you can enter multiple so the app automatically falls back if a provider has an outage:
 
-- **Option A — Anthropic (Claude, official Anthropic SDK & Messages API):** Go to https://console.anthropic.com/settings/keys → Create Key (starts with `sk-ant-`). Default model: `claude-sonnet-4-5`. Leave **Base URL** blank for direct `https://api.anthropic.com`, or enter a gateway/proxy **Base URL** (e.g. `https://demo.charterward.com/api/v1/gateway/anthropic`) and **Custom Headers / Proxy Key** (e.g. `x-charterward-key: <your gateway key>` — works with or without an Anthropic key).
-- **Option B — OpenRouter (direct HTTPS, no proxy):** Go to https://openrouter.ai/keys → Create Key (starts with `sk-or-`). Default model: `google/gemini-2.5-flash` (you can pick any OpenRouter model in the AI Key modal).
+- **Option A — Anthropic (Claude, official Anthropic SDK & Messages API):** Go to https://console.anthropic.com/settings/keys → Create Key (starts with `sk-ant-`). Default model: `claude-sonnet-4-5`. Leave **Base URL** blank for direct `https://api.anthropic.com`, or enter a gateway/proxy **Base URL** (e.g. `https://demo.charterward.com/api/v1/gateway/anthropic`) and **Custom Headers / Proxy Key** (e.g. `x-charterward-key: <your gateway key>` — works with or without an Anthropic key). Enable **Direct only** to guarantee traffic never passes through Vercel (requires CORS enabled on your gateway or running locally via `start-ai.command`).
+- **Option B — OpenRouter / OpenAI-Compatible Gateway:** Go to https://openrouter.ai/keys → Create Key (starts with `sk-or-`), or enter a custom OpenAI-compatible gateway **Base URL** (e.g. `https://demo.charterward.com/api/v1/gateway/openai`) and **Custom Headers / Proxy Key**. Default model: `google/gemini-2.5-flash`.
 - **Option C — Ollama Cloud:** Go to https://ollama.com → Settings → API Keys → New API key. Default model: `glm-5.3-flash:cloud`.
+
+### Charterward Privacy Gateway Workflow (Pseudonymize → Parse → Rehydrate)
+
+1. Paste the patient record into **+ Patient → Analyze & Fill Form** (or use **Test Connection** in **AI Key** first).
+2. The browser attempts a **direct** call to Charterward first (`Browser → Charterward → LLM`). If Charterward enables CORS for your app origin (`Access-Control-Allow-Origin: https://rounding-list-app.vercel.app`, allowing `content-type`, `x-api-key`, `x-charterward-key`, `authorization`, `anthropic-version`, `anthropic-dangerous-direct-browser-access`, `x-stainless-*`), Vercel never sees any request data.
+3. Charterward swaps real identifiers (name, DOB, MRN) for randomized pseudonyms before forwarding to Claude/OpenAI, and swaps the original details back into the structured JSON before the app populates the patient card in your browser's `localStorage`.
+4. If your gateway does not yet return CORS headers, uncheck **Direct only** to allow the stateless `/api/anthropic` / `/api/openai` proxy fallback, or run `start-ai.command` locally on your Mac so `/api/*` runs on `localhost`.
 
 ### 2. Enter your API key(s) in the app
 

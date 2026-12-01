@@ -2,6 +2,9 @@
   "functions": {
     "api/anthropic.js": {
       "maxDuration": 60
+    },
+    "api/openai.js": {
+      "maxDuration": 60
     }
   }
 }

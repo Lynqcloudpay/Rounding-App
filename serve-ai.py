@@ -49,6 +49,7 @@ DEFAULT_CFG = {
     "anthropic_custom_headers": "",
     "anthropic_model": "claude-sonnet-4-5",
     "openrouter_url": "https://openrouter.ai/api/v1/chat/completions",
+    "openrouter_custom_headers": "",
     "openrouter_model": "google/gemini-2.5-flash",
     "ollama_url": "https://api.ollama.com/v1/chat/completions",
     "model": "glm-5.3-flash:cloud",
@@ -97,6 +98,20 @@ def parse_custom_headers(raw, base_url=""):
     return out
 
 
+def normalize_openai_chat_url(raw):
+    """Normalize an OpenRouter or OpenAI-compatible chat/completions URL."""
+    u = (raw or "").strip()
+    if not u:
+        return "https://openrouter.ai/api/v1/chat/completions"
+    u = re.sub(r"^(?:export\s+(?:OPENAI_BASE_URL|OPENROUTER_BASE_URL|OPENAI_API_BASE)|base_url)\s*=\s*", "", u, flags=re.I).strip()
+    u = re.sub(r'^["\']+|["\']+$', "", u).strip().rstrip("/")
+    if not u:
+        return "https://openrouter.ai/api/v1/chat/completions"
+    if not re.search(r"/chat/completions$", u, flags=re.I):
+        u = u + "/chat/completions"
+    return u
+
+
 def normalize_anthropic_base_url(raw):
     """Normalize an Anthropic base URL (strips quotes, prefixes, trailing /, /v1, or /v1/messages)."""
     u = (raw or "").strip()
@@ -134,7 +149,11 @@ def load_cfg():
     else:
         cfg["anthropic_custom_headers"] = cfg.get("anthropic_custom_headers", "")
     cfg["anthropic_model"]    = os.environ.get("ANTHROPIC_MODEL", cfg["anthropic_model"])
-    cfg["openrouter_url"]     = os.environ.get("OPENROUTER_URL", cfg["openrouter_url"])
+    cfg["openrouter_url"]     = normalize_openai_chat_url(os.environ.get("OPENROUTER_URL", cfg["openrouter_url"]))
+    if "OPENROUTER_CUSTOM_HEADERS" in os.environ:
+        cfg["openrouter_custom_headers"] = os.environ["OPENROUTER_CUSTOM_HEADERS"]
+    else:
+        cfg["openrouter_custom_headers"] = cfg.get("openrouter_custom_headers", "")
     cfg["openrouter_model"]   = os.environ.get("OPENROUTER_MODEL", cfg["openrouter_model"])
     cfg["ollama_url"]         = os.environ.get("OLLAMA_URL", cfg["ollama_url"])
     cfg["model"]              = os.environ.get("OLLAMA_MODEL", cfg["model"])
@@ -181,6 +200,7 @@ SYSTEM_PROMPT = (
     '  "todos": array of strings — forward-looking plan items (e.g. ["Follow serial troponins","TTE tomorrow AM","Titrate Entresto"])\n'
     '  "log": array of strings — events completed today (e.g. ["Cath completed — DES to LAD","Echo performed — EF 35%"])\n'
     "Rules: convert spoken dates to ISO (April 1st → YYYY-04-01 using current year; 'last year' → previous year). "
+    "Preserve patient names, identifiers, or pseudonymized tokens verbatim exactly as given (do not alter spelling or translate) so privacy gateways can restore them accurately. "
     "Preserve clinical meaning with cardiology precision. ALWAYS include medication dose and frequency. Do NOT invent values."
 )
 
@@ -321,12 +341,15 @@ def get_configured_providers(cfg=None):
             "custom_headers": ant_headers,
             "model": c["anthropic_model"],
         }
-    if or_key:
+    or_url = normalize_openai_chat_url(c.get("openrouter_url", ""))
+    or_headers = parse_custom_headers(c.get("openrouter_custom_headers", ""), or_url)
+    if or_key or (or_url != "https://openrouter.ai/api/v1/chat/completions" and or_headers):
         by_id["openrouter"] = {
             "id": "openrouter",
             "label": "OpenRouter",
-            "url": c["openrouter_url"],
+            "url": or_url,
             "key": or_key,
+            "custom_headers": or_headers,
             "model": c["openrouter_model"],
         }
     if ol_key:
@@ -435,13 +458,17 @@ def call_llm(full_prompt, transcript_text, cfg=None):
                     print(f"[AI] {prov['label']} failed ({e}); trying fallback provider", file=sys.stderr)
                 continue
 
-        headers = {
-            "Authorization": "Bearer " + prov["key"],
-            "Content-Type": "application/json",
-        }
-        if prov["id"] == "openrouter":
-            headers["HTTP-Referer"] = "https://rounding-list-app.surge.sh"
-            headers["X-Title"] = "Rounding List"
+        or_custom = prov.get("custom_headers") or {}
+        lower_or = {k.lower() for k in or_custom}
+        headers = {"Content-Type": "application/json"}
+        if prov["key"] and "authorization" not in lower_or:
+            headers["Authorization"] = "Bearer " + prov["key"]
+        if prov["id"] == "openrouter" and "openrouter.ai" in prov["url"].lower():
+            if "http-referer" not in lower_or:
+                headers["HTTP-Referer"] = "https://rounding-list-app.surge.sh"
+            if "x-title" not in lower_or:
+                headers["X-Title"] = "Rounding List"
+        headers.update(or_custom)
 
         def send_request(use_json_format=True):
             payload = {
@@ -660,6 +687,65 @@ def proxy_anthropic_request(body_dict):
         return 502, {"error": {"message": str(e)}}
 
 
+def proxy_openai_request(body_dict):
+    """Handle POST /api/openai locally (mirrors Vercel's api/openai.js)."""
+    messages = body_dict.get("messages")
+    if not isinstance(messages, list) or not messages:
+        return 400, {"error": {"message": "messages array is required."}}
+
+    target_url = normalize_openai_chat_url(body_dict.get("baseURL") or "")
+    if not re.match(r"^https?://", target_url, re.I):
+        return 400, {"error": {"message": "Invalid OpenAI/OpenRouter URL."}}
+
+    api_key = str(body_dict.get("apiKey") or "").strip()
+    custom_headers = parse_custom_headers(body_dict.get("customHeaders") or {}, target_url)
+    if not api_key and not custom_headers:
+        return 400, {"error": {"message": "Provide an API key or gateway custom header."}}
+
+    lower_keys = {k.lower() for k in custom_headers}
+    headers = {"Content-Type": "application/json"}
+    if api_key and "authorization" not in lower_keys:
+        headers["Authorization"] = "Bearer " + api_key
+    if "openrouter.ai" in target_url.lower():
+        if "http-referer" not in lower_keys:
+            headers["HTTP-Referer"] = "https://rounding-list-app.vercel.app"
+        if "x-title" not in lower_keys:
+            headers["X-Title"] = "Rounding List"
+    headers.update(custom_headers)
+
+    def send_once(use_rf=True):
+        payload = {
+            "model": str(body_dict.get("model") or "google/gemini-2.5-flash").strip() or "google/gemini-2.5-flash",
+            "messages": messages,
+            "stream": False,
+        }
+        if isinstance(body_dict.get("temperature"), (int, float)):
+            payload["temperature"] = body_dict["temperature"]
+        if body_dict.get("max_tokens"):
+            payload["max_tokens"] = int(body_dict["max_tokens"])
+        if use_rf and body_dict.get("response_format"):
+            payload["response_format"] = body_dict["response_format"]
+        req = urllib.request.Request(target_url, data=json.dumps(payload).encode(), headers=headers)
+        with urllib.request.urlopen(req, timeout=55) as resp:
+            return 200, json.loads(resp.read().decode())
+
+    try:
+        try:
+            return send_once(True)
+        except urllib.error.HTTPError as e:
+            err_txt = e.read().decode(errors="replace")
+            if e.code == 400 and body_dict.get("response_format") and "openrouter.ai" in target_url.lower() and re.search(
+                r"response_format|json_object|structured|not supported", err_txt, re.I
+            ):
+                return send_once(False)
+            try:
+                return e.code, json.loads(err_txt)
+            except Exception:
+                return e.code, {"error": {"message": err_txt[:300]}}
+    except Exception as e:
+        return 502, {"error": {"message": str(e)}}
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         # Set CSP via HTTP header — Safari's <meta> CSP handling for
@@ -687,12 +773,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(payload)
 
-        elif self.path == "/api/anthropic":
+        elif self.path in ("/api/anthropic", "/api/openai"):
             length = int(self.headers.get("Content-Length", 0))
             raw = self.rfile.read(length)
             try:
                 body_dict = json.loads(raw.decode() or "{}")
-                status, result = proxy_anthropic_request(body_dict)
+                status, result = proxy_anthropic_request(body_dict) if self.path == "/api/anthropic" else proxy_openai_request(body_dict)
             except Exception as e:
                 status, result = 400, {"error": {"message": str(e)}}
             payload = json.dumps(result).encode()

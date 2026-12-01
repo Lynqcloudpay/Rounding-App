@@ -46,7 +46,7 @@ The app transcribes speech directly in your browser and supports **Anthropic (Cl
 
 1. Open **[https://rounding-list-app.surge.sh](https://rounding-list-app.surge.sh)** on your device.
 2. Tap the **AI Key** button in the top toolbar.
-3. Paste an **Anthropic** key ([console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys), uses the official Anthropic SDK & Messages API with optional **Base URL** and **Custom Headers / Proxy Key** such as `x-charterward-key: <your gateway key>`), an **OpenRouter** key ([openrouter.ai/keys](https://openrouter.ai/keys)), or an **Ollama Cloud** key ([ollama.com](https://ollama.com) → Settings → API Keys) — or any combination — and tap **Save Settings**.
+3. Paste an **Anthropic** key ([console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys), uses the official Anthropic SDK & Messages API with optional **Base URL**, **Custom Headers / Proxy Key** such as `x-charterward-key: <your gateway key>`, and a **Direct only** toggle for zero-Vercel routing), an **OpenRouter / OpenAI-compatible** key or gateway ([openrouter.ai/keys](https://openrouter.ai/keys)), or an **Ollama Cloud** key ([ollama.com](https://ollama.com) → Settings → API Keys) — or any combination — and tap **Save Settings**.
 4. Tap the **🎤** button on any patient row or in the **+ Patient** modal to dictate!
 
 ---
