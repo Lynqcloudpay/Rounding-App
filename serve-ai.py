@@ -46,6 +46,7 @@ CFGFILE  = os.path.join(DIR, ".ai-config.json")
 DEFAULT_CFG = {
     "provider": "auto",
     "anthropic_base_url": ANTHROPIC_DEFAULT_BASE_URL,
+    "anthropic_custom_headers": "",
     "anthropic_model": "claude-sonnet-4-5",
     "openrouter_url": "https://openrouter.ai/api/v1/chat/completions",
     "openrouter_model": "google/gemini-2.5-flash",
@@ -53,6 +54,42 @@ DEFAULT_CFG = {
     "model": "glm-5.3-flash:cloud",
     "whisper_model": os.path.join(DIR, ".models", "ggml-small.en.bin"),
 }
+
+
+def parse_custom_headers(raw):
+    """Parse ANTHROPIC_CUSTOM_HEADERS (newline 'Name: value', JSON, or dict) into a dict."""
+    out = {}
+    if not raw:
+        return out
+    if isinstance(raw, dict):
+        for k, v in raw.items():
+            name = str(k or "").strip()
+            val = str(v if v is not None else "").strip()
+            if name and val:
+                out[name] = val
+        return out
+    s = str(raw).strip()
+    if not s:
+        return out
+    s = re.sub(r"^export\s+ANTHROPIC_CUSTOM_HEADERS\s*=\s*", "", s, flags=re.I).strip()
+    if (s.startswith('"') and s.endswith('"')) or (s.startswith("'") and s.endswith("'")):
+        s = s[1:-1].strip()
+    if s.startswith("{"):
+        try:
+            obj = json.loads(s)
+            if isinstance(obj, dict):
+                return parse_custom_headers(obj)
+        except Exception:
+            pass
+    for line in s.splitlines():
+        trimmed = line.strip()
+        if not trimmed or ":" not in trimmed:
+            continue
+        name, val = trimmed.split(":", 1)
+        name, val = name.strip(), val.strip()
+        if name and val:
+            out[name] = val
+    return out
 
 
 def normalize_anthropic_base_url(raw):
@@ -83,6 +120,10 @@ def load_cfg():
         or ANTHROPIC_DEFAULT_BASE_URL
     )
     cfg["anthropic_base_url"] = normalize_anthropic_base_url(raw_ant_base)
+    if "ANTHROPIC_CUSTOM_HEADERS" in os.environ:
+        cfg["anthropic_custom_headers"] = os.environ["ANTHROPIC_CUSTOM_HEADERS"]
+    else:
+        cfg["anthropic_custom_headers"] = cfg.get("anthropic_custom_headers", "")
     cfg["anthropic_model"]    = os.environ.get("ANTHROPIC_MODEL", cfg["anthropic_model"])
     cfg["openrouter_url"]     = os.environ.get("OPENROUTER_URL", cfg["openrouter_url"])
     cfg["openrouter_model"]   = os.environ.get("OPENROUTER_MODEL", cfg["openrouter_model"])
@@ -257,16 +298,18 @@ def get_configured_providers(cfg=None):
         or_key, ant_key = ant_key, ""
 
     by_id = {}
-    if ant_key:
-        ant_base = normalize_anthropic_base_url(
-            c.get("anthropic_base_url") or c.get("anthropic_url") or ANTHROPIC_DEFAULT_BASE_URL
-        )
+    ant_base = normalize_anthropic_base_url(
+        c.get("anthropic_base_url") or c.get("anthropic_url") or ANTHROPIC_DEFAULT_BASE_URL
+    )
+    ant_headers = parse_custom_headers(c.get("anthropic_custom_headers", ""))
+    if ant_key or (ant_base != ANTHROPIC_DEFAULT_BASE_URL and ant_headers):
         by_id["anthropic"] = {
             "id": "anthropic",
             "label": "Anthropic",
             "base_url": ant_base,
             "url": ant_base + "/v1/messages",
             "key": ant_key,
+            "custom_headers": ant_headers,
             "model": c["anthropic_model"],
         }
     if or_key:
@@ -317,12 +360,16 @@ def call_llm(full_prompt, transcript_text, cfg=None):
                     anthropic_sdk = None
 
                 if anthropic_sdk is not None:
-                    client = anthropic_sdk.Anthropic(
-                        api_key=prov["key"],
-                        base_url=prov["base_url"],
-                        max_retries=0,
-                        timeout=90.0,
-                    )
+                    default_headers = dict(prov.get("custom_headers") or {})
+                    sdk_kwargs = {
+                        "api_key": prov["key"] or "gateway-managed",
+                        "base_url": prov["base_url"],
+                        "max_retries": 0,
+                        "timeout": 90.0,
+                    }
+                    if default_headers:
+                        sdk_kwargs["default_headers"] = default_headers
+                    client = anthropic_sdk.Anthropic(**sdk_kwargs)
                     resp_msg = client.messages.create(
                         model=prov["model"],
                         max_tokens=4096,
@@ -337,10 +384,12 @@ def call_llm(full_prompt, transcript_text, cfg=None):
                     ).strip()
                 else:
                     headers = {
-                        "x-api-key": prov["key"],
                         "anthropic-version": ANTHROPIC_VERSION,
                         "content-type": "application/json",
                     }
+                    if prov["key"]:
+                        headers["x-api-key"] = prov["key"]
+                    headers.update(prov.get("custom_headers") or {})
                     payload = {
                         "model": prov["model"],
                         "max_tokens": 4096,

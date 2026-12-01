@@ -28,7 +28,7 @@ Bookmark this on every device you use. To update the app after editing `rounding
 
 You only need **one** key — or you can enter multiple so the app automatically falls back if a provider has an outage:
 
-- **Option A — Anthropic (Claude, official Anthropic SDK & Messages API):** Go to https://console.anthropic.com/settings/keys → Create Key (starts with `sk-ant-`). Default model: `claude-sonnet-4-5`. Leave **Base URL** blank for direct `https://api.anthropic.com`, or enter any Anthropic-compatible gateway/proxy base URL.
+- **Option A — Anthropic (Claude, official Anthropic SDK & Messages API):** Go to https://console.anthropic.com/settings/keys → Create Key (starts with `sk-ant-`). Default model: `claude-sonnet-4-5`. Leave **Base URL** blank for direct `https://api.anthropic.com`, or enter a gateway/proxy **Base URL** (e.g. `https://demo.charterward.com/api/v1/gateway/anthropic`) and **Custom Headers / Proxy Key** (e.g. `x-charterward-key: <your gateway key>` — works with or without an Anthropic key).
 - **Option B — OpenRouter (direct HTTPS, no proxy):** Go to https://openrouter.ai/keys → Create Key (starts with `sk-or-`). Default model: `google/gemini-2.5-flash` (you can pick any OpenRouter model in the AI Key modal).
 - **Option C — Ollama Cloud:** Go to https://ollama.com → Settings → API Keys → New API key. Default model: `glm-5.3-flash:cloud`.
 

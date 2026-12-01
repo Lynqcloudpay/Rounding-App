@@ -48,6 +48,7 @@ cat > .ai-config.json <<EOF
 {
   "provider": "auto",
   "anthropic_base_url": "https://api.anthropic.com",
+  "anthropic_custom_headers": "",
   "anthropic_model": "claude-sonnet-4-5",
   "openrouter_url": "https://openrouter.ai/api/v1/chat/completions",
   "openrouter_model": "google/gemini-2.5-flash",
