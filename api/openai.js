@@ -66,6 +66,7 @@ export default async function handler(req, res) {
     temperature,
     max_tokens,
     response_format,
+    chat_template_kwargs,
     stream,
   } = body || {};
 
@@ -102,7 +103,7 @@ export default async function handler(req, res) {
   }
   Object.assign(headers, hdrs);
 
-  const buildPayload = (includeResponseFormat) => {
+  const buildPayload = (includeResponseFormat, includeTemplateKwargs) => {
     const payload = {
       model: String(model || 'google/gemini-2.5-flash').trim() || 'google/gemini-2.5-flash',
       messages,
@@ -111,27 +112,36 @@ export default async function handler(req, res) {
     if (typeof temperature === 'number') payload.temperature = temperature;
     if (max_tokens) payload.max_tokens = Number(max_tokens);
     if (includeResponseFormat && response_format) payload.response_format = response_format;
+    if (includeTemplateKwargs && chat_template_kwargs && typeof chat_template_kwargs === 'object') {
+      payload.chat_template_kwargs = chat_template_kwargs;
+    }
     return JSON.stringify(payload);
   };
 
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 55000);
+    const timer = setTimeout(() => controller.abort(), 58000);
     let upstream;
     try {
       upstream = await fetch(targetUrl, {
         method: 'POST',
         headers,
-        body: buildPayload(true),
+        body: buildPayload(true, true),
         signal: controller.signal,
       });
-      if (upstream.status === 400 && response_format) {
+      if (upstream.status === 400 && (response_format || chat_template_kwargs)) {
         const preview = await upstream.text();
-        if (/response_format|json_object|structured|not supported|unsupported/i.test(preview)) {
+        if (/chat_template_kwargs|enable_thinking|response_format|json_object|structured|not supported|unsupported|unknown|unrecognized|extra/i.test(preview)) {
+          let keepRf = Boolean(response_format) && !/response_format|json_object|structured/i.test(preview);
+          let keepTk = Boolean(chat_template_kwargs) && !/chat_template_kwargs|enable_thinking|extra/i.test(preview);
+          if (keepRf === Boolean(response_format) && keepTk === Boolean(chat_template_kwargs)) {
+            keepRf = false;
+            keepTk = false;
+          }
           upstream = await fetch(targetUrl, {
             method: 'POST',
             headers,
-            body: buildPayload(false),
+            body: buildPayload(keepRf, keepTk),
             signal: controller.signal,
           });
         } else {
@@ -154,7 +164,11 @@ export default async function handler(req, res) {
     }
     res.status(200).json(parsed || {});
   } catch (err) {
-    const status = err?.name === 'AbortError' ? 504 : 502;
-    res.status(status).json({ error: { message: err?.message || 'OpenAI gateway request failed.' } });
+    const isAbort = err?.name === 'AbortError';
+    const status = isAbort ? 504 : 502;
+    const message = isAbort
+      ? 'Timed out after 58s waiting for the model. For NVIDIA Ultra/Super, keep "Fast direct mode" checked in AI Key settings or try a faster model (e.g. nvidia/nemotron-3.5-super-vl-120b-a12b or z-ai/glm-5.3-flash).'
+      : (err?.message || 'OpenAI gateway request failed.');
+    res.status(status).json({ error: { message } });
   }
 }

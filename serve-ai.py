@@ -514,7 +514,7 @@ def call_llm(full_prompt, transcript_text, cfg=None):
                 headers["X-Title"] = "Rounding List"
         headers.update(or_custom)
 
-        def send_request(use_json_format=True):
+        def send_request(use_json_format=True, use_fast_nvidia=True):
             payload = {
                 "model": prov["model"],
                 "messages": [
@@ -524,6 +524,10 @@ def call_llm(full_prompt, transcript_text, cfg=None):
                 "stream": False,
                 "temperature": 0.1,
             }
+            if prov["id"] == "nvidia":
+                payload["max_tokens"] = 4096
+                if use_fast_nvidia:
+                    payload["chat_template_kwargs"] = {"enable_thinking": False}
             if use_json_format:
                 payload["response_format"] = {"type": "json_object"}
             req = urllib.request.Request(
@@ -534,13 +538,13 @@ def call_llm(full_prompt, transcript_text, cfg=None):
 
         try:
             try:
-                data = send_request(True)
+                data = send_request(True, True)
             except urllib.error.HTTPError as e:
                 err_body = e.read().decode(errors="replace")
                 if e.code == 400 and re.search(
-                    r"response_format|json_object|structured|not supported|unsupported", err_body, re.I
+                    r"chat_template_kwargs|enable_thinking|response_format|json_object|structured|not supported|unsupported|unknown|unrecognized|extra", err_body, re.I
                 ):
-                    data = send_request(False)
+                    data = send_request(False, False)
                 else:
                     raise RuntimeError(f"{prov['label']} error {e.code}: {err_body[:300]}")
 
@@ -757,7 +761,7 @@ def proxy_openai_request(body_dict):
             headers["X-Title"] = "Rounding List"
     headers.update(custom_headers)
 
-    def send_once(use_rf=True):
+    def send_once(use_rf=True, use_tk=True):
         payload = {
             "model": str(body_dict.get("model") or "google/gemini-2.5-flash").strip() or "google/gemini-2.5-flash",
             "messages": messages,
@@ -769,19 +773,21 @@ def proxy_openai_request(body_dict):
             payload["max_tokens"] = int(body_dict["max_tokens"])
         if use_rf and body_dict.get("response_format"):
             payload["response_format"] = body_dict["response_format"]
+        if use_tk and isinstance(body_dict.get("chat_template_kwargs"), dict):
+            payload["chat_template_kwargs"] = body_dict["chat_template_kwargs"]
         req = urllib.request.Request(target_url, data=json.dumps(payload).encode(), headers=headers)
-        with urllib.request.urlopen(req, timeout=55) as resp:
+        with urllib.request.urlopen(req, timeout=58) as resp:
             return 200, json.loads(resp.read().decode())
 
     try:
         try:
-            return send_once(True)
+            return send_once(True, True)
         except urllib.error.HTTPError as e:
             err_txt = e.read().decode(errors="replace")
-            if e.code == 400 and body_dict.get("response_format") and re.search(
-                r"response_format|json_object|structured|not supported|unsupported", err_txt, re.I
+            if e.code == 400 and (body_dict.get("response_format") or body_dict.get("chat_template_kwargs")) and re.search(
+                r"chat_template_kwargs|enable_thinking|response_format|json_object|structured|not supported|unsupported|unknown|unrecognized|extra", err_txt, re.I
             ):
-                return send_once(False)
+                return send_once(False, False)
             try:
                 return e.code, json.loads(err_txt)
             except Exception:
