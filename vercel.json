@@ -5,6 +5,9 @@
     },
     "api/openai.js": {
       "maxDuration": 60
+    },
+    "api/models.js": {
+      "maxDuration": 30
     }
   }
 }

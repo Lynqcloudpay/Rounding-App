@@ -790,6 +790,90 @@ def proxy_openai_request(body_dict):
         return 502, {"error": {"message": str(e)}}
 
 
+def proxy_models_request(body_dict):
+    """Handle POST /api/models locally (mirrors Vercel's api/models.js)."""
+    prov = str(body_dict.get("provider") or "").strip().lower()
+    api_key = str(body_dict.get("apiKey") or "").strip()
+    base_url = str(body_dict.get("baseURL") or "").strip()
+    raw_custom = body_dict.get("customHeaders") or {}
+
+    if prov == "anthropic":
+        norm_base = normalize_anthropic_base_url(base_url or ANTHROPIC_DEFAULT_BASE_URL)
+        if not re.match(r"^https?://", norm_base, re.I):
+            return 400, {"error": {"message": "Invalid Anthropic base URL."}}
+        hdrs = parse_custom_headers(raw_custom, norm_base)
+        if not api_key and not hdrs:
+            return 400, {"error": {"message": "Provide an Anthropic API key or gateway header to fetch live models."}}
+        lower_keys = {k.lower() for k in hdrs}
+        headers = {"Accept": "application/json", **hdrs}
+        if "anthropic-version" not in lower_keys:
+            headers["anthropic-version"] = ANTHROPIC_VERSION
+        if api_key and "x-api-key" not in lower_keys:
+            headers["x-api-key"] = api_key
+        target_url = norm_base + "/v1/models?limit=100"
+    elif prov == "nvidia":
+        chat_url = normalize_nvidia_chat_url(base_url or NVIDIA_DEFAULT_URL)
+        if not re.match(r"^https?://", chat_url, re.I):
+            return 400, {"error": {"message": "Invalid NVIDIA base URL."}}
+        target_url = re.sub(r"/chat/completions$", "/models", chat_url, flags=re.I)
+        headers = {"Accept": "application/json"}
+        if api_key:
+            headers["Authorization"] = "Bearer " + api_key
+    elif prov == "openrouter":
+        chat_url = normalize_openai_chat_url(base_url or "https://openrouter.ai/api/v1/chat/completions")
+        if not re.match(r"^https?://", chat_url, re.I):
+            return 400, {"error": {"message": "Invalid OpenRouter base URL."}}
+        target_url = re.sub(r"/chat/completions$", "/models", chat_url, flags=re.I)
+        hdrs = parse_custom_headers(raw_custom, target_url)
+        lower_keys = {k.lower() for k in hdrs}
+        headers = {"Accept": "application/json"}
+        if api_key and "authorization" not in lower_keys:
+            headers["Authorization"] = "Bearer " + api_key
+        headers.update(hdrs)
+    elif prov == "ollama":
+        target_url = "https://ollama.com/v1/models"
+        headers = {"Accept": "application/json"}
+        if api_key:
+            headers["Authorization"] = "Bearer " + api_key
+    else:
+        return 400, {"error": {"message": "Unsupported provider."}}
+
+    try:
+        req = urllib.request.Request(target_url, headers=headers, method="GET")
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            parsed = json.loads(resp.read().decode())
+    except urllib.error.HTTPError as e:
+        err_txt = e.read().decode(errors="replace")
+        try:
+            err_json = json.loads(err_txt)
+            msg = (err_json.get("error") or {}).get("message") or err_json.get("message") or err_txt[:300]
+        except Exception:
+            msg = err_txt[:300] or f"HTTP {e.code}"
+        return e.code, {"error": {"message": msg}}
+    except Exception as e:
+        return 502, {"error": {"message": str(e)}}
+
+    raw_list = parsed.get("data") if isinstance(parsed.get("data"), list) else (
+        parsed.get("models") if isinstance(parsed.get("models"), list) else []
+    )
+    seen = set()
+    models = []
+    for m in raw_list:
+        if not isinstance(m, dict):
+            continue
+        mid = str(m.get("id") or m.get("model") or m.get("name") or "").strip()
+        if not mid or mid in seen:
+            continue
+        seen.add(mid)
+        mname = str(m.get("display_name") or (m.get("name") if m.get("name") and m.get("name") != mid else "") or "").strip()
+        pricing = m.get("pricing") if isinstance(m.get("pricing"), dict) else None
+        is_free = bool(re.search(r":free$", mid, re.I)) or (
+            pricing is not None and str(pricing.get("prompt")) == "0" and str(pricing.get("completion")) == "0"
+        )
+        models.append({"id": mid, "name": mname, "free": is_free})
+    return 200, {"provider": prov, "url": target_url, "models": models}
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         # Set CSP via HTTP header — Safari's <meta> CSP handling for
@@ -817,12 +901,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(payload)
 
-        elif self.path in ("/api/anthropic", "/api/openai"):
+        elif self.path in ("/api/anthropic", "/api/openai", "/api/models"):
             length = int(self.headers.get("Content-Length", 0))
             raw = self.rfile.read(length)
             try:
                 body_dict = json.loads(raw.decode() or "{}")
-                status, result = proxy_anthropic_request(body_dict) if self.path == "/api/anthropic" else proxy_openai_request(body_dict)
+                if self.path == "/api/anthropic":
+                    status, result = proxy_anthropic_request(body_dict)
+                elif self.path == "/api/models":
+                    status, result = proxy_models_request(body_dict)
+                else:
+                    status, result = proxy_openai_request(body_dict)
             except Exception as e:
                 status, result = 400, {"error": {"message": str(e)}}
             payload = json.dumps(result).encode()
