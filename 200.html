@@ -504,9 +504,11 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 .inp.ai-populated {animation:aiFieldFill 1.3s ease-out forwards!important}
 
 /* ---------- toast ---------- */
-#toast{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 22px);left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;font-size:12.5px;font-weight:500;padding:9px 18px;border-radius:10px;box-shadow:0 10px 28px rgba(15,23,42,.24);opacity:0;transition:opacity .2s;pointer-events:none;z-index:95}
-#toast.show{opacity:1}
+#toast{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 22px);left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;font-size:12px;font-weight:500;padding:8px 14px;border-radius:10px;box-shadow:0 10px 28px rgba(15,23,42,.24);opacity:0;transition:opacity .2s;pointer-events:none;z-index:95;display:inline-flex;align-items:center;gap:8px}
+#toast.show{opacity:1;pointer-events:auto}
 #toast.err{background:var(--bad)}
+#toast .toast-undo{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.32);border-radius:5px;font-size:11px;font-weight:700;padding:2px 8px;cursor:pointer}
+#toast .toast-undo:hover{background:rgba(255,255,255,.26)}
 
 /* ---------- empty state ---------- */
 #empty{
@@ -515,6 +517,74 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 }
 .empty-title{font-size:16px;font-weight:700;color:var(--ink);margin-bottom:6px}
 .empty-actions{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+
+/* ---------- rounds efficiency, quick chips, documentation & live sync ---------- */
+.sync-pill{
+  font-size:10.5px;padding:2px 7px;border-radius:999px;
+  background:var(--ok-soft);color:var(--ok);border:1px solid #bbf7d0;
+  display:inline-flex;align-items:center;gap:4px;font-weight:600;white-space:nowrap;cursor:pointer;
+}
+.sync-pill.syncing{background:var(--warn-soft);color:var(--warn);border-color:#fde68a}
+.sync-pill.err{background:var(--bad-soft);color:var(--bad);border-color:#fecaca}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.seen-btn{
+  border:1px solid var(--line-strong);background:#fff;color:var(--mut);
+  border-radius:999px;font-size:9.5px;font-weight:700;padding:1px 6px;
+  cursor:pointer;display:inline-flex;align-items:center;gap:3px;line-height:1.3;
+  transition:background .12s,border-color .12s,color .12s;
+}
+.seen-btn:hover{border-color:var(--acc);color:var(--acc)}
+.seen-btn.is-seen{background:var(--ok-soft);color:var(--ok);border-color:#86efac}
+.card.is-seen{background:#fcfdfd}
+.bd.hd-g{background:#eef2f6;color:#475569}
+.bd.hd-y{background:var(--warn-soft);color:var(--warn)}
+.bd.hd-o{background:#ffedd5;color:#c2410c}
+.bd.hd-r{background:var(--bad-soft);color:var(--bad)}
+.bd.stale-badge{background:var(--warn-soft);color:var(--warn);border:1px solid #fde68a;cursor:pointer}
+.td-pend{
+  border:none;background:none;color:#94a3b8;font-size:9px;font-weight:700;
+  padding:0 3px;border-radius:3px;cursor:pointer;flex:none;margin-top:2px;line-height:1.35;
+}
+.td-pend:hover{color:var(--warn);background:var(--warn-soft)}
+.td-pend.is-pend{background:var(--warn-soft);color:var(--warn);border:1px solid #fde68a}
+.qchips{
+  display:flex;gap:3px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
+  padding:2px 0 1px;margin-top:2px;-webkit-overflow-scrolling:touch;
+}
+.qchips::-webkit-scrollbar{display:none}
+.qchip{
+  flex:none;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2);
+  font-size:10px;font-weight:600;padding:1px 6px;border-radius:999px;white-space:nowrap;
+  cursor:pointer;transition:border-color .12s,color .12s,background .12s;
+}
+.qchip:hover{border-color:var(--acc);color:var(--acc);background:var(--acc-soft)}
+#copyMenuDrop{
+  position:fixed;z-index:70;min-width:190px;max-width:calc(100vw - 16px);
+  background:#fff;border:1px solid var(--line);border-radius:10px;
+  box-shadow:0 12px 30px rgba(15,23,42,.15);padding:5px;
+  display:flex;flex-direction:column;gap:2px;
+}
+#batchModal,#archiveModal{
+  position:fixed;inset:0;background:rgba(15,23,42,.48);
+  backdrop-filter:blur(3px);z-index:72;display:flex;align-items:flex-start;justify-content:center;padding-top:4vh;
+}
+.seg-tabs{
+  display:inline-flex;background:var(--chip);padding:2px;border-radius:7px;gap:2px;margin-bottom:8px;
+}
+.seg-tab{
+  border:none;background:transparent;color:var(--mut);font-size:11px;font-weight:600;
+  padding:4px 10px;border-radius:5px;cursor:pointer;
+}
+.seg-tab.active{background:#fff;color:var(--acc);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.sync-section{
+  border:1px solid var(--line);border-radius:10px;padding:12px 14px;
+  background:var(--surface-2);text-align:left;margin-bottom:12px;
+}
+.batch-item{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;margin-bottom:6px}
+.arch-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);
+}
 
 /* ---------- iPad Mini, Phone, Touch & Home Screen ---------- */
 @media (min-width:861px) and (max-width:1160px){
@@ -526,7 +596,8 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 @media (min-width:681px) and (max-width:860px){
   #hd{gap:5px;padding:max(5px,env(safe-area-inset-top)) 10px 5px}
   #today{display:none}
-  #q{width:130px}
+  #q{width:120px}
+  #viewFilter{max-width:96px}
   #modal .m-card{width:min(710px,96vw);max-height:95vh}
   #modal .m-split{grid-template-columns:1fr}
   .m-intake-pane{border-right:none;border-bottom:1px solid var(--line);padding:8px 12px;gap:5px}
@@ -569,7 +640,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 
 /* ---------- print: condensed paper rounding sheet ---------- */
 @media print{
-  #hd,#demoBar,#toast,#modal,#empty,#transfer_view,#fabAdd,.tools,.ft,.dayx,.undo,.btn-back-plan,.btn-back-arrow,.more,.pmadd,#pastemodal,#aiKeyModal,#teamModal,#kbdModal,#presentModal,#teamFilterModal,#moreMenuBtn,#moreMenuDrop{display:none!important}
+  #hd,#demoBar,#toast,#modal,#empty,#transfer_view,#fabAdd,.tools,.ft,.dayx,.undo,.btn-back-plan,.btn-back-arrow,.more,.pmadd,.seen-btn,.qchips,.td-pend,.stale-badge,#syncStatusPill,#copyMenuDrop,#batchModal,#archiveModal,#pastemodal,#aiKeyModal,#teamModal,#kbdModal,#presentModal,#teamFilterModal,#moreMenuBtn,#moreMenuDrop{display:none!important}
   body{background:#fff;font-size:8.5pt}
   #cards{gap:4pt;padding:0;max-width:none}
   .card{grid-template-columns:100pt minmax(0,1.3fr) minmax(0,1fr) 130pt;grid-template-areas:"id info act todo";gap:2pt 10pt;border:.75pt solid #999;border-radius:0;box-shadow:none;page-break-inside:avoid;padding:4pt 6pt}
@@ -593,8 +664,17 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
   <div id="hd">
     <span class="brand"><span class="brand-dot" aria-hidden="true"></span>Rounding List<span id="today"></span></span>
     <span id="count"></span>
+    <button type="button" id="syncStatusPill" class="sync-pill" hidden title="Live Paired Sync active — click to manage"><span class="sync-dot"></span><span id="syncStatusTxt">Synced</span></button>
     <span class="sp"></span>
     <input id="q" type="search" placeholder="Search room, name, meds…" autocomplete="off" aria-label="Search patients">
+    <select id="viewFilter" title="Filter view" aria-label="Filter view">
+      <option value="all">View: All</option>
+      <option value="unseen">Unseen Today</option>
+      <option value="open">Has Open Plan</option>
+      <option value="pending">Pending Results</option>
+      <option value="stale">Needs Update</option>
+      <option value="new">New Consults</option>
+    </select>
     <select id="sort" title="Sort" aria-label="Sort patients">
       <option value="room">Sort: Room</option>
       <option value="team">Sort: Team Member</option>
@@ -630,21 +710,55 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
   
   <div id="transfer_view" hidden>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-      <h3 style="margin:0;color:var(--acc);font-size:16px">Transfer Patient List</h3>
+      <h3 style="margin:0;color:var(--acc);font-size:15px">Live Sync &amp; PIN Transfer</h3>
       <button class="btn" id="dr_exchange_close" style="font-size:12px;padding:4px 10px">&larr; Back to Patients</button>
     </div>
     
     <div id="dr_exchange_main">
-      <div style="font-size:12.5px;color:var(--mut);margin-bottom:20px;line-height:1.5">
-        Transfer your patient list securely to another computer without email or chat. <br><b>Data is encrypted with a one-time PIN before leaving your device.</b>
+      <div class="sync-section">
+        <div style="font-size:12.5px;font-weight:700;color:var(--acc);margin-bottom:4px">Live Paired Sync (Mac &harr; iPad Mini)</div>
+        <div style="font-size:11.5px;color:var(--mut);margin-bottom:10px;line-height:1.45">
+          Keep your Mac and iPad Mini updated automatically. Enter the same Private Sync Code on both devices &mdash; your data is encrypted on your device before syncing.
+        </div>
+        <div id="ls_setup_box">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <input type="text" id="ls_code_inp" class="inp mono" placeholder="Enter or generate a private sync code" style="flex:1;min-width:170px">
+            <button type="button" class="btn" id="ls_gen_btn">Generate</button>
+            <button type="button" class="btn primary" id="ls_enable_btn">Start Live Sync</button>
+          </div>
+        </div>
+        <div id="ls_active_box" hidden>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+            <div>
+              <div style="font-size:10.5px;color:var(--mut)">Private Sync Code</div>
+              <span id="ls_code_disp" class="mono" style="font-size:12.5px;font-weight:700;color:var(--ink)"></span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn" id="ls_code_copy">Copy Code</button>
+              <button type="button" class="btn primary" id="ls_sync_now_btn">Sync Now</button>
+              <button type="button" class="btn" id="ls_disable_btn" style="color:var(--bad)">Unpair Device</button>
+            </div>
+          </div>
+          <div id="ls_status_msg" style="font-size:11px;color:var(--ok);font-weight:600">Live sync active</div>
+        </div>
       </div>
-      <div style="display:flex;gap:12px;justify-content:center;margin-bottom:12px">
-        <button class="btn primary" id="dr_exchange_sendBtn" style="padding:16px 28px;font-size:14px;border-radius:10px">
-          <div style="margin-bottom:6px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+
+      <div style="display:flex;align-items:center;gap:8px;margin:14px 0 12px;color:var(--mut);font-size:11px">
+        <span style="flex:1;height:1px;background:var(--line)"></span>
+        <span>Or do a one-time transfer to another clinician</span>
+        <span style="flex:1;height:1px;background:var(--line)"></span>
+      </div>
+
+      <div style="font-size:11.5px;color:var(--mut);margin-bottom:12px;line-height:1.45">
+        One-time PIN transfer without keeping devices paired. <b>Encrypted with a one-time PIN before leaving your device.</b>
+      </div>
+      <div style="display:flex;gap:12px;justify-content:center;margin-bottom:6px">
+        <button class="btn primary" id="dr_exchange_sendBtn" style="padding:12px 22px;font-size:13px;border-radius:9px">
+          <div style="margin-bottom:4px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
           Send List
         </button>
-        <button class="btn" id="dr_exchange_receiveBtn" style="padding:16px 28px;font-size:14px;border-radius:10px;background:#f8fafc;color:var(--acc);border-color:var(--acc)">
-          <div style="margin-bottom:6px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
+        <button class="btn" id="dr_exchange_receiveBtn" style="padding:12px 22px;font-size:13px;border-radius:9px;background:#f8fafc;color:var(--acc);border-color:var(--acc)">
+          <div style="margin-bottom:4px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
           Receive List
         </button>
       </div>
@@ -827,6 +941,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
       <select id="ai_specialty_sel" class="inp">
         <option value="cardiology">Cardiology (High-Yield Rounding)</option>
         <option value="internal_medicine">Internal Medicine / Hospitalist</option>
+        <option value="icu">ICU / Critical Care</option>
       </select>
       <div style="font-size:10px;color:var(--mut);margin-top:3px">Tailors what the AI prioritizes vs. filters out so cards stay crisp and scannable on rounds.</div>
     </div>
@@ -1010,6 +1125,11 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
       <button id="presClose" style="border:none;background:none;font-size:18px;cursor:pointer;color:var(--mut);padding:2px 6px">&times;</button>
     </div>
     <div id="presStatus" style="font-size:10.5px;color:var(--acc);margin-bottom:6px;display:none;font-weight:600"></div>
+    <div class="seg-tabs" id="presTabs" role="tablist">
+      <button type="button" class="seg-tab active" data-mode="present">1-Min Presentation</button>
+      <button type="button" class="seg-tab" data-mode="progress">Progress Note</button>
+      <button type="button" class="seg-tab" data-mode="ipass">I-PASS Sign-Out</button>
+    </div>
     <div id="presContent" class="pres-box" tabindex="0"></div>
     <div class="m-foot" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <div style="display:flex;gap:6px;align-items:center">
@@ -1084,11 +1204,66 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
   </div>
 </div>
 
+<!-- ================= PER-CARD COPY FORMAT MENU ================= -->
+<div id="copyMenuDrop" role="menu" hidden>
+  <button type="button" class="mm-item" data-copymode="progress" role="menuitem"><span>Copy Progress Note</span><span class="mm-badge">EMR</span></button>
+  <button type="button" class="mm-item" data-copymode="ipass" role="menuitem"><span>Copy I-PASS Sign-Out</span><span class="mm-badge">Handoff</span></button>
+  <button type="button" class="mm-item" data-copymode="summary" role="menuitem"><span>Copy Quick Summary</span><span class="mm-badge">Short</span></button>
+</div>
+
+<!-- ================= BATCH MORNING UPDATE MODAL (AI) ================= -->
+<div id="batchModal" hidden>
+  <div class="m-card" style="width:min(680px,95vw)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <h3 style="margin:0;color:var(--acc)">Batch Morning Update (AI)</h3>
+      <button id="batchClose" type="button" style="border:none;background:none;font-size:18px;cursor:pointer;color:var(--mut)">&times;</button>
+    </div>
+    <div style="font-size:11px;color:var(--mut);margin-bottom:8px;line-height:1.4">
+      Paste updated labs, progress notes, or rounding changes for <b>multiple patients at once</b>. AI matches each update to the right patient card for you to review and apply in one click.
+    </div>
+    <textarea id="batch_input" class="inp" rows="6" style="width:100%;font-size:11.5px;line-height:1.4;resize:vertical" placeholder="e.g.&#10;Room 412-B: Cr 1.15 down from 1.4, Lasix 40 IV given, TTE EF 35%...&#10;Room 308: afebrile, tolerating diet, cleared for DC..."></textarea>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px">
+      <span id="batch_status" style="font-size:11px;color:var(--mut)"></span>
+      <button type="button" class="btn primary" id="batch_parse_btn">Analyze Updates</button>
+    </div>
+    <div id="batch_preview" hidden style="margin-top:10px;max-height:40vh;overflow-y:auto;border-top:1px solid var(--line);padding-top:8px"></div>
+    <div class="m-foot" id="batch_foot">
+      <button type="button" class="btn" id="batch_cancel">Close</button>
+      <button type="button" class="btn primary" id="batch_apply_btn" hidden>Apply Selected Updates</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 7-DAY ARCHIVE MODAL ================= -->
+<div id="archiveModal" hidden>
+  <div class="m-card" style="width:min(520px,95vw)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <h3 style="margin:0;color:var(--acc)">7-Day Archive (Discharged &amp; Signed Off)</h3>
+      <button id="archiveClose" type="button" style="border:none;background:none;font-size:18px;cursor:pointer;color:var(--mut)">&times;</button>
+    </div>
+    <div style="font-size:11px;color:var(--mut);margin-bottom:10px">
+      Removed patients are kept here for 7 days so you can finish late notes or restore bounce-backs with one tap.
+    </div>
+    <div id="archiveList" style="display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow-y:auto;margin-bottom:10px"></div>
+    <div class="m-foot" style="display:flex;justify-content:space-between;align-items:center">
+      <button type="button" class="btn" id="archiveClearAll" style="color:var(--bad)">Empty Archive</button>
+      <button type="button" class="btn primary" id="archiveDone">Done</button>
+    </div>
+  </div>
+</div>
+
 <!-- ================= TOOLS & OPTIONS DROPDOWN ================= -->
 <div id="moreMenuDrop" role="menu" hidden>
-  <button type="button" class="mm-item" id="mmKeyBtn" role="menuitem"><span>AI Key &amp; Specialty</span><span id="mmKeyBadge" class="mm-badge">Not set</span></button>
+  <button type="button" class="mm-item" id="mmBatchBtn" role="menuitem"><span>Batch Morning Update</span><span class="mm-badge">AI</span></button>
+  <button type="button" class="mm-item" id="mmNewDayBtn" role="menuitem"><span>Start New Day (Rollover)</span><span class="mm-badge">Reset</span></button>
+  <button type="button" class="mm-item" id="mmCopyAllBtn" role="menuitem"><span>Copy Full List Sign-Out</span><span class="mm-badge">I-PASS</span></button>
+  <button type="button" class="mm-item" id="mmTransferBtn" role="menuitem"><span>Live Sync &amp; PIN Transfer</span><span id="mmSyncBadge" class="mm-badge">Sync</span></button>
+  <button type="button" class="mm-item" id="mmArchiveBtn" role="menuitem"><span>7-Day Archive</span><span id="mmArchiveBadge" class="mm-badge">0</span></button>
+  <div class="mm-sep"></div>
+  <button type="button" class="mm-item" id="mmSpecBtn" role="menuitem"><span>Specialty Focus</span><span id="mmSpecBadge" class="mm-badge">Cardiology</span></button>
+  <button type="button" class="mm-item" id="mmTimestampBtn" role="menuitem"><span>Timestamps on Done</span><span id="mmTsBadge" class="mm-badge ready">ON</span></button>
+  <button type="button" class="mm-item" id="mmKeyBtn" role="menuitem"><span>AI Key &amp; Settings</span><span id="mmKeyBadge" class="mm-badge">Not set</span></button>
   <button type="button" class="mm-item" id="mmTeamBtn" role="menuitem"><span>Manage Team</span><span class="mm-badge">Roster</span></button>
-  <button type="button" class="mm-item" id="mmTransferBtn" role="menuitem"><span>Transfer List (PIN)</span><span class="mm-badge">Sync</span></button>
   <div class="mm-sep"></div>
   <button type="button" class="mm-item" id="mmPrintBtn" role="menuitem"><span>Print Rounding Sheet</span><span class="mm-badge">P</span></button>
   <button type="button" class="mm-item" id="mmExpBtn" role="menuitem"><span>Backup List</span><span class="mm-badge">JSON</span></button>
@@ -1149,76 +1324,130 @@ const dBadge = iso => {
   return `<span class="d ${cls}">${n===0?'0d':n+'d'}</span>`;
 };
 let toastT;
-function toast(msg, cls){ const t=$('#toast'); t.textContent=msg; t.className='show'+(cls?' '+cls:''); clearTimeout(toastT); toastT=setTimeout(()=>t.className='',2400); }
+function toast(msg, cls, undoFn){
+  const t=$('#toast');
+  t.innerHTML='';
+  const sp=document.createElement('span'); sp.textContent=msg; t.appendChild(sp);
+  if(typeof undoFn==='function'){
+    const b=document.createElement('button');
+    b.type='button'; b.className='toast-undo'; b.textContent='Undo';
+    b.addEventListener('click',()=>{ clearTimeout(toastT); t.className=''; undoFn(); });
+    t.appendChild(b);
+  }
+  t.className='show'+(cls?' '+cls:'');
+  clearTimeout(toastT);
+  toastT=setTimeout(()=>{ t.className=''; }, undoFn ? 5200 : 2400);
+}
 
 // ================= storage & state =================
 // No passcode (user's choice): data is stored UNENCRYPTED in this browser's local storage.
-// Protection comes from the device lock + disk encryption. Never transmitted anywhere.
+// Protection comes from the device lock + disk encryption. Never transmitted unless you enable Sync/Transfer.
 // MULTI-LAYER PERSISTENCE: primary key + backup key + last-count guard.
-// If the primary key is empty/corrupt, we auto-restore from the backup key.
-// If code tries to save 0 patients when patients existed before, the save is BLOCKED.
 const LS_DATA='rl_data_v2';
 const LS_BACKUP='rl_data_backup_v2';
 const LS_COUNT='rl_pt_count';   // last known patient count (wipe guard)
-let sortMode='room', query='', teamFilter='all', storageOK=true;
-let state={patients:[], team:[]};
+let sortMode='room', query='', teamFilter='all', viewFilter='all', storageOK=true;
+let state={patients:[], team:[], archive:[], settings:{timestamps:true}, lastRollover:''};
 const histAll=new Set(); // patients whose full history is temporarily expanded
 let edit=null; // {pid, f, lid} — inline click-to-edit field currently open
 
-function save(force){
+function localDateISO(ts){
+  if(!ts) return '';
+  const d = new Date(ts);
+  if(isNaN(d.getTime())) return '';
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function touchPatient(p){
+  if(p) p.updatedAt = Date.now();
+}
+function isStalePatient(p){
+  const d = localDateISO(p && (p.updatedAt || p.created));
+  return !!d && d < todayISO();
+}
+function nowTimeHM(){
+  const d=new Date();
+  return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function stripTimestampPrefix(text){
+  return String(text||'').replace(/^\[\d{2}:\d{2}\]\s*/, '').trim();
+}
+function formatDoneEntry(text){
+  const raw = String(text||'').trim();
+  if(!raw) return '';
+  if(state.settings && state.settings.timestamps === false) return raw;
+  if(/^\[\d{2}:\d{2}\]\s*/.test(raw)) return raw;
+  return `[${nowTimeHM()}] ${raw}`;
+}
+function isPendingText(text){
+  return /^(?:pending:|awaiting\b|f\/u\b)/i.test(String(text||'').trim());
+}
+function pruneOldArchive(){
+  if(!Array.isArray(state.archive)){ state.archive=[]; return; }
+  const cutoff = Date.now() - 7 * 864e5;
+  state.archive = state.archive.filter(a => (a.archivedAt || 0) >= cutoff);
+}
+function normalizeLoadedState(obj){
+  state = obj;
+  if (!Array.isArray(state.team)) state.team = [];
+  if (!Array.isArray(state.archive)) state.archive = [];
+  if (!state.settings || typeof state.settings !== 'object') state.settings = { timestamps: true };
+  if (state.settings.timestamps === undefined) state.settings.timestamps = true;
+  if (typeof state.lastRollover !== 'string') state.lastRollover = '';
+  pruneOldArchive();
+  state.patients.forEach(p=>migrate(p));
+}
+
+function save(force, opts){
   if(!storageOK){ toast('Storage is blocked in this window — nothing is being saved','err'); return; }
   // WIPE GUARD: Never overwrite good data with an empty patient list (unless force=true).
   const prevCount=parseInt(localStorage.getItem(LS_COUNT)||'0',10);
   if(state.patients.length===0 && prevCount>0 && !force){
     console.error('WIPE PREVENTED: tried to save 0 patients, last count was '+prevCount);
-    // Auto-restore from backup instead of wiping
     const bk=localStorage.getItem(LS_BACKUP);
     if(bk){
       try{
         const obj=JSON.parse(bk);
         if(obj&&Array.isArray(obj.patients)&&obj.patients.length>0){
-          state=obj; state.patients.forEach(p=>migrate(p));
+          normalizeLoadedState(obj);
           render();
           toast('Data wipe prevented — restored '+state.patients.length+' patients from backup','err');
-          return; // do NOT save — we just restored
+          return;
         }
       }catch(e){ console.error('Backup restore failed:',e); }
     }
     toast('Save blocked — would have erased '+prevCount+' patients. Backup not found.','err');
-    return; // do NOT save
+    return;
   }
   try{
+    pruneOldArchive();
     const json=JSON.stringify(state);
     localStorage.setItem(LS_DATA, json);
-    localStorage.setItem(LS_BACKUP, json);        // always keep a backup copy
+    localStorage.setItem(LS_BACKUP, json);
     localStorage.setItem(LS_COUNT, String(state.patients.length));
+    if((!opts || !opts.skipSync) && typeof scheduleLiveSyncPush === 'function'){
+      scheduleLiveSyncPush();
+    }
   }
   catch(e){ storageOK=false; console.error(e); toast('Could not save — storage is blocked or full','err'); }
 }
 function load(){
   try{
-    localStorage.removeItem('rl_auth_v1'); localStorage.removeItem('rl_data_v1'); // leftovers from the old passcode version
+    localStorage.removeItem('rl_auth_v1'); localStorage.removeItem('rl_data_v1');
     const raw=localStorage.getItem(LS_DATA);
     if(raw){
       const obj=JSON.parse(raw);
       if(obj&&Array.isArray(obj.patients)){
-        state=obj;
-        if (!state.team) state.team = [];
-        state.patients.forEach(p=>migrate(p));
-        // keep backup + count in sync
+        normalizeLoadedState(obj);
         try{ localStorage.setItem(LS_BACKUP, raw); localStorage.setItem(LS_COUNT, String(state.patients.length)); }catch(_){}
         return;
       }
     }
-    // Primary key empty or corrupt — try backup
     const bk=localStorage.getItem(LS_BACKUP);
     if(bk){
       const obj=JSON.parse(bk);
       if(obj&&Array.isArray(obj.patients)&&obj.patients.length>0){
         console.log('Auto-restored from backup key');
-        state=obj; 
-        if (!state.team) state.team = [];
-        state.patients.forEach(p=>migrate(p));
+        normalizeLoadedState(obj);
         try{ localStorage.setItem(LS_COUNT, String(state.patients.length)); }catch(_){}
         toast('Recovered '+state.patients.length+' patients from automatic backup','ok');
         return;
@@ -1226,13 +1455,12 @@ function load(){
     }
   }catch(e){
     console.error('Load error:',e);
-    // Try backup on any error
     try{
       const bk=localStorage.getItem(LS_BACKUP);
       if(bk){
         const obj=JSON.parse(bk);
         if(obj&&Array.isArray(obj.patients)&&obj.patients.length>0){
-          state=obj; state.patients.forEach(p=>migrate(p));
+          normalizeLoadedState(obj);
           toast('Recovered '+state.patients.length+' patients from backup after load error','ok');
           return;
         }
@@ -1240,24 +1468,26 @@ function load(){
     }catch(_){}
   }
 }
-// backfill older saves + one-time migration: plan/to-do were redundant —
-// fold today's plan bullets into the checkable plan list
+// backfill older saves + one-time migration
 function migrate(p){
   p.name=p.name||''; p.ageSex=p.ageSex||''; p.admDate=p.admDate||''; p.assignee=p.assignee||'';
   p.code=p.code||''; p.tele=!!p.tele; p.drips=p.drips||''; p.meds=p.meds||''; p.pmh=p.pmh||'';
+  p.seenDate=p.seenDate||'';
+  p.updatedAt=p.updatedAt||p.created||Date.now();
   p.vitals=Object.assign({hr:'',bp:'',cr:'',k:'',mg:'',wt:''}, p.vitals||{});
   p.labs=Object.assign({cr:'',tn:'',bnp:'',ekg:''}, p.labs||{});
   p.cath=Object.assign({date:'',note:''}, p.cath||{});
   p.echo=Object.assign({date:'',ef:'',note:''}, p.echo||{});
-  if(!p.labs.cr && p.vitals.cr) p.labs.cr=p.vitals.cr; // carry kidney function over from the old vitals line
-  p.todos=p.todos||[]; p.log=p.log||[]; p.changes=p.changes||{};
+  if(!p.labs.cr && p.vitals.cr) p.labs.cr=p.vitals.cr;
+  p.todos=(p.todos||[]).map(t => ({ ...t, pending: !!t.pending }));
+  p.log=p.log||[]; p.changes=p.changes||{};
   if(p.cath && p.cath.date && p.cath.date.includes('undefined')) p.cath.date = p.cath.date.replace(/undefined/gi, '').replace(/[\/-]+$/, '');
   if(p.echo && p.echo.date && p.echo.date.includes('undefined')) p.echo.date = p.echo.date.replace(/undefined/gi, '').replace(/[\/-]+$/, '');
   if(p.admDate && p.admDate.includes('undefined')) p.admDate = p.admDate.replace(/undefined/gi, '').replace(/[\/-]+$/, '');
   const t=todayLog(p);
   if(t && t.plan.length){
     const have=new Set(p.todos.map(x=>x.text.toLowerCase()));
-    t.plan.forEach(x=>{ if(!have.has(x.toLowerCase())) p.todos.push({id:uid(),text:x,done:false}); });
+    t.plan.forEach(x=>{ if(!have.has(x.toLowerCase())) p.todos.push({id:uid(),text:x,done:false,pending:isPendingText(x)}); });
     t.plan=[];
   }
 }
@@ -1265,13 +1495,13 @@ function init(){
   try{ localStorage.setItem('__rl_t','1'); localStorage.removeItem('__rl_t'); }
   catch(e){ storageOK=false; }
   if(storageOK) load();
-  // opening the file with #demo pre-loads the sample patients (for a quick look)
   if(location.hash==='#demo' && !state.patients.length){ demoSeed(); try{ history.replaceState(null,'',location.pathname); }catch(_){} }
   $('#app').hidden=false;
   render();
-  if(storageOK) updateKeyBtnUI();
-  // check for incoming shared backup link in the URL hash
-  
+  if(storageOK){
+    updateKeyBtnUI();
+    if(typeof initLiveSync === 'function') initLiveSync();
+  }
   if(!storageOK) toast('This window blocks browser storage (private/incognito mode) — reopen this page in a normal Chrome/Edge/Safari window','err');
 }
 
@@ -1309,10 +1539,23 @@ function isNewConsult(p){
   return p.admDate === today;
 }
 
-// --- Copy sign-out summary to clipboard ---
-function copySignOut(p){
+// --- Clipboard helper & multiple clinical export formats ---
+function copyTextToClipboard(text, successMsg){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>{
+      toast(successMsg || 'Copied to clipboard');
+    }).catch(()=>{
+      fallbackCopy(text, successMsg);
+    });
+  } else {
+    fallbackCopy(text, successMsg);
+  }
+}
+
+function buildPatientSummaryText(p){
+  const hd = calcHD(p.admDate);
   const lines = [
-    `${p.label}${p.name ? ' · ' + p.name : ''}${p.ageSex ? ' (' + p.ageSex + ')' : ''}${p.code ? ' · [' + p.code + ']' : ''}${p.tele ? ' · [TELE]' : ''}`
+    `${p.label}${p.name ? ' · ' + p.name : ''}${p.ageSex ? ' (' + p.ageSex + ')' : ''}${hd ? ' · HD' + hd.num : ''}${p.code ? ' · [' + p.code + ']' : ''}${p.tele ? ' · [TELE]' : ''}`
   ];
   if(p.consult) lines.push(`Consult: ${p.consult}`);
   if(p.oneliner) lines.push(`Dx: ${p.oneliner}`);
@@ -1326,7 +1569,7 @@ function copySignOut(p){
   if(p.labs && p.labs.ekg) labParts.push(`EKG: ${p.labs.ekg}`);
   if(labParts.length) lines.push(`Labs: ${labParts.join(' · ')}`);
   
-  const echoParts = [p.echo && p.echo.date ? fmtD(p.echo.date) : '', p.echo && p.echo.ef ? `EF ${p.echo.ef}` : '', p.echo && p.echo.note ? p.echo.note : ''].filter(Boolean);
+  const echoParts = [p.echo && p.echo.date ? fmtD(p.echo.date) : '', p.echo && p.echo.ef ? p.echo.ef : '', p.echo && p.echo.note ? p.echo.note : ''].filter(Boolean);
   if(echoParts.length) lines.push(`Echo: ${echoParts.join(' ')}`);
   
   const cathParts = [p.cath && p.cath.date ? fmtD(p.cath.date) : '', p.cath && p.cath.note ? p.cath.note : ''].filter(Boolean);
@@ -1340,22 +1583,133 @@ function copySignOut(p){
   const pending = openTodos(p);
   if(pending.length){
     lines.push(`Plan / Pending:`);
-    pending.forEach(t => lines.push(`  - [Plan] ${t.text}`));
+    pending.forEach(t => lines.push(`  - ${t.pending ? '[PENDING]' : '[Plan]'} ${t.text}`));
   }
-  
-  const text = lines.join('\n');
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(text).then(()=>{
-      toast(`Copied sign-out for ${p.label}`);
-    }).catch(()=>{
-      fallbackCopy(text, p.label);
-    });
-  } else {
-    fallbackCopy(text, p.label);
-  }
+  return lines.join('\n');
 }
 
-function fallbackCopy(text, label){
+function generateProgressNote(p){
+  const hd = calcHD(p.admDate);
+  const header = `${p.label}${p.name ? ' — ' + p.name : ''}${p.ageSex ? ' (' + p.ageSex + ')' : ''}${hd ? ' · HD#' + hd.num : ''}${p.code ? ' · ' + p.code : ''}${p.tele ? ' · Tele' : ''}`;
+  const lines = [header, `Date: ${fmtD(todayISO())}${p.consult ? ' · Consult: ' + p.consult : ''}`];
+  if(p.oneliner) lines.push(`Summary: ${p.oneliner}`);
+  if(p.pmh) lines.push(`PMH: ${p.pmh}`);
+
+  const tl = todayLog(p);
+  lines.push('\nINTERVAL EVENTS / ACTIONS TODAY:');
+  if(tl && tl.done && tl.done.length){
+    tl.done.forEach(d => lines.push(`• ${d}`));
+  } else {
+    lines.push('• Seen and examined on rounds; no acute overnight events noted.');
+  }
+
+  const dataLines = [];
+  if(p.echo && (p.echo.date || p.echo.ef || p.echo.note)){
+    dataLines.push(`Echo (${p.echo.date ? fmtD(p.echo.date) : 'prior'}): ${[p.echo.ef, p.echo.note].filter(Boolean).join(', ')}`);
+  }
+  if(p.cath && (p.cath.date || p.cath.note)){
+    dataLines.push(`Cath (${p.cath.date ? fmtD(p.cath.date) : 'prior'}): ${p.cath.note || 'documented'}`);
+  }
+  const labParts = [];
+  if(p.labs && p.labs.cr) labParts.push(`Cr ${p.labs.cr}`);
+  if(p.labs && p.labs.tn) labParts.push(`Tn ${p.labs.tn}`);
+  if(p.labs && p.labs.bnp) labParts.push(`BNP ${p.labs.bnp}`);
+  if(p.labs && p.labs.ekg) labParts.push(`EKG ${p.labs.ekg}`);
+  if(labParts.length) dataLines.push(`Labs/EKG: ${labParts.join(' · ')}`);
+  if(p.meds || p.drips) dataLines.push(`Active Meds: ${[p.meds, p.drips ? 'Drips: ' + p.drips : ''].filter(Boolean).join(' · ')}`);
+  if(dataLines.length){
+    lines.push('\nOBJECTIVE DATA:');
+    dataLines.forEach(x => lines.push(`• ${x}`));
+  }
+
+  lines.push('\nASSESSMENT & PLAN:');
+  const todos = openTodos(p);
+  if(todos.length){
+    todos.forEach(t => lines.push(`• ${t.pending ? '[PENDING RESULT] ' : ''}${t.text}${t.res ? ' (' + t.res + ')' : ''}`));
+  } else {
+    lines.push('• Continue current regimen and monitor clinical status.');
+  }
+  return lines.join('\n');
+}
+
+function generateIPassSignOut(p){
+  const hd = calcHD(p.admDate);
+  const statusFlags = [
+    isNewConsult(p) ? 'NEW CONSULT' : '',
+    p.code || '',
+    p.tele ? 'TELEMETRY' : '',
+    p.drips ? 'ACTIVE DRIPS: ' + p.drips : ''
+  ].filter(Boolean).join(' · ') || 'Stable';
+  const lines = [
+    `[I] ILLNESS SEVERITY / STATUS — ${p.label}${p.name ? ' · ' + p.name : ''}${p.ageSex ? ' (' + p.ageSex + ')' : ''}${hd ? ' · HD' + hd.num : ''}`,
+    `    ${statusFlags}`,
+    `[P] PATIENT SUMMARY`,
+    `    ${p.oneliner || p.consult || 'Active rounding patient'}${p.pmh ? ' | PMH: ' + p.pmh : ''}`
+  ];
+  const todos = openTodos(p);
+  const pend = todos.filter(t => t.pending);
+  const act = todos.filter(t => !t.pending);
+  lines.push(`[A] ACTION LIST & PENDING RESULTS`);
+  if(!todos.length){
+    lines.push(`    • Routine overnight monitoring; no active pending tasks.`);
+  } else {
+    pend.forEach(t => lines.push(`    • [PENDING] ${t.text}`));
+    act.forEach(t => lines.push(`    • ${t.text}`));
+  }
+  const sitParts = [];
+  if(p.labs && (p.labs.cr || p.labs.tn || p.labs.bnp || p.labs.ekg)){
+    const lp = [];
+    if(p.labs.cr) lp.push(`Cr ${p.labs.cr}`);
+    if(p.labs.tn) lp.push(`Tn ${p.labs.tn}`);
+    if(p.labs.bnp) lp.push(`BNP ${p.labs.bnp}`);
+    if(p.labs.ekg) lp.push(`EKG ${p.labs.ekg}`);
+    sitParts.push(`Latest Labs: ${lp.join(' · ')}`);
+  }
+  if(p.meds) sitParts.push(`Key Meds: ${p.meds}`);
+  const tl = todayLog(p);
+  if(tl && tl.done && tl.done.length) sitParts.push(`Done Today: ${tl.done.join('; ')}`);
+  lines.push(`[S] SITUATION AWARENESS / CONTINGENCY`);
+  if(sitParts.length) sitParts.forEach(s => lines.push(`    • ${s}`));
+  else lines.push(`    • Call MD if acute change in vitals, chest pain, dyspnea, or arrhythmia.`);
+  return lines.join('\n');
+}
+
+function copySignOut(p, mode){
+  if(mode === 'progress') copyTextToClipboard(generateProgressNote(p), `Copied Progress Note for ${p.label}`);
+  else if(mode === 'ipass') copyTextToClipboard(generateIPassSignOut(p), `Copied I-PASS Sign-Out for ${p.label}`);
+  else copyTextToClipboard(buildPatientSummaryText(p), `Copied summary for ${p.label}`);
+}
+
+function copyFullListSignOut(){
+  const ps = visible();
+  if(!ps.length){ toast('No patients visible to copy', 'err'); return; }
+  const specLabel = (SPECIALTY_PROFILES[getClinicalSpecialty()]?.shortLabel) || 'Rounds';
+  const hdr = `SIGN-OUT LIST (${specLabel}) — ${fmtD(todayISO())} · ${ps.length} pt${ps.length===1?'':'s'}\n` + '='.repeat(48);
+  const body = ps.map(p => generateIPassSignOut(p)).join('\n\n' + '-'.repeat(48) + '\n\n');
+  copyTextToClipboard(hdr + '\n\n' + body, `Copied I-PASS Sign-Out for ${ps.length} patient${ps.length===1?'':'s'}`);
+}
+
+let _copyMenuPid = null;
+function openCopyMenu(btnEl, pid){
+  const drop = $('#copyMenuDrop');
+  if(!drop || !btnEl) return;
+  _copyMenuPid = pid;
+  drop.hidden = false;
+  const rect = btnEl.getBoundingClientRect();
+  const dropW = drop.offsetWidth || 195;
+  const dropH = drop.offsetHeight || 120;
+  const top = Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - dropH - 8));
+  const left = Math.max(8, Math.min(rect.right - dropW, window.innerWidth - dropW - 8));
+  drop.style.top = top + 'px';
+  drop.style.left = left + 'px';
+}
+function closeCopyMenu(){
+  const drop = $('#copyMenuDrop');
+  if(drop && !drop.hidden) drop.hidden = true;
+  _copyMenuPid = null;
+}
+
+function fallbackCopy(text, labelOrMsg){
   const ta = document.createElement('textarea');
   ta.value = text;
   ta.style.position = 'fixed';
@@ -1364,9 +1718,10 @@ function fallbackCopy(text, label){
   ta.select();
   try{
     document.execCommand('copy');
-    toast(`Copied sign-out for ${label}`);
+    const msg = String(labelOrMsg || '').startsWith('Copied') ? labelOrMsg : `Copied sign-out for ${labelOrMsg}`;
+    toast(msg);
   } catch(e){
-    toast('Could not copy sign-out','err');
+    toast('Could not copy to clipboard','err');
   }
   document.body.removeChild(ta);
 }
@@ -1378,7 +1733,7 @@ function visible(){
     ps=ps.filter(p=>{
       const assignee = (state.team && p.assignee) ? state.team.find(t => t.id === p.assignee) : null;
       const teamText = assignee ? `${assignee.name} ${assignee.initial}` : '';
-      return [p.label,p.name,p.oneliner,p.consult,p.ageSex,p.pmh,teamText].join(' ').toLowerCase().includes(q);
+      return [p.label,p.name,p.oneliner,p.consult,p.ageSex,p.pmh,p.meds,teamText].join(' ').toLowerCase().includes(q);
     });
   }
   // Team filtering
@@ -1389,6 +1744,14 @@ function visible(){
   } else if(teamFilter && teamFilter !== 'all'){
     ps = ps.filter(p => p.assignee === teamFilter);
   }
+
+  // Rounds workflow view filtering
+  const T0 = todayISO();
+  if(viewFilter === 'unseen') ps = ps.filter(p => p.seenDate !== T0);
+  else if(viewFilter === 'open') ps = ps.filter(p => openTodos(p).length > 0);
+  else if(viewFilter === 'pending') ps = ps.filter(p => openTodos(p).some(t => t.pending));
+  else if(viewFilter === 'stale') ps = ps.filter(p => isStalePatient(p));
+  else if(viewFilter === 'new') ps = ps.filter(p => isNewConsult(p));
 
   // Sorting
   if(sortMode==='room') ps.sort((a,b)=>a.label.localeCompare(b.label,undefined,{numeric:true}));
@@ -1416,24 +1779,33 @@ function visible(){
 function cardEl(p){
   const div=document.createElement('div');
   const isNew=isNewConsult(p);
-  div.className=`card${isNew?' new-consult':''}`;
+  const isSeen=p.seenDate===todayISO();
+  const isStale=isStalePatient(p);
+  div.className=`card${isNew?' new-consult':''}${isSeen?' is-seen':''}`;
   div.dataset.id=p.id;
   const tl=todayLog(p);
   const kv=(k,v,cls)=>`<div class="kv${cls?' '+cls:''}"><span class="k">${k}</span><span class="v">${v}</span></div>`;
   const chgSpan=key=>(p.changes&&p.changes[key])?`<span class="chg">←${esc(p.changes[key])}</span>`:'';
 
-  // --- zone A (left): team initial badge · room (black) · name (teal) · age/sex · code/tele chips
+  // --- zone A (left): team initial badge · room (black) · name (teal) · age/sex · seen/HD/code/tele chips
   // edOpen MUST be defined before zId uses it (TDZ-safe)
   const edOpen=f=>edit && edit.pid===p.id && edit.f===f;
   
+  const seenBtnHtml = `<button type="button" class="seen-btn${isSeen?' is-seen':''}" data-act="toggleseen" title="Mark seen / rounded today">${isSeen?'✓ Seen':'○ Seen'}</button>`;
+  const hdInfo = calcHD(p.admDate);
+  const hdBadgeHtml = hdInfo ? `<span class="bd ${hdInfo.cls}" title="Hospital Day ${hdInfo.num}">HD${hdInfo.num}</span>` : '';
+  const staleBadgeHtml = isStale ? `<button type="button" class="bd stale-badge" data-act="touch" title="Not updated today — click to mark fresh">Stale</button>` : '';
   const newBadgeHtml = isNew
     ? `<button class="bd new-badge is-new" data-act="togglenew" title="New consult today (click to mark established)">NEW</button>`
     : `<button class="bd new-badge is-old" data-act="togglenew" title="Click to mark as NEW consult today">+NEW</button>`;
 
   const chips=[
+    seenBtnHtml,
     newBadgeHtml,
+    hdBadgeHtml,
     p.code ? `<span class="bd${/^dnr/i.test(p.code)?' dnr':''}">${esc(p.code)}</span>` : '',
     p.tele ? '<span class="bd tele">tele</span>' : '',
+    staleBadgeHtml
   ].filter(Boolean).join('');
 
   const pmhAdd=edit && edit.f==='pmhadd' && edit.pid===p.id;
@@ -1514,7 +1886,8 @@ function cardEl(p){
   const logHtml=shownDays.map(l=>{
     const isT=l.date===T0;
     const doneItems=l.done.map((x, idx)=>{
-      const tm=p.todos.find(t=>t.done && (t.text===x || x.startsWith(t.text+' — ') || t.text===x.split(' — ')[0].trim()));
+      const bx=stripTimestampPrefix(x);
+      const tm=p.todos.find(t=>t.done && (t.text===x || t.text===bx || bx.startsWith(t.text+' — ') || t.text===bx.split(' — ')[0].trim()));
       const tid=tm?tm.id:'';
       return `<div class="log-item done"><button type="button" class="btn-back-arrow" data-act="backtoplan" data-lid="${l.id}" data-idx="${idx}" data-type="done" data-tid="${tid}" data-text="${esc(x)}" title="Move to Plan">${ARROW_SVG}</button><span class="log-text">${esc(x)}</span><button type="button" class="btn-item-del" data-act="itemdel" data-lid="${l.id}" data-idx="${idx}" data-type="done" data-text="${esc(x)}" title="Delete item">&times;</button></div>`;
     });
@@ -1531,13 +1904,19 @@ function cardEl(p){
   const moreHtml=moreN>0?`<div class="more"><button data-act="histmore" title="Show older days">+ ${moreN} older day${moreN===1?'':'s'}</button></div>`:'';
   const zAct=[(logHtml||moreHtml)?`<div class="histgrp" style="border-top:none;margin-top:0;padding-top:0">${logHtml}${moreHtml}</div>`:''].join('');
 
-  // --- zone D (rightmost): PLAN checklist (only open items; completed items move to Today) + quick-add footer.
+  // --- zone D (rightmost): PLAN checklist + quick-tap specialty chips + quick-add footer.
   const askingRes=edit && edit.f==='res' && edit.pid===p.id;
   const tds=[...openTodos(p), ...p.todos.filter(t=>t.done && askingRes && t.id===edit.tid)].map(t=>{
     const askRes=edit && edit.f==='res' && edit.pid===p.id && edit.tid===t.id;
-    return `<label class="td${t.done?' done':''}"><input type="checkbox" data-act="todotog" data-tid="${t.id}" ${t.done?'checked':''} title="Check off when done"><span>${esc(t.text)}${t.res?` <i class="tres">— ${esc(t.res)}</i>`:''}</span><button class="x" data-act="tododel" data-tid="${t.id}" title="Delete item">&times;</button></label>${askRes?`<input class="inline-edt res" data-rid="${t.id}" placeholder="result? (Enter = save, blank = skip)" autocomplete="off">`:''}`;
+    const pendBtn = !t.done ? `<button type="button" class="td-pend${t.pending?' is-pend':''}" data-act="todopend" data-tid="${t.id}" title="Flag as Pending Result">${t.pending?'PEND':'P'}</button>` : '';
+    return `<label class="td${t.done?' done':''}"><input type="checkbox" data-act="todotog" data-tid="${t.id}" ${t.done?'checked':''} title="Check off when done"><span>${esc(t.text)}${t.res?` <i class="tres">— ${esc(t.res)}</i>`:''}</span>${pendBtn}<button class="x" data-act="tododel" data-tid="${t.id}" title="Delete item">&times;</button></label>${askRes?`<input class="inline-edt res" data-rid="${t.id}" placeholder="result? (Enter = save, blank = skip)" autocomplete="off">`:''}`;
   }).join('');
+  const chipsList = (typeof SPECIALTY_QUICK_CHIPS !== 'undefined' && SPECIALTY_QUICK_CHIPS[getClinicalSpecialty()]) || [];
+  const qchipsHtml = chipsList.length
+    ? `<div class="qchips">${chipsList.map((c, idx) => `<button type="button" class="qchip" data-act="qchip" data-cidx="${idx}" title="${esc(c.text)}">+ ${esc(c.label)}</button>`).join('')}</div>`
+    : '';
   const zTodo=`${tds?`<div class="kv"><span class="k">plan</span><div class="v" style="padding:0">${tds}</div></div>`:''}
+    ${qchipsHtml}
     <div class="ft">
       <input id="add_${p.id}" placeholder="add…" autocomplete="off">
       <button data-act="add" data-k="done" title="Add to today's log">+done</button>
@@ -1549,31 +1928,58 @@ function cardEl(p){
   return div;
 }
 
+function updateToolsMenuBadges(){
+  const archCount = (state.archive || []).length;
+  if($('#mmArchiveBadge')) $('#mmArchiveBadge').textContent = String(archCount);
+  const spec = getClinicalSpecialty();
+  const specShort = spec === 'internal_medicine' ? 'IM' : (spec === 'icu' ? 'ICU' : 'Cardiology');
+  if($('#mmSpecBadge')) $('#mmSpecBadge').textContent = specShort;
+  const tsOn = !(state.settings && state.settings.timestamps === false);
+  if($('#mmTsBadge')){
+    $('#mmTsBadge').textContent = tsOn ? 'ON' : 'OFF';
+    $('#mmTsBadge').className = 'mm-badge' + (tsOn ? ' ready' : '');
+  }
+}
+
 function render(){
   $('#today').textContent=' · '+new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
-  $('#count').textContent=state.patients.length+' pt'+(state.patients.length===1?'':'s');
+  const T0 = todayISO();
+  const totalPts = state.patients.length;
+  const seenPts = state.patients.filter(p => p.seenDate === T0).length;
+  $('#count').textContent = totalPts
+    ? `${totalPts} pt${totalPts===1?'':'s'} · ${seenPts}/${totalPts} seen`
+    : '0 pts';
   const ps=visible();
   $('#empty').hidden=ps.length>0;
   $('#demoBar').hidden=!state.patients.some(p=>p.demo);
   const cb=$('#cards'); cb.innerHTML='';
   for(const p of ps) cb.appendChild(cardEl(p));
   renderTeamFilterOptions();
+  updateToolsMenuBadges();
+  if(typeof updateLiveSyncStatusUI === 'function') updateLiveSyncStatusUI();
 }
 
 // ================= card interactions (delegated) =================
 // 'plan' adds a PLAN item (checkable to-do — one list, plan = to-do)
-function addEntry(p, k, text){
-  if(k==='plan' || k==='todo'){ p.todos.push({id:uid(),text,done:false}); return; }
+function addEntry(p, k, text, opts){
+  touchPatient(p);
+  if(k==='plan' || k==='todo'){
+    const pending = (opts && opts.pending !== undefined) ? !!opts.pending : isPendingText(text);
+    p.todos.push({id:uid(),text,done:false,pending});
+    return;
+  }
   if(k==='med'){ p.meds=p.meds?`${p.meds} · ${text}`:text; return; }
   let tl=todayLog(p);
   if(!tl){ tl={id:uid(),date:todayISO(),done:[],plan:[]}; p.log.push(tl); }
-  tl[k].push(text);
+  const entry = (k==='done' && !(opts && opts.noTimestamp)) ? formatDoneEntry(text) : text;
+  tl[k].push(entry);
 }
 
 // ---- inline click-to-edit ----
 // Structured fields (labs, echo) save every box of their group;
 // free-text fields (dx, cath, meds, history day) parse the single line.
 function saveInline(p, inp){
+  touchPatient(p);
   const f=edit.f;
   if(f==='labs'){
     inp.closest('[data-id]').querySelectorAll('.inline-edt[data-lk]').forEach(i=>{ p.labs[i.dataset.lk]=i.value.trim(); if(p.changes) delete p.changes['labs.'+i.dataset.lk]; });
@@ -1585,28 +1991,36 @@ function saveInline(p, inp){
   }
   const v=inp.value.trim();
   if(f==='res'){
-    // optional result for a completed plan item → attach to the day-log entry
     const t=p.todos.find(x=>x.id===edit.tid);
     if(t && v){
       t.res=v;
       const tl=todayLog(p);
-      if(tl){ const i=tl.done.indexOf(t.text); if(i>=0) tl.done[i]=`${t.text} — ${v}`; }
+      if(tl){
+        const i=tl.done.findIndex(x => stripTimestampPrefix(x) === t.text);
+        if(i>=0) tl.done[i]=`${tl.done[i]} — ${v}`;
+      }
     }
     edit=null; return;
   }
   if(f==='pmhadd'){
-    // quick-add to the PMH chips ("+" next to the tags)
     if(v) p.pmh=p.pmh?`${p.pmh} · ${v}`:v;
     edit=null; return;
   }
-  if(f==='label') p.label=v;
+  if(f==='label'){
+    const oldLabel = p.label;
+    if(v){
+      p.label = v;
+      if(oldLabel && oldLabel !== v){
+        addEntry(p, 'done', `Room moved: ${oldLabel} → ${v}`);
+      }
+    }
+  }
   else if(f==='name') p.name=v;
   else if(f==='ageSex') p.ageSex=v;
   else if(f==='admDate') p.admDate=v;
   else if(f==='oneliner') p.oneliner=v;
   else if(f==='cathnote') p.cath.note=v;
   else if(f==='meds'){
-    // "metoprolol 25 · lisinopril 20 · Rx furosemide gtt" → meds + drips
     const parts=v.split('·').map(s=>s.trim()).filter(Boolean);
     const drip=parts.find(s=>/^Rx\s+/i.test(s));
     p.meds=parts.filter(s=>s!==drip).join(' · ');
@@ -1614,7 +2028,6 @@ function saveInline(p, inp){
   }
   if(p.changes){ delete p.changes[f]; delete p.changes['cath.note']; }
   else if(f==='day'){
-    // "PCI LAD · DAPT 12 mo" or "[Done] PCI LAD" → that day's done[] + plan[] (rest)
     const d=p.log.find(l=>l.id===edit.lid);
     if(d){
       const done=[],plan=[];
@@ -1641,8 +2054,38 @@ on($('#cards'),'click', async e=>{
   if(actEl){
     const act=actEl.dataset.act;
     if(act==='edit'){ openModal(p); }
-    else if(act==='copy'){ copySignOut(p); }
+    else if(act==='copy'){ e.stopPropagation(); openCopyMenu(actEl, p.id); }
     else if(act==='present'){ openPresentationModal(p); }
+    else if(act==='toggleseen'){
+      const today = todayISO();
+      p.seenDate = (p.seenDate === today) ? '' : today;
+      touchPatient(p);
+      await save(); render();
+      toast(p.seenDate === today ? `${p.label} marked Seen today` : `${p.label} marked Unseen`);
+    }
+    else if(act==='touch'){
+      touchPatient(p);
+      await save(); render();
+      toast(`${p.label} marked updated today`);
+    }
+    else if(act==='qchip'){
+      const idx = parseInt(actEl.dataset.cidx, 10);
+      const list = SPECIALTY_QUICK_CHIPS[getClinicalSpecialty()] || [];
+      const chip = list[idx];
+      if(chip){
+        addEntry(p, chip.k, chip.text, { pending: !!chip.pending });
+        await save(); render();
+        toast(`${p.label}: ${chip.text}`);
+      }
+    }
+    else if(act==='todopend'){
+      const t = p.todos.find(x => x.id === actEl.dataset.tid);
+      if(t){
+        t.pending = !t.pending;
+        touchPatient(p);
+        await save(); render();
+      }
+    }
     else if(act==='togglenew'){
       const isNew = isNewConsult(p);
       if(isNew){
@@ -1654,13 +2097,11 @@ on($('#cards'),'click', async e=>{
         p.isNew = true;
         toast(`${p.label} marked as NEW consult today`, 'ok');
       }
+      touchPatient(p);
       await save(); render();
     }
     else if(act==='remove'){
-      if(confirm(`Remove ${p.label} from the list? (Discharged patients are not archived.)`)){
-        state.patients=state.patients.filter(x=>x.id!==id);
-        await save(true); render();
-      }
+      archivePatient(id);
     }
     else if(act==='add'){
       const inp=$('#add_'+id); const v=inp.value.trim(); if(!v) return;
@@ -1672,17 +2113,18 @@ on($('#cards'),'click', async e=>{
       const lid=actEl.dataset.lid;
       const d=p.log.find(l=>l.id===lid);
       if(confirm(`Delete the ${d?fmtD(d.date):''} entry for ${p.label}?`)){
-        p.log=p.log.filter(l=>l.id!==lid); await save(); render();
+        p.log=p.log.filter(l=>l.id!==lid); touchPatient(p); await save(); render();
       }
     }
     else if(act==='histmore'){ histAll.has(id)?histAll.delete(id):histAll.add(id); render(); }
     else if(act==='tododel'){
-      p.todos=p.todos.filter(t=>t.id!==actEl.dataset.tid); await save(); render();
+      p.todos=p.todos.filter(t=>t.id!==actEl.dataset.tid); touchPatient(p); await save(); render();
     }
     else if(act==='undotodo' || act==='backtoplan'){
       e.stopPropagation();
       const tid=actEl.dataset.tid;
       const rawText=actEl.dataset.text || '';
+      const cleanRaw=stripTimestampPrefix(rawText);
       const idx=parseInt(actEl.dataset.idx, 10);
       const lid=actEl.dataset.lid;
       const type=actEl.dataset.type || 'done';
@@ -1695,7 +2137,7 @@ on($('#cards'),'click', async e=>{
           if(!isNaN(idx) && idx >= 0 && idx < arr.length){
             arr.splice(idx, 1);
           } else if(rawText){
-            tl[type] = arr.filter(x => x !== rawText && !x.startsWith(rawText + ' — '));
+            tl[type] = arr.filter(x => x !== rawText && stripTimestampPrefix(x) !== cleanRaw && !stripTimestampPrefix(x).startsWith(cleanRaw + ' — '));
           }
           if((!tl.done || !tl.done.length) && (!tl.plan || !tl.plan.length)){
             p.log = p.log.filter(l => l.id !== tl.id);
@@ -1708,21 +2150,22 @@ on($('#cards'),'click', async e=>{
       if(tid){
         matchedTodo = p.todos.find(t => t.id === tid);
       }
-      if(!matchedTodo && rawText){
-        const baseText = rawText.split(' — ')[0].trim();
-        matchedTodo = p.todos.find(t => t.text === baseText || t.text === rawText || rawText.startsWith(t.text));
+      if(!matchedTodo && cleanRaw){
+        const baseText = cleanRaw.split(' — ')[0].trim();
+        matchedTodo = p.todos.find(t => t.text === baseText || t.text === cleanRaw || cleanRaw.startsWith(t.text));
       }
 
       if(matchedTodo){
         matchedTodo.done = false;
         delete matchedTodo.res;
         toast(`Moved to Plan: "${matchedTodo.text}"`, 'ok');
-      } else if(rawText){
-        const baseText = rawText.split(' — ')[0].trim();
-        p.todos.push({ id: uid(), text: baseText || rawText, done: false });
-        toast(`Moved to Plan: "${baseText || rawText}"`, 'ok');
+      } else if(cleanRaw){
+        const baseText = cleanRaw.split(' — ')[0].trim();
+        p.todos.push({ id: uid(), text: baseText || cleanRaw, done: false, pending: isPendingText(baseText || cleanRaw) });
+        toast(`Moved to Plan: "${baseText || cleanRaw}"`, 'ok');
       }
 
+      touchPatient(p);
       await save(); render();
     }
     else if(act==='itemdel'){
@@ -1743,6 +2186,7 @@ on($('#cards'),'click', async e=>{
           if((!l.done || !l.done.length) && (!l.plan || !l.plan.length)){
             p.log = p.log.filter(x => x.id !== l.id);
           }
+          touchPatient(p);
           toast('Removed item');
           await save(); render();
         }
@@ -1797,6 +2241,7 @@ on($('#cards'),'change', async e=>{
   if(act === 'unchecktoday'){
     const el=e.target.closest('[data-id]'); const p=byId(el.dataset.id); if(!p) return;
     const rawText=e.target.dataset.text || '';
+    const cleanRaw=stripTimestampPrefix(rawText);
     const tid=e.target.dataset.tid;
     const idx=parseInt(e.target.dataset.idx, 10);
     let tl=todayLog(p);
@@ -1806,7 +2251,7 @@ on($('#cards'),'change', async e=>{
       if(!isNaN(idx) && tl.done[idx] === rawText){
         tl.done.splice(idx, 1);
       } else if(rawText){
-        tl.done = tl.done.filter(x => x !== rawText && !x.startsWith(rawText + ' — '));
+        tl.done = tl.done.filter(x => x !== rawText && stripTimestampPrefix(x) !== cleanRaw && !stripTimestampPrefix(x).startsWith(cleanRaw + ' — '));
       }
       if(!tl.done.length && (!tl.plan || !tl.plan.length)){
         p.log = p.log.filter(l => l.id !== tl.id);
@@ -1818,21 +2263,22 @@ on($('#cards'),'change', async e=>{
     if(tid){
       matchedTodo = p.todos.find(t => t.id === tid);
     }
-    if(!matchedTodo && rawText){
-      const baseText = rawText.split(' — ')[0].trim();
-      matchedTodo = p.todos.find(t => t.text === baseText || t.text === rawText || rawText.startsWith(t.text));
+    if(!matchedTodo && cleanRaw){
+      const baseText = cleanRaw.split(' — ')[0].trim();
+      matchedTodo = p.todos.find(t => t.text === baseText || t.text === cleanRaw || cleanRaw.startsWith(t.text));
     }
 
     if(matchedTodo){
       matchedTodo.done = false;
       delete matchedTodo.res;
       toast(`Restored to Plan: "${matchedTodo.text}"`, 'ok');
-    } else if(rawText){
-      const baseText = rawText.split(' — ')[0].trim();
-      p.todos.push({ id: uid(), text: baseText || rawText, done: false });
-      toast(`Restored to Plan: "${baseText || rawText}"`, 'ok');
+    } else if(cleanRaw){
+      const baseText = cleanRaw.split(' — ')[0].trim();
+      p.todos.push({ id: uid(), text: baseText || cleanRaw, done: false, pending: isPendingText(baseText || cleanRaw) });
+      toast(`Restored to Plan: "${baseText || cleanRaw}"`, 'ok');
     }
 
+    touchPatient(p);
     await save(); render();
     return;
   }
@@ -1842,11 +2288,12 @@ on($('#cards'),'change', async e=>{
     const t=p.todos.find(t=>t.id===e.target.dataset.tid);
     if(!t) return;
     t.done=e.target.checked;
+    touchPatient(p);
     let tl=todayLog(p);
     if(t.done){
       if(!tl){ tl={id:uid(),date:todayISO(),done:[],plan:[]}; p.log.push(tl); }
-      if(!tl.done.some(x => x === t.text || x.startsWith(t.text + ' — '))) {
-        tl.done.push(t.text);
+      if(!tl.done.some(x => stripTimestampPrefix(x) === t.text || stripTimestampPrefix(x).startsWith(t.text + ' — '))) {
+        tl.done.push(formatDoneEntry(t.text));
       }
       await save();
       edit={pid:p.id, f:'res', tid:t.id}; // optional result prompt
@@ -1855,7 +2302,7 @@ on($('#cards'),'change', async e=>{
     }else{
       // UNCHECKED: remove from today's log and restore to plan
       if(tl){
-        tl.done=tl.done.filter(x=>x!==t.text && !x.startsWith(t.text+' — '));
+        tl.done=tl.done.filter(x=>{ const bx=stripTimestampPrefix(x); return bx!==t.text && !bx.startsWith(t.text+' — '); });
         if(!tl.done.length && (!tl.plan || !tl.plan.length)){
           p.log = p.log.filter(l => l.id !== tl.id);
         }
@@ -2013,14 +2460,15 @@ on($('#m_save'),'click', async ()=>{
     _pendingModalAiFields=null;
   }
   if(editing){
-    Object.assign(editing, core); editing.changes={};
+    Object.assign(editing, core); editing.changes={}; touchPatient(editing);
     const doneItems=$('#f_done').value.split('\n').map(s=>s.trim()).filter(Boolean);
     let tl=todayLog(editing); if(!tl){ tl={id:uid(),date:todayISO(),done:[],plan:[]}; editing.log.push(tl); }
     tl.done=doneItems;
   }
   else{
-    const p={id:uid(), created:Date.now(), consultDate: todayISO(), isNew: true, ...core, todos:[], log:[], changes:{}};
-    $('#f_todos').value.split('\n').map(s=>s.trim()).filter(Boolean).forEach(t=>p.todos.push({id:uid(),text:t,done:false}));
+    const now=Date.now();
+    const p={id:uid(), created:now, updatedAt:now, seenDate:'', consultDate: todayISO(), isNew: true, ...core, todos:[], log:[], changes:{}};
+    $('#f_todos').value.split('\n').map(s=>s.trim()).filter(Boolean).forEach(t=>p.todos.push({id:uid(),text:t,done:false,pending:isPendingText(t)}));
     const doneItems=$('#f_done').value.split('\n').map(s=>s.trim()).filter(Boolean);
     if(doneItems.length){ p.log.push({id:uid(),date:todayISO(),done:doneItems,plan:[]}); }
     state.patients.push(p);
@@ -2293,17 +2741,45 @@ const NVIDIA_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
 const NVIDIA_DEFAULT_MODEL = 'nvidia/nemotron-3.5-super-vl-120b-a12b';
 
 function getClinicalSpecialty(){
-  return localStorage.getItem('rl_ai_specialty') === 'internal_medicine' ? 'internal_medicine' : 'cardiology';
+  const s = localStorage.getItem('rl_ai_specialty');
+  return (s === 'internal_medicine' || s === 'icu') ? s : 'cardiology';
 }
 function setClinicalSpecialty(s){
-  const v = s === 'internal_medicine' ? 'internal_medicine' : 'cardiology';
+  const v = (s === 'internal_medicine' || s === 'icu') ? s : 'cardiology';
   if(v === 'cardiology') localStorage.removeItem('rl_ai_specialty');
   else localStorage.setItem('rl_ai_specialty', v);
 }
 
+const SPECIALTY_QUICK_CHIPS = {
+  cardiology: [
+    { label: 'Lasix IV', k: 'done', text: 'IV Lasix given' },
+    { label: 'TTE ord', k: 'plan', pending: true, text: 'Pending: TTE' },
+    { label: 'Trend Tn/BMP', k: 'plan', pending: true, text: 'Pending: Trend Tn & BMP' },
+    { label: 'Hold AC', k: 'done', text: 'Anticoagulation held' },
+    { label: 'Cleared DC', k: 'done', text: 'Cleared for discharge' },
+    { label: 'Sign off', k: 'done', text: 'Cardiology signing off' }
+  ],
+  internal_medicine: [
+    { label: 'Trend labs', k: 'plan', pending: true, text: 'Pending: AM BMP/CBC' },
+    { label: 'F/U cx', k: 'plan', pending: true, text: 'Pending: Cultures' },
+    { label: 'IV→PO Abx', k: 'done', text: 'Transitioned IV to PO Abx' },
+    { label: 'PT/OT', k: 'plan', pending: true, text: 'Pending: PT/OT eval' },
+    { label: 'Cleared DC', k: 'done', text: 'Medically cleared for DC' },
+    { label: 'Sign off', k: 'done', text: 'Consult signing off' }
+  ],
+  icu: [
+    { label: 'Wean pressor', k: 'plan', text: 'Wean vasopressors as tolerated' },
+    { label: 'SBT / Wean', k: 'plan', pending: true, text: 'Pending: Daily SBT / extubation eval' },
+    { label: 'Trend ABG/Lac', k: 'plan', pending: true, text: 'Pending: Repeat ABG & lactate' },
+    { label: 'Strict I/O', k: 'done', text: 'Reviewed 24h I/O & net balance' },
+    { label: 'Floor xfer', k: 'plan', text: 'Evaluate for floor transfer' }
+  ]
+};
+
 const SPECIALTY_PROFILES = {
   cardiology: {
     id: 'cardiology',
+    shortLabel: 'Cardiology',
     role: 'You are an expert Cardiology rounding AI assistant.',
     priorities:
       'CARDIOLOGY PRIORITY FOCUS:\n' +
@@ -2328,6 +2804,7 @@ const SPECIALTY_PROFILES = {
   },
   internal_medicine: {
     id: 'internal_medicine',
+    shortLabel: 'IM',
     role: 'You are an expert Internal Medicine / Hospitalist rounding AI assistant.',
     priorities:
       'INTERNAL MEDICINE PRIORITY FOCUS:\n' +
@@ -2344,6 +2821,29 @@ const SPECIALTY_PROFILES = {
       ekg: '"NSR, no acute ischemia"',
       log: '["ERCP: CBD stone extracted","Lap chole uncomplicated"]',
       todos: '["Complete 4d PO Abx","Outpt Gen Surg + PCP f/u"]'
+    }
+  },
+  icu: {
+    id: 'icu',
+    shortLabel: 'ICU',
+    role: 'You are an expert Critical Care / ICU rounding AI assistant.',
+    priorities:
+      'ICU / CRITICAL CARE PRIORITY FOCUS:\n' +
+      '- Hemodynamics: MAP goal, active vasopressors/inotropes (Levophed, Vasopressin, Epinephrine, Dobutamine, Milrinone), lactate trend, shock etiology.\n' +
+      '- Respiratory: Intubated/BiPAP/HFNC, vent mode/PEEP/FiO2, ABG, daily SBT & weaning readiness.\n' +
+      '- Organ support & prophylaxis: RASS sedation, AKI/CRRT & 24h net I/O balance, central lines/A-line/Foley removal readiness, targeted Abx, GI/DVT prophylaxis.\n' +
+      '- Highlight decisive drips, ventilator changes, and transfer readiness.',
+    examples: {
+      oneliner: '"Septic shock (urosepsis) on Levophed 4 mcg/min, intubated, lactate 2.1 ↓"',
+      consult: '"Septic shock", "Acute resp failure", "DKA / MICU"',
+      pmh: '["HFrEF 30%","CKD3b","COPD","DM2"]',
+      meds: '["Cefepime 2g IV q8h","Vancomycin IV","Hydrocortisone 50 IV q6h","SQ Heparin DVT ppx"]',
+      drips: '"Levophed 4 mcg/min · Propofol 25 mcg/kg/min"',
+      echo: '{"date":"2026-04","ef":"EF 30%","note":"global hypokinesis, IVC plethoric"}',
+      cath: '{"date":"2024","note":"mild non-obstructive CAD"}',
+      ekg: '"Sinus tach 112 · no acute ST changes"',
+      log: '["Lactate down 4.8 → 2.1","Tolerating PS 5/5 SBT"]',
+      todos: '["Wean Levophed MAP >= 65","Pending: Daily SBT / extubate","Pull A-line when off pressors"]'
     }
   }
 };
@@ -4063,6 +4563,7 @@ function aiShowPreview(p, f, transcript){
   updateLearnBadge();
 }
 function aiApply(p, f){
+  touchPatient(p);
   // --- Learn from this successful apply ---
   learnFromSuccess(f);
   // Check if user edited the transcript before applying — learn those fixes
@@ -4101,24 +4602,31 @@ function aiApply(p, f){
   if(f.cath){ p.cath=p.cath||{date:'',note:''}; ['date','note'].forEach(k=>{ if(f.cath[k]!==undefined){ rec('cath.'+k,p.cath[k],f.cath[k]); p.cath[k]=f.cath[k]; } }); }
   if(f.labs){ p.labs=p.labs||{cr:'',tn:'',bnp:'',ekg:''}; ['cr','tn','bnp','ekg'].forEach(k=>{ if(f.labs[k]!==undefined){ rec('labs.'+k,p.labs[k],f.labs[k]); p.labs[k]=f.labs[k]; } }); }
   if(Array.isArray(f.todos) && f.todos.length){
-    let tl=todayLog(p); if(!tl){ tl={id:uid(),date:todayISO(),done:[],plan:[]}; p.log.push(tl); }
-    f.todos.map(s=>s.trim()).filter(Boolean).forEach(s=>{ if(!tl.plan.includes(s)) tl.plan.push(s); });
+    p.todos = p.todos || [];
+    const haveTodos = new Set(p.todos.filter(t => !t.done).map(t => t.text.toLowerCase()));
+    f.todos.map(s=>s.trim()).filter(Boolean).forEach(s=>{
+      if(!haveTodos.has(s.toLowerCase())){
+        haveTodos.add(s.toLowerCase());
+        p.todos.push({ id: uid(), text: s, done: false, pending: isPendingText(s) });
+      }
+    });
   }
   if(Array.isArray(f.log) && f.log.length){
     let tl=todayLog(p); if(!tl){ tl={id:uid(),date:todayISO(),done:[],plan:[]}; p.log.push(tl); }
-    f.log.map(s=>s.trim()).filter(Boolean).forEach(s=>{ if(!tl.done.includes(s)) tl.done.push(s); });
+    f.log.map(s=>s.trim()).filter(Boolean).forEach(s=>{
+      if(!tl.done.some(x => stripTimestampPrefix(x) === s)) tl.done.push(formatDoneEntry(s));
+    });
   }
   // Check off plan items that the AI says are done — match by fuzzy text
   if(Array.isArray(f.todoDone) && f.todoDone.length){
     let tl=todayLog(p); if(!tl){ tl={id:uid(),date:todayISO(),done:[],plan:[]}; p.log.push(tl); }
     f.todoDone.map(s=>s.trim()).filter(Boolean).forEach(doneText=>{
       const dl=doneText.toLowerCase();
-      // find matching open todo (exact, contains, or keyword overlap)
       let match=p.todos.find(t=>!t.done && t.text.toLowerCase()===dl);
       if(!match) match=p.todos.find(t=>!t.done && (t.text.toLowerCase().includes(dl)||dl.includes(t.text.toLowerCase())));
       if(match){
         match.done=true;
-        if(!tl.done.includes(match.text)) tl.done.push(match.text);
+        if(!tl.done.some(x => stripTimestampPrefix(x) === match.text)) tl.done.push(formatDoneEntry(match.text));
       }
     });
   }
@@ -4251,17 +4759,268 @@ on($('#ai_reparse'),'click', async ()=>{
 
 // ================= filter / sort =================
 on($('#q'),'input',e=>{ query=e.target.value; render(); });
+if($('#viewFilter')) on($('#viewFilter'),'change',e=>{ viewFilter=e.target.value; render(); });
 on($('#sort'),'change',e=>{ sortMode=e.target.value; render(); });
+
+// ================= Copy Format Popover (#copyMenuDrop) =================
+document.addEventListener('click', e => {
+  const item = e.target.closest('#copyMenuDrop [data-copymode]');
+  if(item && _copyMenuPid){
+    const p = byId(_copyMenuPid);
+    const mode = item.dataset.copymode;
+    closeCopyMenu();
+    if(p) copySignOut(p, mode);
+    return;
+  }
+  const cdrop = $('#copyMenuDrop');
+  if(cdrop && !cdrop.hidden && !e.target.closest('#copyMenuDrop') && !e.target.closest('[data-act="copy"]')){
+    closeCopyMenu();
+  }
+});
+
+// ================= 7-Day Archive & Undo =================
+function archivePatient(id){
+  const p = byId(id);
+  if(!p) return;
+  state.patients = state.patients.filter(x => x.id !== id);
+  state.archive = state.archive || [];
+  state.archive.unshift({ ...p, archivedAt: Date.now() });
+  save(true); render();
+  toast(`Archived ${p.label} (kept 7 days)`, 'ok', () => restoreArchivedPatient(p.id));
+}
+function restoreArchivedPatient(id){
+  state.archive = state.archive || [];
+  const idx = state.archive.findIndex(x => x.id === id);
+  if(idx < 0) return;
+  const item = state.archive.splice(idx, 1)[0];
+  delete item.archivedAt;
+  migrate(item);
+  touchPatient(item);
+  state.patients.unshift(item);
+  save(true); render();
+  if(!$('#archiveModal').hidden) renderArchiveModal();
+  toast(`Restored ${item.label} to active list`, 'ok');
+}
+function renderArchiveModal(){
+  pruneOldArchive();
+  const list = $('#archiveList');
+  if(!list) return;
+  const arch = state.archive || [];
+  if(!arch.length){
+    list.innerHTML = '<div style="color:var(--mut);font-size:11.5px;padding:10px 0">No archived patients right now. Removed patients appear here for 7 days.</div>';
+    return;
+  }
+  list.innerHTML = arch.map(a => {
+    const daysLeft = Math.max(1, 7 - Math.floor((Date.now() - (a.archivedAt || Date.now())) / 864e5));
+    return `<div class="arch-row">
+      <div style="min-width:0">
+        <div style="font-size:12px;font-weight:700;color:var(--ink)">${esc(a.label)}${a.name ? ' · <span style="color:var(--acc)">' + esc(a.name) + '</span>' : ''}</div>
+        <div style="font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.oneliner || a.consult || 'No summary')} · ${daysLeft}d left</div>
+      </div>
+      <div style="display:flex;gap:5px;flex:none">
+        <button type="button" class="btn primary" data-arch-restore="${esc(a.id)}" style="font-size:11px;padding:3px 9px">Restore</button>
+        <button type="button" class="btn" data-arch-del="${esc(a.id)}" style="font-size:11px;padding:3px 8px;color:var(--bad)">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function openArchiveModal(){
+  renderArchiveModal();
+  $('#archiveModal').hidden = false;
+}
+if($('#archiveClose')) on($('#archiveClose'), 'click', () => { $('#archiveModal').hidden = true; });
+if($('#archiveDone')) on($('#archiveDone'), 'click', () => { $('#archiveModal').hidden = true; });
+if($('#archiveModal')) on($('#archiveModal'), 'click', e => { if(e.target.id === 'archiveModal') $('#archiveModal').hidden = true; });
+if($('#archiveClearAll')) on($('#archiveClearAll'), 'click', () => {
+  if(!(state.archive && state.archive.length)) return;
+  if(!confirm('Permanently clear all archived patients?')) return;
+  state.archive = [];
+  save(true); renderArchiveModal(); render();
+  toast('Archive cleared');
+});
+if($('#archiveList')) on($('#archiveList'), 'click', e => {
+  const rb = e.target.closest('[data-arch-restore]');
+  if(rb){ restoreArchivedPatient(rb.dataset.archRestore); return; }
+  const db = e.target.closest('[data-arch-del]');
+  if(db){
+    state.archive = (state.archive || []).filter(x => x.id !== db.dataset.archDel);
+    save(true); renderArchiveModal(); render();
+    toast('Deleted permanently');
+  }
+});
+
+// ================= Start New Day (Daily Rollover) =================
+function startNewDayRollover(silent){
+  if(!state.patients.length){
+    if(!silent) toast('No patients on list yet', 'err');
+    return;
+  }
+  const openCount = state.patients.reduce((n, p) => n + openTodos(p).length, 0);
+  const doneCount = state.patients.reduce((n, p) => n + (p.todos || []).filter(t => t.done).length, 0);
+  if(!silent && !confirm(`Start a new rounding day?\n\n• Resets "Seen Today" on ${state.patients.length} patients\n• Keeps all ${openCount} unfinished plan items\n• Clears ${doneCount} completed checkboxes (already saved in History)\n• Marks prior-day New Consults as established`)){
+    return;
+  }
+  const T0 = todayISO();
+  state.patients.forEach(p => {
+    p.seenDate = '';
+    if(p.consultDate !== T0) p.isNew = false;
+    p.todos = (p.todos || []).filter(t => !t.done);
+    p.changes = {};
+  });
+  state.lastRollover = T0;
+  save(); render();
+  if(!silent) toast(`New day ready — carried over ${openCount} open plan items`, 'ok');
+}
+
+// ================= Batch Morning Update (AI) =================
+let _batchParsedUpdates = [];
+function openBatchModal(){
+  if(!state.patients.length){
+    toast('Add at least one patient before using Batch Morning Update', 'err');
+    return;
+  }
+  _batchParsedUpdates = [];
+  if($('#batch_input')) $('#batch_input').value = '';
+  if($('#batch_status')){ $('#batch_status').textContent = ''; $('#batch_status').style.color = 'var(--mut)'; }
+  if($('#batch_preview')){ $('#batch_preview').innerHTML = ''; $('#batch_preview').hidden = true; }
+  if($('#batch_apply_btn')) $('#batch_apply_btn').hidden = true;
+  $('#batchModal').hidden = false;
+  setTimeout(() => $('#batch_input')?.focus(), 40);
+}
+function summarizeBatchFields(f){
+  const parts = [];
+  if(f.labs){
+    const lp = ['cr','tn','bnp','ekg'].filter(k => f.labs[k]).map(k => `${k.toUpperCase()} ${f.labs[k]}`);
+    if(lp.length) parts.push('Labs: ' + lp.join(', '));
+  }
+  if(f.echo) parts.push('Echo: ' + [f.echo.ef, f.echo.note].filter(Boolean).join(' '));
+  if(f.cath) parts.push('Cath: ' + [f.cath.date, f.cath.note].filter(Boolean).join(' '));
+  if(Array.isArray(f.medsAdd) && f.medsAdd.length) parts.push('+Meds: ' + f.medsAdd.join(', '));
+  if(f.drips) parts.push('Drips: ' + f.drips);
+  if(Array.isArray(f.log) && f.log.length) parts.push('Done: ' + f.log.join('; '));
+  if(Array.isArray(f.todoDone) && f.todoDone.length) parts.push('Completed: ' + f.todoDone.join('; '));
+  if(Array.isArray(f.todos) && f.todos.length) parts.push('+Plan: ' + f.todos.join('; '));
+  if(f.oneliner) parts.push('Dx update: ' + f.oneliner);
+  return parts.join(' · ') || 'Minor field update';
+}
+function parseJsonFromAiResponse(raw){
+  const cleaned = String(raw || '').replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/```(?:json)?/gi, '').replace(/```/g, '').trim();
+  try{ return JSON.parse(cleaned); }catch(_){}
+  const start = cleaned.indexOf('{');
+  if(start >= 0){
+    let depth = 0, inStr = false, escCh = false;
+    for(let i = start; i < cleaned.length; i++){
+      const c = cleaned[i];
+      if(escCh){ escCh = false; continue; }
+      if(c === '\\' && inStr){ escCh = true; continue; }
+      if(c === '"'){ inStr = !inStr; continue; }
+      if(!inStr){
+        if(c === '{') depth++;
+        else if(c === '}'){
+          depth--;
+          if(depth === 0){
+            try{ return JSON.parse(cleaned.slice(start, i + 1)); }catch(_){}
+            break;
+          }
+        }
+      }
+    }
+  }
+  throw new Error('AI returned unexpected format — try again or simplify the pasted text');
+}
+async function runBatchParse(){
+  const raw = ($('#batch_input')?.value || '').trim();
+  if(!raw){ toast('Paste morning updates first', 'err'); $('#batch_input')?.focus(); return; }
+  const key = await ensureAIKey();
+  if(!key){ toast('Set up an AI key first', 'err'); return; }
+  const btn = $('#batch_parse_btn');
+  const st = $('#batch_status');
+  if(btn) btn.disabled = true;
+  if(st){ st.textContent = `Matching updates across ${state.patients.length} patients…`; st.style.color = 'var(--acc)'; }
+  try{
+    const roster = state.patients.map(p => ({
+      id: p.id, room: p.label, name: p.name, oneliner: p.oneliner, openPlan: openTodos(p).map(t => t.text)
+    }));
+    const specProf = SPECIALTY_PROFILES[getClinicalSpecialty()] || SPECIALTY_PROFILES.cardiology;
+    const sys = specProf.role + '\nYou will receive the CURRENT PATIENT ROSTER (each with "id", "room", "name", "oneliner", "openPlan") and a BULK MORNING UPDATE text covering multiple patients.\n' +
+      'Match each update strictly to the matching "patientId" from the roster and extract concise rounding fields.\n' +
+      'Return ONLY a JSON object with shape:\n' +
+      '{"updates":[{"patientId":"exact-id-from-roster","fields":{room?,oneliner?,medsAdd?,drips?,labs?:{cr?,tn?,bnp?,ekg?},echo?:{date?,ef?,note?},cath?:{date?,note?},log?:[...],todos?:[...],todoDone?:[...]}}]}\n' +
+      'Keep every extracted field ultra-terse and omit patients that have no updates.';
+    const { content } = await callAIChat({
+      messages: [
+        { role: 'system', content: sys },
+        { role: 'user', content: 'ROSTER:\n' + JSON.stringify(roster) + '\n\nUPDATES:\n' + raw }
+      ],
+      temperature: 0.1,
+      jsonMode: true,
+      timeoutMs: 120000
+    });
+    const parsed = parseJsonFromAiResponse(content);
+    const list = Array.isArray(parsed?.updates) ? parsed.updates : [];
+    _batchParsedUpdates = list
+      .map(u => {
+        const p = byId(u.patientId);
+        if(!p || !u.fields) return null;
+        const fields = sanitizeParsedFields(u.fields);
+        if(!Object.keys(fields).length) return null;
+        return { p, fields, checked: true };
+      })
+      .filter(Boolean);
+    const prev = $('#batch_preview');
+    if(!_batchParsedUpdates.length){
+      if(st){ st.textContent = 'No matching patient updates found. Include room numbers or names.'; st.style.color = 'var(--warn)'; }
+      if(prev){ prev.hidden = true; prev.innerHTML = ''; }
+      if($('#batch_apply_btn')) $('#batch_apply_btn').hidden = true;
+      return;
+    }
+    if(prev){
+      prev.innerHTML = _batchParsedUpdates.map((item, idx) => `
+        <label class="batch-item" style="display:flex;align-items:flex-start;gap:8px;cursor:pointer">
+          <input type="checkbox" class="batch-ck" data-bidx="${idx}" checked style="margin-top:3px;accent-color:var(--acc)">
+          <div style="min-width:0;flex:1">
+            <div style="font-size:12px;font-weight:700;color:var(--ink)">${esc(item.p.label)}${item.p.name ? ' · <span style="color:var(--acc)">' + esc(item.p.name) + '</span>' : ''}</div>
+            <div style="font-size:11px;color:var(--mut);margin-top:2px;line-height:1.35">${esc(summarizeBatchFields(item.fields))}</div>
+          </div>
+        </label>
+      `).join('');
+      prev.hidden = false;
+    }
+    if($('#batch_apply_btn')) $('#batch_apply_btn').hidden = false;
+    if(st){ st.textContent = `Ready to update ${_batchParsedUpdates.length} patient${_batchParsedUpdates.length===1?'':'s'}.`; st.style.color = 'var(--ok)'; }
+  } catch(err){
+    if(st){ st.textContent = 'Error: ' + err.message; st.style.color = 'var(--bad)'; }
+  } finally {
+    if(btn) btn.disabled = false;
+  }
+}
+if($('#batchClose')) on($('#batchClose'), 'click', () => { $('#batchModal').hidden = true; });
+if($('#batch_cancel')) on($('#batch_cancel'), 'click', () => { $('#batchModal').hidden = true; });
+if($('#batchModal')) on($('#batchModal'), 'click', e => { if(e.target.id === 'batchModal') $('#batchModal').hidden = true; });
+if($('#batch_parse_btn')) on($('#batch_parse_btn'), 'click', runBatchParse);
+if($('#batch_apply_btn')) on($('#batch_apply_btn'), 'click', async () => {
+  const cks = [...document.querySelectorAll('#batch_preview .batch-ck:checked')];
+  let applied = 0;
+  cks.forEach(ck => {
+    const item = _batchParsedUpdates[parseInt(ck.dataset.bidx, 10)];
+    if(item && item.p){ aiApply(item.p, item.fields); applied++; }
+  });
+  if(!applied){ toast('Select at least one patient update', 'err'); return; }
+  $('#batchModal').hidden = true;
+  await save(); render();
+  toast(`Updated ${applied} patient${applied===1?'':'s'} from Batch AI`, 'ok');
+});
 
 // ================= Tools Menu Dropdown =================
 function openMoreMenu(){
   const btn = $('#moreMenuBtn');
   const drop = $('#moreMenuDrop');
   if(!btn || !drop) return;
+  updateToolsMenuBadges();
   drop.hidden = false;
   const rect = btn.getBoundingClientRect();
-  const dropW = drop.offsetWidth || 215;
-  const dropH = drop.offsetHeight || 260;
+  const dropW = drop.offsetWidth || 236;
+  const dropH = drop.offsetHeight || 380;
   const top = Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - dropH - 8));
   const left = Math.max(8, Math.min(rect.right - dropW, window.innerWidth - dropW - 8));
   drop.style.top = top + 'px';
@@ -4283,22 +5042,41 @@ function toggleMoreMenu(){
 if($('#moreMenuBtn')){
   on($('#moreMenuBtn'), 'click', e => { e.stopPropagation(); toggleMoreMenu(); });
 }
-if($('#mmKeyBtn'))      on($('#mmKeyBtn'),      'click', () => { closeMoreMenu(); openAIKeyModal(); });
-if($('#mmTeamBtn'))     on($('#mmTeamBtn'),     'click', () => { closeMoreMenu(); openTeamModal(); });
-if($('#mmTransferBtn')) on($('#mmTransferBtn'), 'click', () => { closeMoreMenu(); triggerDataExchange(); });
-if($('#mmPrintBtn'))    on($('#mmPrintBtn'),    'click', () => { closeMoreMenu(); window.print(); });
-if($('#mmExpBtn'))      on($('#mmExpBtn'),      'click', () => { closeMoreMenu(); exportBackup(); });
-if($('#mmImpBtn'))      on($('#mmImpBtn'),      'click', () => { closeMoreMenu(); $('#impFile').click(); });
-if($('#mmKbdBtn'))      on($('#mmKbdBtn'),      'click', () => { closeMoreMenu(); $('#kbdModal').hidden = false; });
-if($('#mmDemoBtn'))     on($('#mmDemoBtn'),     'click', () => { closeMoreMenu(); loadDemoPatients(); });
-if($('#mmRefreshBtn'))  on($('#mmRefreshBtn'),  'click', () => { closeMoreMenu(); handleAppRefresh(); });
-if($('#emptyDemoBtn'))  on($('#emptyDemoBtn'),  'click', () => loadDemoPatients());
+if($('#mmBatchBtn'))     on($('#mmBatchBtn'),     'click', () => { closeMoreMenu(); openBatchModal(); });
+if($('#mmNewDayBtn'))    on($('#mmNewDayBtn'),    'click', () => { closeMoreMenu(); startNewDayRollover(false); });
+if($('#mmCopyAllBtn'))   on($('#mmCopyAllBtn'),   'click', () => { closeMoreMenu(); copyFullListSignOut(); });
+if($('#mmArchiveBtn'))   on($('#mmArchiveBtn'),   'click', () => { closeMoreMenu(); openArchiveModal(); });
+if($('#mmSpecBtn'))      on($('#mmSpecBtn'),      'click', () => {
+  const order = ['cardiology', 'internal_medicine', 'icu'];
+  const curr = getClinicalSpecialty();
+  const next = order[(order.indexOf(curr) + 1) % order.length];
+  setClinicalSpecialty(next);
+  render();
+  toast('Specialty switched to ' + (SPECIALTY_PROFILES[next]?.shortLabel || next), 'ok');
+});
+if($('#mmTimestampBtn')) on($('#mmTimestampBtn'), 'click', () => {
+  state.settings = state.settings || {};
+  state.settings.timestamps = (state.settings.timestamps === false);
+  save(false, { skipSync: false });
+  updateToolsMenuBadges();
+  toast('Done timestamps: ' + (state.settings.timestamps ? 'ON' : 'OFF'));
+});
+if($('#mmKeyBtn'))       on($('#mmKeyBtn'),       'click', () => { closeMoreMenu(); openAIKeyModal(); });
+if($('#mmTeamBtn'))      on($('#mmTeamBtn'),      'click', () => { closeMoreMenu(); openTeamModal(); });
+if($('#mmTransferBtn'))  on($('#mmTransferBtn'),  'click', () => { closeMoreMenu(); triggerDataExchange(); });
+if($('#mmPrintBtn'))     on($('#mmPrintBtn'),     'click', () => { closeMoreMenu(); window.print(); });
+if($('#mmExpBtn'))       on($('#mmExpBtn'),       'click', () => { closeMoreMenu(); exportBackup(); });
+if($('#mmImpBtn'))       on($('#mmImpBtn'),       'click', () => { closeMoreMenu(); $('#impFile').click(); });
+if($('#mmKbdBtn'))       on($('#mmKbdBtn'),       'click', () => { closeMoreMenu(); $('#kbdModal').hidden = false; });
+if($('#mmDemoBtn'))      on($('#mmDemoBtn'),      'click', () => { closeMoreMenu(); loadDemoPatients(); });
+if($('#mmRefreshBtn'))   on($('#mmRefreshBtn'),   'click', () => { closeMoreMenu(); handleAppRefresh(); });
+if($('#emptyDemoBtn'))   on($('#emptyDemoBtn'),   'click', () => loadDemoPatients());
 document.addEventListener('click', e => {
   const drop = $('#moreMenuDrop');
   if(!drop || drop.hidden) return;
   if(!e.target.closest('#moreMenuDrop') && !e.target.closest('#moreMenuBtn')) closeMoreMenu();
 });
-window.addEventListener('resize', closeMoreMenu);
+window.addEventListener('resize', () => { closeMoreMenu(); closeCopyMenu(); });
 
 // ================= Keyboard Shortcuts =================
 on($('#kbdClose'),'click', ()=>{ $('#kbdModal').hidden = true; });
@@ -4307,10 +5085,13 @@ on($('#kbdModal'),'click', e => { if (e.target.id === 'kbdModal') $('#kbdModal')
 window.addEventListener('keydown', e => {
   const tag = (e.target.tagName || '').toLowerCase();
   const isInput = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
-  const isModalOpen = !$('#modal').hidden || !$('#aimodal').hidden || !$('#kbdModal').hidden || !$('#teamModal').hidden || !$('#pastemodal').hidden || !$('#aiKeyModal').hidden || !$('#presentModal').hidden || !$('#teamFilterModal').hidden;
+  const isModalOpen = !$('#modal').hidden || !$('#aimodal').hidden || !$('#kbdModal').hidden || !$('#teamModal').hidden || !$('#pastemodal').hidden || !$('#aiKeyModal').hidden || !$('#presentModal').hidden || !$('#teamFilterModal').hidden || !$('#batchModal').hidden || !$('#archiveModal').hidden;
 
   if (e.key === 'Escape') {
+    if ($('#copyMenuDrop') && !$('#copyMenuDrop').hidden) { closeCopyMenu(); return; }
     if ($('#moreMenuDrop') && !$('#moreMenuDrop').hidden) { closeMoreMenu(); return; }
+    if ($('#batchModal') && !$('#batchModal').hidden) { $('#batchModal').hidden = true; return; }
+    if ($('#archiveModal') && !$('#archiveModal').hidden) { $('#archiveModal').hidden = true; return; }
     if ($('#aiKeyModal') && !$('#aiKeyModal').hidden) { closeAIKeyModal(''); return; }
     if ($('#transfer_view') && !$('#transfer_view').hidden) { closeCloudSyncModal(); return; }
     if ($('#presentModal') && !$('#presentModal').hidden) { if(window.speechSynthesis) window.speechSynthesis.cancel(); $('#presentModal').hidden = true; return; }
@@ -4494,17 +5275,18 @@ on($('#cards'), 'click', e => {
     toast(`Assigned ${p.label} → ${assignee.name} (${assignee.initial})`, 'ok');
   }
   
+  touchPatient(p);
   save();
   render();
 });
 
-// ================= 1-MINUTE ATTENDING CASE PRESENTATION =================
+// ================= 1-MINUTE ATTENDING CASE PRESENTATION & NOTE TEMPLATES =================
 function generatePresentationScript(p){
   const lines = [];
   const nameAge = [p.name || 'Patient', p.ageSex ? `(${p.ageSex})` : ''].filter(Boolean).join(' ');
   const room = p.label ? `in room ${p.label}` : '';
   const pmh = p.pmh ? `with a history of ${p.pmh}` : 'with no significant prior medical history noted';
-  const consultOrAdm = p.consult ? `consulted for ${p.consult}` : (p.oneliner ? `admitted for ${p.oneliner}` : 'under active cardiology management');
+  const consultOrAdm = p.consult ? `consulted for ${p.consult}` : (p.oneliner ? `admitted for ${p.oneliner}` : 'under active management');
   
   lines.push(`CHIEF COMPLAINT & ONE-LINER:`);
   lines.push(`${nameAge} ${room} is an ${p.ageSex || 'adult'} ${pmh} who is ${consultOrAdm}.`);
@@ -4543,7 +5325,7 @@ function generatePresentationScript(p){
   const todos = openTodos(p);
   lines.push(`\nASSESSMENT & PLAN FOR TODAY:`);
   if(todos.length){
-    todos.forEach(t => lines.push(`• ${t.text}${t.res ? ` (Result: ${t.res})` : ''}`));
+    todos.forEach(t => lines.push(`• ${t.pending ? '[PENDING] ' : ''}${t.text}${t.res ? ` (Result: ${t.res})` : ''}`));
   } else {
     lines.push(`• Continue current management, monitor telemetry, and advance care.`);
   }
@@ -4551,9 +5333,9 @@ function generatePresentationScript(p){
   return lines.join('\n');
 }
 
-async function generatePresentationAI(p){
+async function generatePresentationAI(p, mode){
   const key = getAIKey();
-  if(!key) throw new Error('No AI key. Tap "AI Key" in header to set an Anthropic, NVIDIA NIM, OpenRouter, or Ollama key.');
+  if(!key) throw new Error('No AI key. Tap "Set Up AI" in header to set an Anthropic, NVIDIA NIM, OpenRouter, or Ollama key.');
   const patientData = {
     room: p.label,
     name: p.name,
@@ -4569,25 +5351,26 @@ async function generatePresentationAI(p){
     cath: p.cath,
     labs: p.labs,
     todayLog: (todayLog(p)?.done || []),
-    activePlan: openTodos(p).map(t=>t.text)
+    activePlan: openTodos(p).map(t=>(t.pending?'[PENDING] ':'')+t.text)
   };
-  
-  const specRole = getClinicalSpecialty() === 'internal_medicine'
+  const sp = getClinicalSpecialty();
+  const specRole = sp === 'internal_medicine'
     ? 'Internal Medicine hospitalist'
-    : 'Cardiology fellow';
-  const sys = 'You are an expert ' + specRole + ' presenting a patient to your attending physician on morning rounds.\n' +
-    'Create a crisp, structured, professional 1-minute spoken case presentation (approximately 140-180 words, ready to read aloud directly to the attending).\n' +
-    'Structure:\n' +
-    '1. ONE-LINER (Age, sex, PMH, consult / admission reason)\n' +
-    '2. KEY DIAGNOSTICS & DATA (Echo, Cath, pertinent labs Cr/Tn/BNP, EKG, active meds/drips)\n' +
-    '3. OVERNIGHT / RECENT EVENTS (What happened overnight or today)\n' +
-    '4. ASSESSMENT & PLAN (Problem-based priorities and to-dos for today)\n' +
-    'Keep it direct, efficient, clinically precise, and free of fluff. Strictly avoid any emojis. Return clean plain text with clear capitalized section headers.';
+    : (sp === 'icu' ? 'Critical Care / ICU physician' : 'Cardiology fellow');
+  let taskPrompt = 'Create a crisp, structured, professional 1-minute spoken case presentation (approximately 140-180 words, ready to read aloud directly to the attending).\n' +
+    'Structure:\n1. ONE-LINER\n2. KEY DIAGNOSTICS & DATA\n3. OVERNIGHT / RECENT EVENTS\n4. ASSESSMENT & PLAN';
+  if(mode === 'progress'){
+    taskPrompt = 'Write a crisp, high-yield inpatient Progress Note ready to paste into the EMR.\n' +
+      'Structure:\nINTERVAL EVENTS (today)\nPERTINENT DIAGNOSTICS & LABS\nASSESSMENT & PLAN (concise, problem/action bullets)';
+  } else if(mode === 'ipass'){
+    taskPrompt = 'Write a crisp I-PASS Handoff Sign-Out:\n[I] Illness Severity & Status\n[P] Patient Summary\n[A] Action List & Pending Results\n[S] Situational Awareness & Overnight Contingencies';
+  }
+  const sys = `You are an expert ${specRole}.\n${taskPrompt}\nKeep it direct, efficient, clinically precise, and free of fluff. Strictly avoid emojis. Return clean plain text.`;
     
   const { content } = await callAIChat({
     messages:[
       {role:'system', content: sys},
-      {role:'user', content: 'Here is the patient data:\n'+JSON.stringify(patientData,null,2)+'\n\nGenerate the 1-minute attending case presentation now.'}
+      {role:'user', content: 'Patient data:\n'+JSON.stringify(patientData,null,2)}
     ],
     temperature: 0.2,
     jsonMode: false,
@@ -4597,15 +5380,44 @@ async function generatePresentationAI(p){
 }
 
 let currentPresPatient = null;
-function openPresentationModal(p){
+let currentPresMode = 'present';
+function renderPresModeContent(){
+  const p = currentPresPatient;
+  if(!p) return;
+  let txt = '';
+  let titlePrefix = '1-Minute Attending Presentation';
+  if(currentPresMode === 'progress'){
+    txt = generateProgressNote(p);
+    titlePrefix = 'Progress Note';
+  } else if(currentPresMode === 'ipass'){
+    txt = generateIPassSignOut(p);
+    titlePrefix = 'I-PASS Sign-Out';
+  } else {
+    txt = generatePresentationScript(p);
+  }
+  $('#presTitle').textContent = `${titlePrefix} — Room ${p.label}`;
+  $('#presContent').textContent = txt;
+  document.querySelectorAll('#presTabs .seg-tab').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === currentPresMode);
+  });
+}
+function openPresentationModal(p, mode){
   currentPresPatient = p;
-  $('#presTitle').textContent = `1-Minute Attending Case Presentation — Room ${p.label}`;
+  currentPresMode = mode || 'present';
   $('#presSub').textContent = `${p.name || 'Patient'} ${p.ageSex ? '· ' + p.ageSex : ''}${p.consult ? ' · ' + p.consult : ''}`;
-  const script = generatePresentationScript(p);
-  $('#presContent').textContent = script;
   $('#presStatus').style.display = 'none';
+  renderPresModeContent();
   $('#presentModal').hidden = false;
   $('#presContent').focus();
+}
+
+if($('#presTabs')){
+  on($('#presTabs'), 'click', e => {
+    const b = e.target.closest('[data-mode]');
+    if(!b) return;
+    currentPresMode = b.dataset.mode;
+    renderPresModeContent();
+  });
 }
 
 on($('#presClose'), 'click', () => {
@@ -4618,15 +5430,8 @@ on($('#presDoneBtn'), 'click', () => {
 });
 on($('#presCopyBtn'), 'click', () => {
   const text = $('#presContent').textContent;
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(text).then(()=>{
-      toast(`Copied 1-minute presentation for ${currentPresPatient ? currentPresPatient.label : ''}`);
-    }).catch(()=>{
-      fallbackCopy(text, currentPresPatient ? currentPresPatient.label : '');
-    });
-  } else {
-    fallbackCopy(text, currentPresPatient ? currentPresPatient.label : '');
-  }
+  const lbl = currentPresMode === 'progress' ? 'Progress Note' : (currentPresMode === 'ipass' ? 'I-PASS Sign-Out' : 'Presentation');
+  copyTextToClipboard(text, `Copied ${lbl} for ${currentPresPatient ? currentPresPatient.label : ''}`);
 });
 on($('#presSpeakBtn'), 'click', () => {
   if(!window.speechSynthesis){
@@ -4652,11 +5457,11 @@ on($('#presAiBtn'), 'click', async () => {
   const key = await ensureAIKey();
   if(!key) return;
   const statusEl = $('#presStatus');
-  statusEl.textContent = 'Generating polished AI presentation...';
+  statusEl.textContent = 'Generating polished AI text...';
   statusEl.style.display = 'block';
   $('#presAiBtn').disabled = true;
   try{
-    const aiText = await generatePresentationAI(currentPresPatient);
+    const aiText = await generatePresentationAI(currentPresPatient, currentPresMode);
     $('#presContent').textContent = aiText;
     statusEl.textContent = 'Polished with AI!';
     setTimeout(() => { statusEl.style.display = 'none'; }, 3000);
@@ -4981,6 +5786,7 @@ on($('#aiKeySave'),'click',()=>{
     toast('AI keys cleared for this browser', 'ok');
   }
   closeAIKeyModal(getAIKey());
+  render();
 });
 on($('#impFile'),'change', async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f) return;
@@ -4988,9 +5794,13 @@ on($('#impFile'),'change', async e=>{
     const file=JSON.parse(await f.text());
     if(file.app!=='rounding-list-v2' || !Array.isArray(file.patients)) throw new Error('not a rounding backup');
     if(!confirm(`Restore ${file.patients.length} patients from ${file.when?file.when.slice(0,10):'backup'}? This REPLACES the current list.`)) return;
-    state={patients:file.patients, team:Array.isArray(file.team)?file.team:(state.team||[])};
-    // backfill newer fields onto older backups
-    state.patients.forEach(p=>migrate(p));
+    normalizeLoadedState({
+      patients: file.patients,
+      team: Array.isArray(file.team) ? file.team : (state.team || []),
+      archive: Array.isArray(file.archive) ? file.archive : (state.archive || []),
+      settings: file.settings || state.settings || { timestamps: true },
+      lastRollover: file.lastRollover || state.lastRollover || ''
+    });
     save(true); render();
     toast('Backup restored');
   }catch(err){ console.error(err); toast('Could not open that backup file','err'); }
@@ -5095,6 +5905,7 @@ window.triggerDataExchange = function() {
   
   const pin = $('#tr_receive_pin');
   if (pin) pin.value = '';
+  if (typeof updateLiveSyncStatusUI === 'function') updateLiveSyncStatusUI();
 };
 
 function closeCloudSyncModal() {
@@ -5250,7 +6061,7 @@ function showImportCloudData(data) {
   }
   
   const listHtml = data.patients.map(p => {
-    const rm = esc(p.room || 'No Room');
+    const rm = esc(p.label || p.room || 'No Room');
     const nm = esc(p.name || 'Unnamed');
     const todosCount = (p.todos || []).filter(t => !t.done).length;
     return `
@@ -5268,13 +6079,12 @@ function showImportCloudData(data) {
   prev.innerHTML = listHtml;
 }
 
-
-
 function doCloudSyncMerge() {
   if (!_pendingIncomingData) return;
   const inc = _pendingIncomingData.patients || [];
   let added = 0, updated = 0;
   inc.forEach(p => {
+    migrate(p);
     const existing = state.patients.find(x => x.id === p.id);
     if (existing) { Object.assign(existing, p); updated++; }
     else { state.patients.push(p); added++; }
@@ -5292,11 +6102,242 @@ function doCloudSyncMerge() {
 function doCloudSyncReplace() {
   if (!_pendingIncomingData) return;
   if (!confirm('This will DELETE your current patient list and replace it completely with the downloaded list. Are you sure?')) return;
-  state.patients = _pendingIncomingData.patients || [];
-  if (_pendingIncomingData.team) state.team = _pendingIncomingData.team;
-  save(); render();
+  normalizeLoadedState({
+    patients: _pendingIncomingData.patients || [],
+    team: _pendingIncomingData.team || [],
+    archive: Array.isArray(_pendingIncomingData.archive) ? _pendingIncomingData.archive : (state.archive || []),
+    settings: _pendingIncomingData.settings || state.settings || { timestamps: true },
+    lastRollover: _pendingIncomingData.lastRollover || ''
+  });
+  save(true); render();
   closeCloudSyncModal();
   toast('List replaced successfully', 'ok');
+}
+
+// ================= LIVE PAIRED SYNC (MAC <-> IPAD MINI VIA ENCRYPTED NTFY) =================
+const LS_SYNC_CODE = 'rl_live_sync_code';
+const LS_SYNC_REV = 'rl_live_sync_rev';
+const LS_DEVICE_ID = 'rl_device_id';
+function getOrCreateDeviceId(){
+  try{
+    let id = localStorage.getItem(LS_DEVICE_ID);
+    if(!id){ id = uid(); localStorage.setItem(LS_DEVICE_ID, id); }
+    return id;
+  }catch(_){ return uid(); }
+}
+const DEVICE_ID = getOrCreateDeviceId();
+let _cachedLiveKey = null;
+let _liveSyncPushTimer = null;
+let _liveSyncEventSource = null;
+let _liveSyncInitDone = false;
+
+function getLiveSyncCode(){
+  try{ return (localStorage.getItem(LS_SYNC_CODE) || '').trim().toUpperCase(); }
+  catch(_){ return ''; }
+}
+function setLiveSyncCode(code){
+  try{
+    const c = (code || '').trim().toUpperCase();
+    if(c) localStorage.setItem(LS_SYNC_CODE, c);
+    else {
+      localStorage.removeItem(LS_SYNC_CODE);
+      localStorage.removeItem(LS_SYNC_REV);
+    }
+    _cachedLiveKey = null;
+  }catch(_){}
+}
+async function getLiveSyncTopic(code){
+  const enc = new TextEncoder();
+  const hash = await crypto.subtle.digest('SHA-256', enc.encode('rounding-live-v1-' + code));
+  return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('').substring(0, 32);
+}
+async function getCachedLiveEncryptionKey(code){
+  if(_cachedLiveKey && _cachedLiveKey.code === code) return _cachedLiveKey.key;
+  const key = await getEncryptionKey(code, 'rounding-live-salt-v1');
+  _cachedLiveKey = { code, key };
+  return key;
+}
+async function encryptWithKey(payloadStr, key){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = new TextEncoder().encode(payloadStr);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data);
+  const combined = new Uint8Array(iv.byteLength + ct.byteLength);
+  combined.set(iv, 0);
+  combined.set(new Uint8Array(ct), iv.byteLength);
+  return arrayBufferToBase64(combined.buffer);
+}
+async function decryptWithKey(base64Str, key){
+  const combined = new Uint8Array(base64ToArrayBuffer(base64Str));
+  const iv = combined.slice(0, 12);
+  const ct = combined.slice(12);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+  return new TextDecoder().decode(pt);
+}
+function updateLiveSyncStatusUI(mode, msg){
+  const code = getLiveSyncCode();
+  const pill = $('#syncStatusPill');
+  const txt = $('#syncStatusTxt');
+  const badge = $('#mmSyncBadge');
+  const setupBox = $('#ls_setup_box');
+  const activeBox = $('#ls_active_box');
+  const codeDisp = $('#ls_code_disp');
+  const statusMsg = $('#ls_status_msg');
+
+  if(badge){
+    badge.textContent = code ? 'Live' : 'Sync';
+    badge.className = 'mm-badge' + (code ? ' ready' : '');
+  }
+  if(setupBox) setupBox.hidden = !!code;
+  if(activeBox) activeBox.hidden = !code;
+  if(codeDisp) codeDisp.textContent = code;
+  if(pill){
+    pill.hidden = !code;
+    pill.classList.remove('syncing', 'err');
+    if(mode === 'syncing') pill.classList.add('syncing');
+    else if(mode === 'err') pill.classList.add('err');
+  }
+  if(txt) txt.textContent = msg || (mode === 'syncing' ? 'Syncing…' : (mode === 'err' ? 'Sync offline' : 'Synced'));
+  if(statusMsg){
+    statusMsg.textContent = msg || (code ? 'Live sync active across paired devices' : '');
+    statusMsg.style.color = mode === 'err' ? 'var(--bad)' : (mode === 'syncing' ? 'var(--warn)' : 'var(--ok)');
+  }
+}
+function scheduleLiveSyncPush(){
+  const code = getLiveSyncCode();
+  if(!code) return;
+  updateLiveSyncStatusUI('syncing', 'Syncing…');
+  clearTimeout(_liveSyncPushTimer);
+  _liveSyncPushTimer = setTimeout(() => { liveSyncPush(); }, 1200);
+}
+async function liveSyncPush(){
+  const code = getLiveSyncCode();
+  if(!code) return;
+  updateLiveSyncStatusUI('syncing', 'Syncing…');
+  try{
+    const rev = Date.now();
+    const payload = {
+      app: 'rounding-list-v2',
+      rev,
+      deviceId: DEVICE_ID,
+      patients: state.patients,
+      team: state.team || [],
+      archive: state.archive || [],
+      settings: state.settings || { timestamps: true },
+      lastRollover: state.lastRollover || ''
+    };
+    const key = await getCachedLiveEncryptionKey(code);
+    const encrypted = await encryptWithKey(JSON.stringify(payload), key);
+    const topic = await getLiveSyncTopic(code);
+    localStorage.setItem(LS_SYNC_REV, String(rev));
+    const res = await fetch(NTFY_BASE + topic, { method: 'POST', body: encrypted });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    updateLiveSyncStatusUI('ok', 'Synced');
+  } catch(e){
+    console.warn('Live sync push error:', e);
+    updateLiveSyncStatusUI('err', 'Sync retry');
+  }
+}
+async function applyLiveSyncEnvelope(encStr){
+  const code = getLiveSyncCode();
+  if(!code || !encStr) return false;
+  try{
+    const key = await getCachedLiveEncryptionKey(code);
+    const jsonStr = await decryptWithKey(encStr, key);
+    const data = JSON.parse(jsonStr);
+    if(data.app !== 'rounding-list-v2') return false;
+    if(data.deviceId === DEVICE_ID) return false;
+    const lastRev = parseInt(localStorage.getItem(LS_SYNC_REV) || '0', 10);
+    if(data.rev && data.rev <= lastRev) return false;
+    if(data.rev) localStorage.setItem(LS_SYNC_REV, String(data.rev));
+    normalizeLoadedState({
+      patients: data.patients || [],
+      team: data.team || [],
+      archive: Array.isArray(data.archive) ? data.archive : (state.archive || []),
+      settings: data.settings || state.settings || { timestamps: true },
+      lastRollover: data.lastRollover || ''
+    });
+    save(true, { skipSync: true });
+    render();
+    updateLiveSyncStatusUI('ok', 'Synced');
+    toast('Synced update from paired device', 'ok');
+    return true;
+  } catch(e){
+    console.warn('Live sync decode error:', e);
+    return false;
+  }
+}
+async function extractNtfyPayload(ev){
+  if(!ev || ev.event !== 'message') return null;
+  if(ev.attachment && ev.attachment.url){
+    const r = await fetch(ev.attachment.url);
+    return await r.text();
+  }
+  return ev.message || null;
+}
+async function liveSyncPullOnce(){
+  const code = getLiveSyncCode();
+  if(!code) return;
+  try{
+    const topic = await getLiveSyncTopic(code);
+    const res = await fetch(NTFY_BASE + topic + '/json?poll=1&since=24h');
+    if(!res.ok) return;
+    const lines = (await res.text()).trim().split('\n').filter(Boolean);
+    for(let i = lines.length - 1; i >= 0; i--){
+      try{
+        const ev = JSON.parse(lines[i]);
+        const payload = await extractNtfyPayload(ev);
+        if(payload){
+          await applyLiveSyncEnvelope(payload);
+          break;
+        }
+      }catch(_){}
+    }
+    updateLiveSyncStatusUI('ok', 'Synced');
+  } catch(e){
+    updateLiveSyncStatusUI('err', 'Sync offline');
+  }
+}
+function stopLiveSyncStream(){
+  if(_liveSyncEventSource){
+    try{ _liveSyncEventSource.close(); }catch(_){}
+    _liveSyncEventSource = null;
+  }
+}
+async function startLiveSyncStream(){
+  stopLiveSyncStream();
+  const code = getLiveSyncCode();
+  if(!code) return;
+  try{
+    const topic = await getLiveSyncTopic(code);
+    await liveSyncPullOnce();
+    const es = new EventSource(NTFY_BASE + topic + '/sse?since=10m');
+    es.onmessage = async (msg) => {
+      try{
+        const ev = JSON.parse(msg.data);
+        const payload = await extractNtfyPayload(ev);
+        if(payload) await applyLiveSyncEnvelope(payload);
+      }catch(_){}
+    };
+    es.onerror = () => {
+      updateLiveSyncStatusUI('err', 'Reconnecting…');
+    };
+    _liveSyncEventSource = es;
+  }catch(_){}
+}
+function initLiveSync(){
+  if(!_liveSyncInitDone){
+    _liveSyncInitDone = true;
+    document.addEventListener('visibilitychange', () => {
+      if(document.visibilityState === 'visible' && getLiveSyncCode()){
+        liveSyncPullOnce();
+      }
+    });
+    window.addEventListener('online', () => {
+      if(getLiveSyncCode()) startLiveSyncStream();
+    });
+  }
+  updateLiveSyncStatusUI();
+  if(getLiveSyncCode()) startLiveSyncStream();
 }
 
 async function handleAppRefresh() {
@@ -5321,7 +6362,6 @@ async function handleAppRefresh() {
 }
 
 // Global bindings for inline onclicks
-
 window.closeCloudSyncModal = closeCloudSyncModal;
 window.doCloudSyncSend = doCloudSyncSend;
 window.showCloudSyncReceive = showCloudSyncReceive;
@@ -5331,6 +6371,42 @@ window.doCloudSyncReplace = doCloudSyncReplace;
 window.handleAppRefresh = handleAppRefresh;
 
 // Event Listeners (as well as inline onclicks)
+if ($('#syncStatusPill')) on($('#syncStatusPill'), 'click', triggerDataExchange);
+if ($('#ls_gen_btn')) on($('#ls_gen_btn'), 'click', () => {
+  const c = generateRandomCode(4) + '-' + generateRandomCode(4) + '-' + generateRandomCode(4);
+  if ($('#ls_code_inp')) { $('#ls_code_inp').value = c; $('#ls_code_inp').focus(); }
+});
+if ($('#ls_enable_btn')) on($('#ls_enable_btn'), 'click', async () => {
+  const raw = ($('#ls_code_inp')?.value || '').trim().toUpperCase();
+  if (raw.replace(/[^A-Z0-9]/g, '').length < 6) {
+    toast('Enter a sync code with at least 6 letters/numbers (or click Generate)', 'err');
+    $('#ls_code_inp')?.focus();
+    return;
+  }
+  setLiveSyncCode(raw);
+  updateLiveSyncStatusUI('syncing', 'Connecting…');
+  await startLiveSyncStream();
+  if (state.patients.length || (state.team && state.team.length)) {
+    await liveSyncPush();
+  }
+  toast('Live Paired Sync enabled', 'ok');
+});
+if ($('#ls_code_copy')) on($('#ls_code_copy'), 'click', () => {
+  const code = getLiveSyncCode();
+  if (code) copyTextToClipboard(code, 'Copied Private Sync Code');
+});
+if ($('#ls_sync_now_btn')) on($('#ls_sync_now_btn'), 'click', async () => {
+  await liveSyncPullOnce();
+  await liveSyncPush();
+  toast('Sync complete', 'ok');
+});
+if ($('#ls_disable_btn')) on($('#ls_disable_btn'), 'click', () => {
+  if (!confirm('Turn off Live Paired Sync on this device? Your local patients will stay on this device.')) return;
+  stopLiveSyncStream();
+  setLiveSyncCode('');
+  updateLiveSyncStatusUI();
+  toast('Live Sync turned off on this device');
+});
 if ($('#dr_exchange_close')) on($('#dr_exchange_close'), 'click', closeCloudSyncModal);
 if ($('#dr_exchange_sendBtn')) on($('#dr_exchange_sendBtn'), 'click', doCloudSyncSend);
 if ($('#dr_exchange_receiveBtn')) on($('#dr_exchange_receiveBtn'), 'click', showCloudSyncReceive);
