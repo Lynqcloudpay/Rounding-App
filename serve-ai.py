@@ -528,13 +528,29 @@ def call_llm(full_prompt, transcript_text, cfg=None):
                 payload["max_tokens"] = 4096
                 if use_fast_nvidia:
                     payload["chat_template_kwargs"] = {"enable_thinking": False}
-            if use_json_format:
+            if use_json_format and prov["id"] != "nvidia":
                 payload["response_format"] = {"type": "json_object"}
             req = urllib.request.Request(
                 prov["url"], data=json.dumps(payload).encode(), headers=headers
             )
             with urllib.request.urlopen(req, timeout=90) as resp:
                 return json.loads(resp.read().decode())
+
+        def extract_openai_text(resp_data):
+            msg = (resp_data.get("choices") or [{}])[0].get("message") or {}
+            def read_part(val):
+                if isinstance(val, str):
+                    return val
+                if isinstance(val, list):
+                    return "\n".join(
+                        p if isinstance(p, str) else str(p.get("text") or p.get("content") or "")
+                        for p in val
+                    )
+                return ""
+            primary = strip_thinking_tags(read_part(msg.get("content")))
+            if primary:
+                return primary
+            return strip_thinking_tags(read_part(msg.get("reasoning_content")) or read_part(msg.get("reasoning")))
 
         try:
             try:
@@ -548,7 +564,10 @@ def call_llm(full_prompt, transcript_text, cfg=None):
                 else:
                     raise RuntimeError(f"{prov['label']} error {e.code}: {err_body[:300]}")
 
-            content = strip_thinking_tags(data["choices"][0]["message"]["content"])
+            content = extract_openai_text(data)
+            if not content and prov["id"] == "nvidia":
+                data = send_request(False, False)
+                content = extract_openai_text(data)
             m = re.search(r"\{.*\}", content, re.S)
             fields = json.loads(m.group(0)) if m else json.loads(content)
             return fields, prov["id"]

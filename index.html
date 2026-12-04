@@ -3429,6 +3429,21 @@ function stripThinkingTags(text){
   return String(text || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
 }
 
+function extractOpenAIMessageText(data){
+  const msg = data?.choices?.[0]?.message || {};
+  const readPart = (val) => {
+    if(typeof val === 'string') return val;
+    if(Array.isArray(val)){
+      return val.map(p => (typeof p === 'string' ? p : (p?.text || p?.content || ''))).join('\n');
+    }
+    return '';
+  };
+  const primary = stripThinkingTags(readPart(msg.content));
+  if(primary) return primary;
+  const reasoning = stripThinkingTags(readPart(msg.reasoning_content) || readPart(msg.reasoning));
+  return reasoning;
+}
+
 // ---- Unified chat request with official Anthropic SDK (Messages API + custom Base URL & headers), NVIDIA NIM, OpenRouter/OpenAI Gateway & Ollama Cloud + automatic fallback ----
 async function callAIChat({ messages, temperature = 0.1, jsonMode = false, timeoutMs = 150000, maxTokens = 4096 }){
   const providers = getConfiguredProviders();
@@ -3516,7 +3531,7 @@ async function callAIChat({ messages, temperature = 0.1, jsonMode = false, timeo
         temperature
       };
       if(maxTokens && (prov.id === 'nvidia' || maxTokens !== 4096)) payload.max_tokens = maxTokens;
-      if(useJsonMode) payload.response_format = { type: 'json_object' };
+      if(useJsonMode && prov.id !== 'nvidia') payload.response_format = { type: 'json_object' };
       if(prov.id === 'nvidia' && useFastNvidia && getNvidiaFastMode()){
         payload.chat_template_kwargs = { enable_thinking: false };
       }
@@ -3538,9 +3553,9 @@ async function callAIChat({ messages, temperature = 0.1, jsonMode = false, timeo
       }
     };
 
-    const directOpenAI = async () => {
-      let r = await runOnce(jsonMode, true);
-      if((jsonMode || (prov.id === 'nvidia' && getNvidiaFastMode())) && r.status === 400){
+    const directOpenAI = async (useJsonMode = jsonMode, useFastNvidia = true) => {
+      let r = await runOnce(useJsonMode, useFastNvidia);
+      if((useJsonMode || (prov.id === 'nvidia' && useFastNvidia && getNvidiaFastMode())) && r.status === 400){
         const errPreview = await r.text();
         if(/chat_template_kwargs|enable_thinking|response_format|json_object|structured|not supported|unsupported|unknown|unrecognized|extra/i.test(errPreview)){
           console.warn('[AI] ' + prov.label + ' rejected optional parameters; retrying without them');
@@ -3575,26 +3590,36 @@ async function callAIChat({ messages, temperature = 0.1, jsonMode = false, timeo
 
     try{
       const useOpenAIProxyRoute = prov.id === 'nvidia' || (prov.id === 'openrouter' && (prov.url || OPENROUTER_URL) !== OPENROUTER_URL);
-      let data, via = 'direct';
-      if(useOpenAIProxyRoute){
-        const routed = await routeGatewayRequest({
-          localEndpoint: '/api/openai',
-          vercelEndpoint: 'https://rounding-list-app.vercel.app/api/openai',
-          isCustomGateway: true,
-          targetUrl: prov.url,
-          directFn: directOpenAI,
-          proxyFn: (ep) => callOpenAIViaProxy(ep, prov, makeBodyObj(jsonMode, true), timeoutMs),
-          provLabel: prov.label
-        });
+      const executeAttempt = async (useJson, useFastNv) => {
+        if(useOpenAIProxyRoute){
+          return await routeGatewayRequest({
+            localEndpoint: '/api/openai',
+            vercelEndpoint: 'https://rounding-list-app.vercel.app/api/openai',
+            isCustomGateway: true,
+            targetUrl: prov.url,
+            directFn: () => directOpenAI(useJson, useFastNv),
+            proxyFn: (ep) => callOpenAIViaProxy(ep, prov, makeBodyObj(useJson, useFastNv), timeoutMs),
+            provLabel: prov.label
+          });
+        }
+        return { data: await directOpenAI(useJson, useFastNv), via: 'direct' };
+      };
+
+      let routed = await executeAttempt(jsonMode, true);
+      let data = routed.data;
+      let via = routed.via;
+      let content = extractOpenAIMessageText(data);
+      if(!content && prov.id === 'nvidia' && getNvidiaFastMode()){
+        console.warn('[AI] NVIDIA NIM returned empty content with Fast direct mode; retrying without chat_template_kwargs');
+        routed = await executeAttempt(false, false);
         data = routed.data;
         via = routed.via;
-      } else {
-        data = await directOpenAI();
+        content = extractOpenAIMessageText(data);
       }
-      const content = stripThinkingTags(data?.choices?.[0]?.message?.content || '');
       if(!content){
-        console.error('[AI] Unexpected/empty response from ' + prov.label + ':', JSON.stringify(data).slice(0, 300));
-        throw new Error(prov.label + ' returned an empty response.');
+        const fin = data?.choices?.[0]?.finish_reason;
+        console.error('[AI] Unexpected/empty response from ' + prov.label + (fin ? ' (finish_reason=' + fin + ')' : '') + ':', JSON.stringify(data).slice(0, 300));
+        throw new Error(prov.label + ' returned an empty response' + (fin ? ' (finish_reason: ' + fin + ')' : '') + '.');
       }
       return { content, provider: prov, via };
     } catch(e){
@@ -3638,9 +3663,36 @@ async function parseTranscript(text, p){
   });
   console.log('[AI] Response via ' + provider.label + ' ('+content.length+' chars):', content.slice(0,200));
   const cleaned = stripThinkingTags(content);
+  const fenced = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if(fenced){
+    const fm = fenced[1].match(/\{[\s\S]*\}/);
+    if(fm){
+      try{ return JSON.parse(fm[0]); }catch(_){}
+    }
+  }
   const m = cleaned.match(/\{[\s\S]*\}/);
-  if(!m) throw new Error('Could not parse AI response as JSON. Try dictating again.');
-  return JSON.parse(m[0]);
+  if(m){
+    try{ return JSON.parse(m[0]); }catch(_){}
+  }
+  // Fallback: scan balanced top-level {...} objects from the end
+  let depth = 0, endIdx = -1, inStr = false, esc = false;
+  for(let idx = cleaned.length - 1; idx >= 0; idx--){
+    const ch = cleaned[idx];
+    if(esc){ esc = false; continue; }
+    if(ch === '"' && (idx === 0 || cleaned[idx - 1] !== '\\')){ inStr = !inStr; continue; }
+    if(inStr) continue;
+    if(ch === '}'){
+      if(depth === 0) endIdx = idx;
+      depth++;
+    } else if(ch === '{'){
+      depth--;
+      if(depth === 0 && endIdx !== -1){
+        try{ return JSON.parse(cleaned.slice(idx, endIdx + 1)); }catch(_){}
+        endIdx = -1;
+      }
+    }
+  }
+  throw new Error('Could not parse AI response as JSON. Try dictating again.');
 }
 
 function recBanner(on, label){
