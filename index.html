@@ -46,512 +46,520 @@
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 :root{
-  --ink:#1a2129;--mut:#6b7681;--line:#dde3e8;--bg:#f2f4f5;--acc:#0e5a72;
-  --ok:#1f7a38;--warn:#9a6600;--bad:#a9221a;--chip:#e9eef1;
+  --bg:#f3f5f8;--surface:#ffffff;--surface-2:#f8fafc;
+  --ink:#0f172a;--ink-2:#334155;--mut:#475569;
+  --line:#e2e8f0;--line-strong:#cbd5e1;
+  --acc:#0f5c73;--acc-hover:#0b4a5e;--acc-soft:#eaf4f7;
+  --ok:#15803d;--ok-soft:#ecfdf5;
+  --warn:#b45309;--warn-soft:#fffbeb;
+  --bad:#b91c1c;--bad-soft:#fef2f2;
+  --ac:#9a3412;--ac-soft:#fff7ed;
+  --chip:#eef2f6;
 }
 html{-webkit-text-size-adjust:100%}
 body{
-  font:11px/1.35 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font:12.5px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums;
-  -webkit-font-smoothing:antialiased;
+  -webkit-font-smoothing:antialiased;caret-color:var(--acc);
 }
+::selection{background:rgba(15,92,115,.18);color:var(--ink)}
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:#94a3b8}
 .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 .muted{color:var(--mut)}
 b{font-weight:600}
 button{font-family:inherit;cursor:pointer}
-:where(button,input,select,textarea):focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+:where(button,input,select,textarea):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
-/* ---------- header ---------- */
+/* ---------- header (single-row calm workbench bar) ---------- */
 #hd{
-  position:sticky;top:0;z-index:20;
-  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
-  background:rgba(255,255,255,.85);
-  backdrop-filter:saturate(180%) blur(20px);
-  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  position:sticky;top:0;z-index:25;
+  min-height:52px;
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  background:rgba(255,255,255,.92);
+  backdrop-filter:saturate(180%) blur(18px);
+  -webkit-backdrop-filter:saturate(180%) blur(18px);
   border-bottom:1px solid var(--line);
-  padding:max(5px,env(safe-area-inset-top)) 10px 5px;
+  padding:max(7px,env(safe-area-inset-top)) 16px 7px;
 }
-.brand{font-size:11px;font-weight:700;letter-spacing:1.2px;color:var(--acc);white-space:nowrap}
-#today{color:var(--mut);font-weight:400;margin-left:4px;font-family:ui-monospace,Menlo,monospace;font-size:10px}
-#count{background:var(--chip);border-radius:7px;padding:0 6px;font-family:ui-monospace,Menlo,monospace;font-size:9.5px;color:var(--acc);white-space:nowrap}
+.brand{
+  display:inline-flex;align-items:center;gap:7px;
+  font-size:14px;font-weight:700;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;
+}
+.brand-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--acc);
+  box-shadow:0 0 0 3px var(--acc-soft);flex:none;
+}
+#today{color:var(--mut);font-weight:500;margin-left:2px;font-size:11.5px}
+#count{
+  background:var(--chip);border:1px solid var(--line);border-radius:999px;
+  padding:1px 8px;font-family:ui-monospace,Menlo,monospace;font-size:11px;
+  font-weight:600;color:var(--acc);white-space:nowrap;
+}
 #hd .sp{flex:1}
-#q{width:140px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;font-size:11px}
-select{padding:3px 5px;border:1px solid var(--line);border-radius:6px;font-size:11px;background:#fff;color:var(--ink)}
-.btn{padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:11px;color:var(--ink);white-space:nowrap}
-.btn:hover{border-color:#b9c4cc;background:#fafcfc}
+#q{
+  width:210px;padding:5px 11px;border:1px solid var(--line-strong);border-radius:8px;
+  font-size:12px;background:var(--surface-2);color:var(--ink);transition:border-color .15s,background .15s;
+}
+#q:focus{background:#fff;border-color:var(--acc);outline:none}
+#q::placeholder{color:#64748b}
+select{
+  padding:5px 8px;border:1px solid var(--line-strong);border-radius:8px;
+  font-size:12px;background:#fff;color:var(--ink);cursor:pointer;
+}
+.btn{
+  padding:5px 11px;border:1px solid var(--line-strong);border-radius:8px;
+  background:#fff;font-size:12px;font-weight:500;color:var(--ink);white-space:nowrap;
+  transition:background .12s,border-color .12s,transform .1s;
+}
+.btn:hover{border-color:#94a3b8;background:var(--surface-2)}
+.btn:active{transform:scale(.98)}
 .btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn.primary:hover{background:var(--acc-hover);border-color:var(--acc-hover)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 
 /* ---------- demo strip ---------- */
-#demoBar{background:#fdf0d9;color:#7a5100;font-size:11px;padding:4px 10px;display:flex;gap:10px;align-items:center;border-bottom:1px solid #ecd9ae}
-#demoBar button{background:none;border:1px solid #d9bc7f;border-radius:5px;font-size:10px;padding:1px 7px;color:#7a5100}
-
-/* ---------- patient list: one horizontal row per patient, room order ---------- */
-#cards{display:flex;flex-direction:column;gap:5px;padding:6px 8px calc(env(safe-area-inset-bottom) + 8px)}
-.card{
-  position:relative;background:#fff;border:1px solid var(--line);border-radius:6px;
-  padding:5px 9px 4px 9px;min-width:0;
-  box-shadow:0 1px 1px rgba(0,0,0,.03);
-  display:grid;
-  grid-template-columns:210px minmax(220px, 1.25fr) minmax(200px, 1.15fr) minmax(210px, 1.1fr);
-  grid-template-areas:"id info act todo";
-  gap:2px 14px;
-  align-items:start;
+#demoBar{
+  background:var(--warn-soft);color:var(--warn);font-size:12px;padding:6px 16px;
+  display:flex;gap:10px;align-items:center;border-bottom:1px solid #fde68a;
 }
-.card:hover{border-color:#c2cdd5}
+#demoBar button{
+  background:#fff;border:1px solid #fcd34d;border-radius:6px;
+  font-size:11px;font-weight:600;padding:2px 9px;color:var(--warn);
+}
+
+/* ---------- prominent floating + Add Patient button ---------- */
+#fabAdd{
+  position:fixed;
+  right:max(22px,env(safe-area-inset-right));
+  bottom:max(22px,env(safe-area-inset-bottom));
+  z-index:50;
+  width:60px;height:60px;border-radius:50%;border:none;
+  background:var(--acc);color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;
+  box-shadow:0 10px 26px rgba(15,23,42,.24),0 2px 6px rgba(15,23,42,.12);
+  transition:transform .18s cubic-bezier(.22,1,.36,1),background .15s,box-shadow .18s;
+}
+#fabAdd:hover{
+  background:var(--acc-hover);
+  transform:translateY(-2px) scale(1.04);
+  box-shadow:0 14px 30px rgba(15,23,42,.28),0 4px 10px rgba(15,23,42,.14);
+}
+#fabAdd:active{transform:scale(.96)}
+
+/* ---------- patient list: scannable multi-column cards ---------- */
+#cards{
+  max-width:1560px;margin:0 auto;
+  display:flex;flex-direction:column;gap:10px;
+  padding:14px 18px calc(env(safe-area-inset-bottom) + 96px);
+}
+.card{
+  position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px;
+  padding:12px 16px;min-width:0;
+  box-shadow:0 1px 2px rgba(15,23,42,.04),0 3px 10px rgba(15,23,42,.025);
+  display:grid;
+  grid-template-columns:225px minmax(260px,1.35fr) minmax(220px,1fr) minmax(230px,1.05fr);
+  grid-template-areas:"id info act todo";
+  gap:4px 16px;
+  align-items:start;
+  transition:border-color .15s,box-shadow .15s;
+}
+.card:hover{border-color:var(--line-strong);box-shadow:0 2px 6px rgba(15,23,42,.06),0 6px 16px rgba(15,23,42,.035)}
 .z-id{grid-area:id;min-width:0}
 .z-info{grid-area:info;min-width:0}
 .z-act{grid-area:act;min-width:0}
-.z-todo{grid-area:todo;min-width:0;display:flex;flex-direction:column;gap:2px}
+.z-todo{grid-area:todo;min-width:0;display:flex;flex-direction:column;gap:3px}
 
-.id-top{display:flex;align-items:flex-start;justify-content:space-between;gap:4px;min-width:0}
+.id-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;min-width:0}
 .id1{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;flex:1;min-width:0}
-.room{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-weight:700;font-size:13.5px;letter-spacing:-.2px;color:#000}
-.nm{font-weight:700;font-size:12px;color:var(--acc)}
-.as{color:var(--mut);font-size:10px}
-.id2{display:flex;gap:3px;flex-wrap:wrap;margin-top:2px}
-/* consult reason — today's new consult is emerald green, older established consult is slate */
-.idcc{margin-top:2px;font-size:10.5px;font-weight:600;color:#64748b;line-height:1.35}
-.idcc.is-new{color:#15803d;font-weight:700}
+.room{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-weight:700;font-size:15.5px;letter-spacing:-.02em;color:var(--ink)}
+.nm{font-weight:700;font-size:13px;color:var(--acc)}
+.as{color:var(--mut);font-size:11px;font-weight:500}
+.id2{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.idcc{margin-top:4px;font-size:11.5px;font-weight:600;color:#475569;line-height:1.35}
+.idcc.is-new{color:var(--ok);font-weight:700}
 
-/* new consult card highlight */
+/* new consult card highlight (subtle border + soft tint, no thick left bar) */
 .card.new-consult{
-  border-left:3.5px solid #16a34a!important;
-  background:#fbfdfb;
+  border-color:#86efac;
+  background:linear-gradient(180deg,#fafefb 0%,#ffffff 100%);
 }
 
 /* new consult badge / button */
-.bd.new-badge{
-  cursor:pointer;border:none;transition:transform .12s,background .15s;
-}
-.bd.new-badge.is-new{
-  background:#dcfce7;color:#15803d;border:1px solid #86efac;font-weight:800;letter-spacing:.4px;
-}
+.bd.new-badge{cursor:pointer;border:none;transition:transform .12s,background .15s}
+.bd.new-badge.is-new{background:#dcfce7;color:var(--ok);border:1px solid #86efac;font-weight:800;letter-spacing:.4px}
 .bd.new-badge.is-new:hover{background:#bbf7d0;transform:scale(1.05)}
-.bd.new-badge.is-old{
-  background:#f1f5f9;color:#64748b;border:1px dashed #cbd5e1;font-weight:600;
-}
+.bd.new-badge.is-old{background:#f1f5f9;color:#64748b;border:1px dashed #cbd5e1;font-weight:600}
 .bd.new-badge.is-old:hover{background:#e2e8f0;color:var(--acc);border-color:var(--acc);transform:scale(1.05)}
-.bd{display:inline-block;font-size:8.5px;font-weight:600;padding:0 4px;border-radius:3px;background:var(--chip);color:var(--mut);font-family:ui-monospace,Menlo,monospace;letter-spacing:.3px;text-transform:uppercase;white-space:nowrap}
-.bd.dnr{background:#fbe4e1;color:var(--bad)}
-.bd.tele{background:#e7eff3;color:var(--acc)}
+.bd{
+  display:inline-block;font-size:10.5px;font-weight:700;padding:1px 5px;border-radius:4px;
+  background:var(--chip);color:#475569;font-family:ui-monospace,Menlo,monospace;
+  letter-spacing:.3px;text-transform:uppercase;white-space:nowrap;
+}
+.bd.dnr{background:var(--bad-soft);color:var(--bad)}
+.bd.tele{background:var(--acc-soft);color:var(--acc)}
 
-/* ---------- team initial badges (strictly to the left of room number) ---------- */
+/* ---------- team initial badges ---------- */
 .team-initial-badge{
   display:inline-flex;align-items:center;justify-content:center;
-  width:18px;height:18px;border-radius:4px;
+  width:20px;height:20px;border-radius:5px;
   font-family:ui-monospace,"SF Mono",Menlo,monospace;
   font-weight:800;font-size:11px;line-height:1;
   text-transform:uppercase;flex:none;cursor:pointer;
   user-select:none;margin-right:2px;vertical-align:middle;
-  box-shadow:0 1px 2px rgba(0,0,0,.15);
+  box-shadow:0 1px 2px rgba(15,23,42,.15);
 }
-.team-initial-badge:hover{transform:scale(1.1);box-shadow:0 2px 5px rgba(0,0,0,.25)}
+.team-initial-badge:hover{transform:scale(1.1);box-shadow:0 2px 5px rgba(15,23,42,.22)}
 .team-initial-badge:active{transform:scale(.94)}
 .team-initial-badge.unassigned{
   background:#f1f5f9;color:#94a3b8;border:1px dashed #cbd5e1;
   box-shadow:none;font-weight:700;font-size:11px;
 }
-.team-initial-badge.unassigned:hover{
-  background:#e2e8f0;color:var(--acc);border-color:var(--acc);
+.team-initial-badge.unassigned:hover{background:#e2e8f0;color:var(--acc);border-color:var(--acc)}
+
+/* ---------- tools toolbar ---------- */
+.tools{display:flex;align-items:center;gap:2px;flex:none;opacity:1}
+.tools button{
+  border:none;background:none;color:#94a3b8;font-size:12px;line-height:1;
+  padding:4px;cursor:pointer;display:inline-flex;align-items:center;border-radius:5px;
+  transition:color .12s,background .12s;
 }
+.tools button:hover{color:var(--acc);background:var(--acc-soft)}
+.tools .del-btn:hover{color:var(--bad)!important;background:var(--bad-soft)}
+.tools .copy-btn:hover{color:var(--acc)!important;background:var(--acc-soft)}
+.tools .pres-btn:hover{color:var(--acc)!important;background:var(--acc-soft)}
+.tools .edt-btn:hover{color:var(--acc)!important;background:var(--acc-soft)}
 
-/* ---------- tools toolbar (always visible) ---------- */
-.tools{display:flex;align-items:center;gap:3px;flex:none;opacity:1}
-.tools button{border:none;background:none;color:#8b96a0;font-size:11px;line-height:1;padding:2px 3.5px;cursor:pointer;display:inline-flex;align-items:center;border-radius:3px;transition:color .12s,background .12s}
-.tools button:hover{color:var(--acc);background:#eef4f6}
-.tools .del-btn:hover{color:var(--bad)!important;background:#fbe4e1}
-.tools .copy-btn:hover{color:var(--acc)!important;background:#eef4f6}
-.tools .pres-btn:hover{color:#7048c8!important;background:#f5f3ff}
-.tools .edt-btn:hover{color:var(--acc)!important;background:#eef4f6}
+#kbdModal{position:fixed;inset:0;background:rgba(15,23,42,.48);backdrop-filter:blur(3px);z-index:75;display:flex;align-items:center;justify-content:center;padding:16px}
 
-/* quick-add bar */
-#quickAdd{display:flex;gap:5px;padding:6px 8px 0;align-items:center}
-#quickAdd input{padding:4px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px;background:#fff;color:var(--ink);font-family:inherit}
-#quickAdd input::placeholder{color:#b6c1c9}
-#quickAdd .qa-room{width:80px;font-family:ui-monospace,Menlo,monospace;font-weight:700}
-#quickAdd .qa-name{width:140px}
-#quickAdd .qa-consult{flex:1;min-width:100px}
-#quickAdd button{flex:none}
-#kbdModal{position:fixed;inset:0;background:rgba(20,28,36,.4);z-index:70;display:flex;align-items:center;justify-content:center}
+/* dx one-liner */
+.dx{font-weight:600;font-size:12.5px;line-height:1.4;color:var(--ink);margin-bottom:5px}
 
-/* dx one-liner; the consult reason lives in the identity zone */
-.dx{font-weight:600;font-size:11px;line-height:1.45;margin-bottom:1px}
+/* past medical history chips */
+.idpm{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.pm{font-size:11px;font-weight:600;padding:1px 6px;border-radius:4px;background:var(--chip);color:var(--ink-2);white-space:nowrap}
+.pmadd{border:none;background:none;color:#94a3b8;font-size:11px;line-height:1;padding:1px 4px;font-weight:700;cursor:pointer;border-radius:4px}
+.pmadd:hover{color:var(--acc);background:var(--acc-soft)}
+.idpm .inline-edt{width:130px;flex:none}
 
-/* past medical history — small gray tags under the consult line */
-.idpm{display:flex;gap:3px;flex-wrap:wrap;margin-top:2px}
-.pm{font-size:8.5px;font-weight:600;padding:0 4px;border-radius:3px;background:#eef2f5;color:#4a545d;white-space:nowrap}
-.pmadd{border:none;background:none;color:#b6c1c9;font-size:10px;line-height:1;padding:0 3px;font-weight:700;cursor:pointer}
-.pmadd:hover{color:var(--acc)}
-.idpm .inline-edt{width:120px;flex:none}
-/* meds line */
-.kv.meds .v{color:#2a333c}
-/* anticoagulants / antiplatelets pop out of the meds line */
-.acap{color:#7048c8;font-weight:700}
-/* today's log entry (vs dim older days) */
+/* meds & anticoagulation highlight */
+.kv.meds .v{color:var(--ink)}
+.acap{color:var(--ac);background:var(--ac-soft);padding:0 4px;border-radius:4px;font-weight:600}
 .logt .k{color:var(--acc)}
 
-/* click-to-edit lines: vitals, echo, cath, meds, Δ, and past-day history */
+/* click-to-edit lines */
 .edt{cursor:text}
-.edt:hover{background:#f2f6f8;border-radius:2px}
-.inline-edt{width:100%;font:inherit;font-size:10.5px;color:#1a2129;border:1px solid var(--acc);border-radius:3px;padding:0 3px;background:#fff}
-.hist .inline-edt{font-size:10px}
-/* structured edit: one small labeled box per value (HR, BP, Cr… / EF + finding) */
-.vedt{display:flex;flex-wrap:wrap;gap:3px 8px;align-items:center}
-.vi{display:inline-flex;align-items:baseline;gap:3px;font-size:8.5px;font-weight:700;color:#8a929a;text-transform:uppercase;letter-spacing:.03em}
-.vi .inline-edt{width:52px}
-.vi.wide .inline-edt{width:120px}
-.inline-edt.res{margin-top:2px;font-size:10px}
+.edt:hover{background:#f1f5f9;border-radius:3px}
+.inline-edt{width:100%;font:inherit;font-size:11.5px;color:var(--ink);border:1px solid var(--acc);border-radius:4px;padding:1px 5px;background:#fff}
+.hist .inline-edt{font-size:11px}
+.vedt{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.vi{display:inline-flex;align-items:baseline;gap:4px;font-size:9px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+.vi .inline-edt{width:56px}
+.vi.wide .inline-edt{width:130px}
+.inline-edt.res{margin-top:3px;font-size:11px}
 
-/* label:value rows — the census-sheet core */
-.kv{display:flex;gap:5px;align-items:baseline;padding:1px 0;min-width:0}
-.k{flex:none;width:34px;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#8b96a0}
-.v{flex:1;min-width:0;font-size:10.5px;line-height:1.35;color:#2a333c;overflow-wrap:break-word}
-.v .sn{color:#4a545d}
-.vit .v{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:9.5px;color:#39424b}
+/* label:value rows */
+.kv{display:flex;gap:7px;align-items:baseline;padding:2px 0;min-width:0}
+.k{flex:none;width:44px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.v{flex:1;min-width:0;font-size:12px;line-height:1.45;color:#1e293b;overflow-wrap:break-word}
+.v .sn{color:#475569}
+.vit .v{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11px;color:#334155}
 
-/* activity zone: hairline between today's items and older history */
-.z-act .histgrp{border-top:1px solid #edf1f3;margin-top:3px;padding-top:2px}
-.z-todo .ft{margin-top:auto;padding-top:4px}
+.z-act .histgrp{border-top:1px solid #edf1f5;margin-top:4px;padding-top:3px}
+.z-todo .ft{margin-top:auto;padding-top:6px}
 
 /* responsive grid layout */
-@media (min-width:920px){
+@media (min-width:960px){
   .card{
-    grid-template-columns:210px minmax(220px, 1.25fr) minmax(200px, 1.15fr) minmax(210px, 1.1fr);
+    grid-template-columns:225px minmax(260px,1.35fr) minmax(220px,1fr) minmax(230px,1.05fr);
     grid-template-areas:"id info act todo";
-    gap:2px 14px;
+    gap:4px 16px;
   }
+  .z-act,.z-todo{border-left:1px solid #f1f5f9;padding-left:14px}
 }
-@media (min-width:681px) and (max-width:919px){
+@media (min-width:681px) and (max-width:959px){
   .card{
-    grid-template-columns:205px minmax(0,1.2fr) minmax(0,1.15fr);
+    grid-template-columns:215px minmax(0,1.2fr) minmax(0,1.1fr);
     grid-template-rows:max-content max-content;
     grid-template-areas:"id info act" "id info todo";
-    gap:3px 12px;
+    gap:6px 14px;
   }
 }
 @media (max-width:680px){
   .card{
     grid-template-columns:1fr;
     grid-template-areas:"id" "info" "act" "todo";
-    gap:5px;
-    padding:6px 8px;
+    gap:8px;
+    padding:12px;
   }
 }
 
 /* bullet list styling for today / history log */
-.log-list{display:flex;flex-direction:column;gap:1.5px;width:100%}
-.log-item{display:flex;align-items:flex-start;gap:3px;font-size:10.5px;line-height:1.35;min-width:0;padding:1px 0}
+.log-list{display:flex;flex-direction:column;gap:2.5px;width:100%}
+.log-item{display:flex;align-items:flex-start;gap:4px;font-size:12px;line-height:1.42;min-width:0;padding:1px 0}
 .log-item .log-text{flex:1;min-width:0;overflow-wrap:break-word;color:#1e293b}
 
-/* Minimalist back-arrow button on individual bullet points (no boxes/borders) */
-.btn-back-arrow{border:none;background:none;color:#94a3b8;cursor:pointer;padding:1px 2px;margin:0 2px 0 0;display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:1;opacity:.65;transition:all .15s ease}
-.card:hover .btn-back-arrow{opacity:.85}
+.btn-back-arrow{border:none;background:none;color:#94a3b8;cursor:pointer;padding:2px;margin:1px 2px 0 0;display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:1;opacity:.65;transition:all .15s ease}
+.card:hover .btn-back-arrow{opacity:.9}
 .btn-back-arrow:hover{color:var(--acc);opacity:1;transform:translateX(-1.5px)}
-.btn-item-del{border:none;background:none;color:#cbd5e1;font-size:9.5px;line-height:1;padding:1px 2px;cursor:pointer;flex:none;margin-left:2px;opacity:0;transition:opacity .15s ease, color .15s ease}
-.log-item:hover .btn-item-del{opacity:.8}
+.btn-item-del{border:none;background:none;color:#cbd5e1;font-size:11px;line-height:1;padding:1px 3px;cursor:pointer;flex:none;margin-left:2px;opacity:0;transition:opacity .15s ease,color .15s ease}
+.log-item:hover .btn-item-del{opacity:.85}
 .btn-item-del:hover{opacity:1;color:var(--bad)}
 @media (pointer:coarse){
-  .btn-back-arrow{padding:2px 4px;margin-right:2px;opacity:.85}
-  .btn-item-del{opacity:.6;font-size:11px;padding:2px 4px}
+  .btn-back-arrow{padding:3px 5px;margin-right:2px;opacity:.85}
+  .btn-item-del{opacity:.65;font-size:12px;padding:2px 5px}
 }
 
-/* to-do rows */
-.td{display:flex;gap:5px;align-items:flex-start;padding:1.5px 0}
-.td input{width:12px;height:12px;accent-color:var(--acc);flex:none;margin-top:2px}
-.td span{flex:1;min-width:0;font-size:10.5px;line-height:1.35;overflow-wrap:break-word;color:var(--bad)}
-.td.done span{color:#98a2ab;text-decoration:line-through}
-.td .x{opacity:0;border:none;background:none;color:#c3ccd2;font-size:10px;line-height:1;padding:1px 3px;flex:none;cursor:pointer}
+/* to-do rows (calm dark slate for active items, muted strike for done) */
+.td{display:flex;gap:6px;align-items:flex-start;padding:2px 0}
+.td input{width:13px;height:13px;accent-color:var(--acc);flex:none;margin-top:3px;cursor:pointer}
+.td span{flex:1;min-width:0;font-size:12px;line-height:1.42;overflow-wrap:break-word;color:var(--ink);font-weight:500}
+.td.done span{color:#94a3b8;text-decoration:line-through;font-weight:400}
+.td .x{opacity:0;border:none;background:none;color:#cbd5e1;font-size:11px;line-height:1;padding:1px 4px;flex:none;cursor:pointer}
 .td:hover .x{opacity:1;color:var(--bad)}
 
-/* history (previous days) — dimmed, one line per day */
-.hist .k{color:#aeb8c0}
-.hist .v{color:#7d8892;font-size:10px}
+/* history (previous days) */
+.hist .k{color:#94a3b8}
+.hist .v{color:#64748b;font-size:11px}
 .hist .v .dn{color:var(--ok)}
-.dayx{border:none;background:none;color:#cdd5db;font-size:9px;line-height:1;padding:0 0 0 3px;flex:none;cursor:pointer}
-.card:hover .dayx{color:#aeb8c0}
+.dayx{border:none;background:none;color:#cbd5e1;font-size:10px;line-height:1;padding:0 0 0 3px;flex:none;cursor:pointer}
+.card:hover .dayx{color:#94a3b8}
 .dayx:hover{color:var(--bad)}
-.undo{border:none;background:none;color:#b6c1c9;font-size:8.5px;font-weight:600;line-height:1;padding:0 0 0 4px;cursor:pointer;vertical-align:baseline;text-decoration:underline}
-.card:hover .undo{color:#9aa5ae}
+.undo{border:none;background:none;color:#94a3b8;font-size:9px;font-weight:600;line-height:1;padding:0 0 0 4px;cursor:pointer;vertical-align:baseline;text-decoration:underline}
+.card:hover .undo{color:#64748b}
 .undo:hover{color:var(--acc)}
-.more{padding-left:40px}
-.more button{border:none;background:none;color:#9aa5ae;font-size:9.5px;padding:0;cursor:pointer}
-.more button:hover{color:var(--acc)}
+.more{padding-left:51px;margin-top:2px}
+.more button{border:none;background:none;color:var(--mut);font-size:11px;font-weight:500;padding:0;cursor:pointer}
+.more button:hover{color:var(--acc);text-decoration:underline}
 
 /* freshness badges */
-.d{display:inline-block;font-size:8.5px;line-height:1.4;padding:0 3px;border-radius:3px;margin-left:2px;background:#eceff1;color:var(--mut);font-family:ui-monospace,Menlo,monospace}
-.d.g{background:#e3f2e5;color:var(--ok)}
-.d.a{background:#fdf0d9;color:var(--warn)}
-.d.r{background:#fbe4e1;color:var(--bad)}
+.d{display:inline-block;font-size:10.5px;line-height:1.4;padding:0 4px;border-radius:4px;margin-left:3px;background:#eef2f6;color:var(--mut);font-family:ui-monospace,Menlo,monospace;font-weight:600}
+.d.g{background:var(--ok-soft);color:var(--ok)}
+.d.a{background:var(--warn-soft);color:var(--warn)}
+.d.r{background:var(--bad-soft);color:var(--bad)}
 
-/* ---------- footer micro-toolbar: add done / plan / to-do ---------- */
-.ft{display:flex;gap:3px;margin-top:4px;padding-top:3px;border-top:1px solid #edf1f3}
-.ft input{flex:1;min-width:0;font-size:10.5px;padding:2px 6px;border:1px solid var(--line);border-radius:5px;background:#fbfcfc;color:var(--ink)}
-.ft input::placeholder{color:#b6c1c9}
-.ft button{flex:none;font-size:9.5px;padding:2px 6px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--mut);cursor:pointer}
-.ft button:hover{color:var(--ink);border-color:#b9c4cc}
+/* ---------- footer micro-toolbar ---------- */
+.ft{display:flex;gap:4px;margin-top:5px;padding-top:6px;border-top:1px solid #f1f5f9}
+.ft input{flex:1;min-width:0;height:28px;font-size:11.5px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);color:var(--ink)}
+.ft input:focus{background:#fff;border-color:var(--acc);outline:none}
+.ft input::placeholder{color:#64748b}
+.ft button{flex:none;height:28px;font-size:11px;font-weight:600;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--mut);cursor:pointer}
+.ft button:hover{color:var(--acc);border-color:var(--line-strong);background:var(--surface-2)}
 
-/* ---------- modal ---------- */
-#modal{position:fixed;inset:0;background:rgba(20,28,36,.4);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding-top:4vh}
-.m-card{background:#fff;border-radius:12px;width:560px;max-width:94vw;max-height:90vh;overflow:auto;padding:16px 18px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
-.m-card h3{font-size:13px;margin-bottom:10px;color:var(--acc);letter-spacing:.4px}
-#m_close_btn:hover{color:var(--bad);background:#fee2e2}
-.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px}
-.fld{display:flex;flex-direction:column;gap:2px}
+/* ---------- zero-scroll wide Add/Edit Patient modal ---------- */
+#modal{
+  position:fixed;inset:0;background:rgba(15,23,42,.48);
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  z-index:65;display:flex;align-items:center;justify-content:center;padding:16px;
+}
+.m-card{
+  background:#fff;border-radius:14px;width:580px;max-width:95vw;max-height:92vh;
+  overflow:auto;padding:18px 20px;box-shadow:0 24px 60px rgba(15,23,42,.24);
+}
+.m-card h3{font-size:14.5px;font-weight:700;margin-bottom:10px;color:var(--ink);letter-spacing:-.01em}
+#modal .m-card{
+  width:min(1060px,95vw);max-height:92vh;padding:0;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+#modal .m-card.edit-mode{width:min(760px,94vw)}
+#modal .m-head{
+  padding:12px 18px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;background:#fff;flex:none;
+}
+#modal .m-head h3{margin:0;font-size:15px;font-weight:700;color:var(--ink)}
+#m_close_btn{
+  background:none;border:none;font-size:20px;font-weight:600;line-height:1;
+  color:var(--mut);cursor:pointer;padding:4px 9px;border-radius:7px;
+}
+#m_close_btn:hover{color:var(--bad);background:var(--bad-soft)}
+#modal .m-split{
+  display:grid;grid-template-columns:310px 1fr;flex:1;min-height:0;overflow-y:auto;
+}
+#modal .m-split.no-intake{grid-template-columns:1fr}
+.m-intake-pane{
+  background:var(--surface-2);border-right:1px solid var(--line);
+  padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-height:0;
+}
+.m-form-pane{
+  padding:12px 18px;display:flex;flex-direction:column;gap:10px;min-width:0;
+}
+.fsec{display:flex;flex-direction:column;gap:5px}
+.fsec-lbl{
+  font-size:11px;font-weight:700;letter-spacing:.02em;
+  color:var(--acc);padding-bottom:2px;border-bottom:1px solid #f1f5f9;
+}
+.frow-id{
+  display:grid;
+  grid-template-columns:80px minmax(110px,1.4fr) 68px minmax(95px,1.1fr) 114px 102px auto;
+  gap:6px 8px;align-items:end;
+}
+.frow-story{display:grid;grid-template-columns:1.55fr 1fr;gap:6px 10px}
+.frow-diag{display:grid;grid-template-columns:1.3fr 1fr;gap:8px 12px;align-items:start}
+.frow-echo{display:grid;grid-template-columns:82px 74px 1fr;gap:6px}
+.frow-cath{display:grid;grid-template-columns:82px 1fr;gap:6px}
+.frow-labs{display:grid;grid-template-columns:64px 72px 66px 1fr;gap:6px}
+.frow-plan{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+
+.fld{display:flex;flex-direction:column;gap:3px;min-width:0}
 .fld.full{grid-column:1/-1}
-.fld label{font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
-.ckwrap{display:flex;align-items:center;font-size:12px;padding:4px 2px;color:var(--ink)}
-.ck{width:16px;height:16px;accent-color:var(--acc);margin-right:6px}
+.fld label{font-size:11px;font-weight:600;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ckwrap{display:flex;align-items:center;font-size:12px;padding:4px 2px;color:var(--ink);white-space:nowrap}
+.ck{width:15px;height:15px;accent-color:var(--acc);margin-right:6px;cursor:pointer}
 .m-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
-.inp{padding:3px 7px;border:1px solid var(--line);border-radius:5px;background:#fff;font-size:12px;color:var(--ink);font-family:inherit}
-input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
+#modal .m-foot{
+  padding:10px 18px;border-top:1px solid var(--line);background:var(--surface-2);
+  margin-top:0;display:flex;align-items:center;justify-content:space-between;flex:none;
+}
+.inp{padding:5px 8px;border:1px solid var(--line-strong);border-radius:7px;background:#fff;font-size:12px;color:var(--ink);font-family:inherit;min-width:0}
+.inp:focus{border-color:var(--acc);outline:none}
+#modal textarea.inp{resize:vertical;line-height:1.38}
+input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11.5px}
 
-/* ---------- presentation, AI key & filter modals ---------- */
-#presentModal,#teamFilterModal{position:fixed;inset:0;background:rgba(20,28,36,.45);z-index:75;display:flex;align-items:flex-start;justify-content:center;padding-top:4vh}
-#aiKeyModal{position:fixed;inset:0;background:rgba(20,28,36,.45);z-index:85;display:flex;align-items:flex-start;justify-content:center;padding-top:4vh}
-.ai-prov-box{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#f8fafc;margin-bottom:10px}
-.ai-prov-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11.5px;font-weight:700;color:var(--ink)}
-.ai-prov-badge{font-size:9.5px;font-weight:600;padding:1px 6px;border-radius:99px;background:#e2e8f0;color:var(--mut)}
-.ai-prov-badge.ok{background:#dcfce7;color:#15803d}
-.ai-key-row{display:flex;gap:5px;align-items:center}
+@media (max-width:860px){
+  #modal .m-split{grid-template-columns:1fr}
+  .m-intake-pane{border-right:none;border-bottom:1px solid var(--line)}
+  .paste-intake-textarea{min-height:120px}
+  .frow-id{grid-template-columns:1fr 1fr}
+  .frow-story,.frow-diag,.frow-plan{grid-template-columns:1fr}
+}
+
+/* ---------- secondary modals & overflow menu ---------- */
+#presentModal,#teamFilterModal{position:fixed;inset:0;background:rgba(15,23,42,.48);backdrop-filter:blur(3px);z-index:75;display:flex;align-items:flex-start;justify-content:center;padding-top:4vh}
+#aimodal,#pastemodal,#teamModal{position:fixed;inset:0;background:rgba(15,23,42,.48);backdrop-filter:blur(3px);z-index:70;display:flex;align-items:flex-start;justify-content:center;padding-top:4vh}
+#aiKeyModal{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:85;display:flex;align-items:flex-start;justify-content:center;padding-top:4vh}
+.ai-prov-box{border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:var(--surface-2);margin-bottom:10px}
+.ai-prov-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:12px;font-weight:700;color:var(--ink)}
+.ai-prov-badge{font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:#e2e8f0;color:var(--mut)}
+.ai-prov-badge.ok{background:#dcfce7;color:var(--ok)}
+.ai-key-row{display:flex;gap:6px;align-items:center}
 .ai-key-row input,.ai-key-row select{flex:1;min-width:0}
-#keyBtn.ai-ready{background:#f0fdf4;color:#15803d;border-color:#bbf7d0;font-weight:600}
-#moreMenuBtn{display:none;align-items:center;gap:5px;position:relative}
+#keyBtn.ai-ready{background:var(--ok-soft);color:var(--ok);border-color:#bbf7d0;font-weight:600}
+#moreMenuBtn{display:inline-flex;align-items:center;gap:5px;position:relative}
 .menu-dot{width:6px;height:6px;border-radius:50%;background:#16a34a;display:inline-block;flex-shrink:0}
-#moreMenuDrop{position:fixed;z-index:65;min-width:215px;max-width:calc(100vw - 16px);background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(20,28,36,.18);padding:5px;display:flex;flex-direction:column;gap:2px}
-.mm-item{width:100%;min-height:36px;padding:8px 10px;border:none;background:transparent;border-radius:7px;font-size:12.5px;font-weight:500;color:var(--ink);text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer}
+#moreMenuDrop{
+  position:fixed;z-index:65;min-width:236px;max-width:calc(100vw - 16px);
+  background:#fff;border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 14px 36px rgba(15,23,42,.15);padding:6px;
+  display:flex;flex-direction:column;gap:2px;
+}
+.mm-item{
+  width:100%;min-height:34px;padding:7px 10px;border:none;background:transparent;
+  border-radius:8px;font-size:12.5px;font-weight:500;color:var(--ink);
+  text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;
+}
 .mm-item:hover,.mm-item:active{background:#f1f5f9}
-.mm-sep{height:1px;background:var(--line);margin:4px}
-.mm-badge{font-size:10px;padding:1px 7px;border-radius:999px;background:#eef2f5;color:var(--mut);white-space:nowrap}
-.mm-badge.ready{background:#dcfce7;color:#15803d;font-weight:600}
-#transfer_view{background:#fff;border-radius:12px;border:1px solid var(--line);padding:24px;text-align:center;max-width:500px;margin:20px auto;box-shadow:0 10px 30px rgba(0,0,0,.05)}
-.pres-box{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:12px;line-height:1.6;color:#1e293b;max-height:56vh;overflow-y:auto;white-space:pre-wrap;font-family:ui-monospace,"SF Mono",Menlo,monospace}
+.mm-sep{height:1px;background:var(--line);margin:4px 2px}
+.mm-badge{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--chip);color:var(--mut);white-space:nowrap}
+.mm-badge.ready{background:#dcfce7;color:var(--ok);font-weight:600}
+#transfer_view{background:#fff;border-radius:14px;border:1px solid var(--line);padding:24px;text-align:center;max-width:520px;margin:24px auto;box-shadow:0 10px 30px rgba(15,23,42,.06)}
+.pres-box{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:12.5px;line-height:1.6;color:#1e293b;max-height:56vh;overflow-y:auto;white-space:pre-wrap;font-family:ui-monospace,"SF Mono",Menlo,monospace}
 .pres-box:focus{outline:none;border-color:var(--acc)}
-.team-filter-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:4px;font-size:11px;background:#f1f5f9;border:1px solid #e2e8f0;cursor:pointer}
+.team-filter-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:6px;font-size:11.5px;background:#f1f5f9;border:1px solid var(--line);cursor:pointer}
 .team-filter-pill:hover{background:#e2e8f0}
 .team-filter-pill.active{background:var(--acc);color:#fff;border-color:var(--acc)}
 
-/* ---------- mini legend next to AI key in header ---------- */
-#miniLegend{
-  display:inline-flex;align-items:center;gap:4px;
-  font-size:9px;color:var(--mut);line-height:1.2;
-  margin-left:4px;border-left:1px solid var(--line);
-  padding-left:6px;cursor:pointer;user-select:none;
-}
-#miniLegend:hover{opacity:.8}
-.legend-badge{
-  display:inline-flex;align-items:center;gap:2px;
-  background:#f8fafc;border:1px solid #e2e8f0;
-  border-radius:3.5px;padding:1.5px 5px;white-space:nowrap;
-}
-.legend-badge b{color:var(--acc);font-weight:700}
-.legend-badge.ipad{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
-.legend-badge.ipad b{color:#15803d}
-
-/* ---------- clinical notes / raw text paste intake box ---------- */
-.paste-intake-box{
-  background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;
-  padding:6px 8px;margin-bottom:10px;
-}
-.paste-intake-header{
-  display:flex;align-items:center;justify-content:space-between;
-  margin-bottom:4px;
-}
-.paste-intake-title{
-  font-size:10.5px;font-weight:700;color:var(--acc);
-}
+/* ---------- AI intake pane inside modal ---------- */
+.paste-intake-header{display:flex;flex-direction:column;gap:2px}
+.paste-intake-title{font-size:12px;font-weight:700;color:var(--acc)}
+.paste-intake-sub{font-size:11px;color:var(--mut)}
 .paste-intake-textarea{
-  width:100%;min-height:65px;max-height:160px;border:1px solid var(--line);
-  border-radius:4px;padding:5px 7px;font-family:inherit;font-size:10.5px;
-  color:var(--ink);resize:vertical;background:#fff;
+  width:100%;flex:1;min-height:220px;border:1px solid var(--line-strong);
+  border-radius:8px;padding:10px;font-family:inherit;font-size:12px;line-height:1.45;
+  color:var(--ink);resize:none;background:#fff;
 }
 .paste-intake-textarea:focus{border-color:var(--acc);outline:none}
-.paste-intake-actions{
-  display:flex;align-items:center;justify-content:space-between;margin-top:6px;
-}
-
-/* ---------- AI note parsing ---------- */
-#m_micbar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-#m_micnote{font-size:9px;color:var(--mut)}
-#ai_body .airow{display:flex;gap:8px;align-items:baseline;padding:3px 0;border-bottom:1px solid var(--line);font-size:11px}
+.paste-intake-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
+#m_micnote{font-size:11px;color:var(--mut);line-height:1.35}
+#ai_body .airow{display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px solid var(--line);font-size:12px}
 #ai_body .airow:last-child{border-bottom:none}
-#ai_body .aik{flex:none;width:70px;font-size:8px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);padding-top:2px}
+#ai_body .aik{flex:none;width:74px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);padding-top:2px}
 #ai_body .aiv{flex:1;min-width:0;color:var(--ink);overflow-wrap:break-word}
 #ai_body .aiv .add{color:var(--ok);font-weight:600}
-#ai_body .aiv .rep{color:#7048c8}
+#ai_body .aiv .rep{color:var(--ac)}
 #ai_body .aiv .emp{color:var(--mut);font-style:italic}
 #ai_body .aiv .old{text-decoration:line-through;color:var(--mut)}
 #ai_body .aiv .arr{color:var(--mut);margin:0 3px}
-.chg{color:var(--mut);font-size:8px;text-decoration:line-through;margin-left:3px;white-space:nowrap}
+.chg{color:var(--mut);font-size:9px;text-decoration:line-through;margin-left:3px;white-space:nowrap}
 
-/* ---------- AI Dictation & Auto-Fill Animations ---------- */
+/* ---------- AI Auto-Fill Animations ---------- */
 @keyframes aiShimmer {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }
-@keyframes aiGlowPulse {
-  0%, 100% {
-    box-shadow: 0 0 0 1px rgba(14, 90, 114, 0.35), 0 0 10px rgba(14, 90, 114, 0.12);
-  }
-  50% {
-    box-shadow: 0 0 0 2px rgba(14, 90, 114, 0.65), 0 0 18px rgba(14, 90, 114, 0.25);
-  }
-}
 @keyframes aiFieldFill {
-  0% {
-    background-color: rgba(6, 182, 212, 0.25);
-    box-shadow: 0 0 0 2px #06b6d4;
-    transform: scale(1.012);
-  }
-  40% {
-    background-color: rgba(16, 185, 129, 0.2);
-    box-shadow: 0 0 0 2px #10b981;
-  }
-  100% {
-    background-color: #fff;
-    box-shadow: none;
-    transform: scale(1);
-  }
-}
-@keyframes aiWaveDot {
-  0%, 80%, 100% { transform: scale(0.6); opacity: 0.35; }
-  40% { transform: scale(1.2); opacity: 1; }
+  0% { background-color: rgba(6, 182, 212, 0.22); box-shadow: 0 0 0 2px #06b6d4; transform: scale(1.01); }
+  45% { background-color: rgba(16, 185, 129, 0.16); box-shadow: 0 0 0 2px #10b981; }
+  100% { background-color: #fff; box-shadow: none; transform: scale(1); }
 }
 @keyframes aiSpin {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
 }
-.ai-spin-icon {
-  animation: aiSpin 0.9s linear infinite;
-}
-
+.ai-spin-icon { animation: aiSpin 0.9s linear infinite; }
 .modal-ai-progress-banner {
-  background: linear-gradient(135deg, #0e5a72 0%, #083344 100%);
-  color: #fff;
-  border-radius: 8px;
-  padding: 10px 14px;
-  margin-bottom: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  box-shadow: 0 4px 14px rgba(14, 90, 114, 0.25);
-  animation: aiGlowPulse 2s infinite ease-in-out;
+  background: linear-gradient(135deg, #0f5c73 0%, #083344 100%);
+  color: #fff;border-radius:8px;padding:9px 12px;
+  display:flex;flex-direction:column;gap:5px;
+  box-shadow:0 4px 12px rgba(15,23,42,.16);
 }
-.modal-ai-progress-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.3px;
-}
-.modal-ai-dots {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: 6px;
-}
-.modal-ai-dots span {
-  width: 6px;
-  height: 6px;
-  background-color: #38bdf8;
-  border-radius: 50%;
-  display: inline-block;
-  animation: aiWaveDot 1.4s infinite ease-in-out both;
-}
-.modal-ai-dots span:nth-child(1) { animation-delay: -0.32s; }
-.modal-ai-dots span:nth-child(2) { animation-delay: -0.16s; }
-.modal-ai-dots span:nth-child(3) { animation-delay: 0s; }
-
-.modal-ai-progress-bar-wrap {
-  width: 100%;
-  height: 4px;
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 999px;
-  overflow: hidden;
-  position: relative;
-}
-.modal-ai-progress-bar {
-  height: 100%;
-  width: 100%;
-  background: linear-gradient(90deg, #38bdf8, #818cf8, #34d399, #38bdf8);
-  background-size: 200% 100%;
-  animation: aiShimmer 1.5s infinite linear;
-  border-radius: 999px;
-}
-.modal-ai-progress-sub {
-  font-size: 10px;
-  color: #bae6fd;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-/* Shimmer on input fields during AI processing */
-.inp.ai-shimmering {
-  background: linear-gradient(90deg, #f0f7f9 0%, #e0f2fe 50%, #f0f7f9 100%) !important;
-  background-size: 200% 100% !important;
-  animation: aiShimmer 1.5s infinite linear !important;
-  border-color: #38bdf8 !important;
-  color: #0369a1 !important;
-}
-
-/* Animated populate flash when AI fills the field */
-.inp.ai-populated {
-  animation: aiFieldFill 1.3s ease-out forwards !important;
-}
+.modal-ai-progress-top {display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:600;letter-spacing:.2px}
+.modal-ai-progress-bar-wrap {width:100%;height:4px;background:rgba(255,255,255,.15);border-radius:999px;overflow:hidden;position:relative}
+.modal-ai-progress-bar {height:100%;width:100%;background:linear-gradient(90deg,#38bdf8,#0ea5e9,#34d399,#38bdf8);background-size:200% 100%;animation:aiShimmer 1.5s infinite linear;border-radius:999px}
+.modal-ai-progress-sub {font-size:11px;color:#bae6fd;display:flex;align-items:center;gap:6px}
+.inp.ai-shimmering {background:linear-gradient(90deg,#f0f7f9 0%,#e0f2fe 50%,#f0f7f9 100%)!important;background-size:200% 100%!important;animation:aiShimmer 1.5s infinite linear!important;border-color:#38bdf8!important;color:#0369a1!important}
+.inp.ai-populated {animation:aiFieldFill 1.3s ease-out forwards!important}
 
 /* ---------- toast ---------- */
-#toast{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 18px);left:50%;transform:translateX(-50%);background:#22303c;color:#fff;font-size:12px;padding:8px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}
+#toast{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 22px);left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;font-size:12.5px;font-weight:500;padding:9px 18px;border-radius:10px;box-shadow:0 10px 28px rgba(15,23,42,.24);opacity:0;transition:opacity .2s;pointer-events:none;z-index:95}
 #toast.show{opacity:1}
 #toast.err{background:var(--bad)}
 
 /* ---------- empty state ---------- */
-#empty{text-align:center;color:var(--mut);padding:48px 0;font-size:12px}
-#empty b{color:var(--acc)}
+#empty{
+  max-width:440px;margin:72px auto;padding:28px 24px;text-align:center;
+  color:var(--mut);font-size:13px;line-height:1.55;
+}
+.empty-title{font-size:16px;font-weight:700;color:var(--ink);margin-bottom:6px}
+.empty-actions{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
 
 /* ---------- touch / iPad ---------- */
 @media (pointer:coarse){
   body{-webkit-tap-highlight-color:transparent}
-  input,select,textarea{font-size:16px} /* stops iOS Safari auto-zoom */
-  .tools{opacity:1}
-  .tools button{font-size:12px;padding:2px 4px;color:#9aa5ae}
-  .tools button svg{width:13px;height:13px;display:block}
-  .td input{width:16px;height:16px}
+  input,select,textarea{font-size:16px}
+  .tools button{font-size:13px;padding:4px 5px;color:#64748b}
+  .tools button svg{width:14px;height:14px;display:block}
+  .td input{width:17px;height:17px}
   .td .x,.dayx,.undo{opacity:1;font-size:12px;padding:5px 7px}
   .pmadd{font-size:14px;padding:4px 8px}
-  .ft input{padding:6px 8px}
-  .ft button{padding:6px 9px;font-size:11px}
-  .btn{padding:7px 11px}
-  select{padding:7px 7px}
-  #q{width:100%;order:99;padding:7px 10px}
+  .ft input{height:34px;padding:6px 10px}
+  .ft button{height:34px;padding:0 10px;font-size:12px}
+  .btn{padding:7px 12px}
+  select{padding:7px 8px}
+  #q{width:100%;order:99;padding:8px 12px}
   .sp{display:none}
-  .bd{font-size:9.5px;padding:1px 5px}
-  .m-card{width:94vw;max-width:600px}
-  
-  /* iPad Header decluttering */
-  #demoBtn,#printBtn,#kbdBtn,#expBtn,#impBtn,#keyBtn{display:none!important}
-  #moreMenuBtn{display:inline-flex!important}
-  .legend-badge:not(.ipad){display:none!important}
-  #miniLegend{border-left:none;margin-left:0;padding-left:0}
+  .bd{font-size:10px;padding:1px 6px}
+  .m-card{width:95vw}
+}
+@media (max-width:740px){
+  #q{width:100%;order:99}
+  #hd .sp{display:none}
+  #keyBtn{display:none}
 }
 
-@media (max-width:820px){
-  #demoBtn,#printBtn,#kbdBtn,#expBtn,#impBtn,#keyBtn{display:none!important}
-  #moreMenuBtn{display:inline-flex!important}
-}
-
-/* ---------- print: condensed paper rounding sheet — one row per patient ---------- */
+/* ---------- print: condensed paper rounding sheet ---------- */
 @media print{
-  #hd,#demoBar,#toast,#modal,#empty,#transfer_view,.tools,.ft,.dayx,.undo,.btn-back-plan,.more,.pmadd,#pastemodal,#aiKeyModal,#teamModal,#kbdModal,#presentModal,#teamFilterModal,#moreMenuBtn,#moreMenuDrop{display:none!important}
+  #hd,#demoBar,#toast,#modal,#empty,#transfer_view,#fabAdd,.tools,.ft,.dayx,.undo,.btn-back-plan,.btn-back-arrow,.more,.pmadd,#pastemodal,#aiKeyModal,#teamModal,#kbdModal,#presentModal,#teamFilterModal,#moreMenuBtn,#moreMenuDrop{display:none!important}
   body{background:#fff;font-size:8.5pt}
-  #cards{gap:4pt;padding:0}
+  #cards{gap:4pt;padding:0;max-width:none}
   .card{grid-template-columns:100pt minmax(0,1.3fr) minmax(0,1fr) 130pt;grid-template-areas:"id info act todo";gap:2pt 10pt;border:.75pt solid #999;border-radius:0;box-shadow:none;page-break-inside:avoid;padding:4pt 6pt}
+  .z-act,.z-todo{border-left:none;padding-left:0}
   .td input,.inline-edt{display:none}
   .td span::before{content:'[ ] '}
   .td.done span::before{content:'[x] '}
   .td .x{display:none}
-  .v,.bl li{font-size:8.5pt}
+  .v,.bl li,.log-item,.td span{font-size:8.5pt}
   .k{font-size:6.5pt}
   .room{font-size:10pt}
   .nm{font-size:9pt}
@@ -564,11 +572,11 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 <!-- ================= APP ================= -->
 <div id="app" hidden>
   <div id="hd">
-    <span class="brand">ROUNDING LIST<span id="today"></span></span>
+    <span class="brand"><span class="brand-dot" aria-hidden="true"></span>Rounding List<span id="today"></span></span>
     <span id="count"></span>
     <span class="sp"></span>
-    <input id="q" placeholder="Filter…" autocomplete="off">
-    <select id="sort" title="Sort">
+    <input id="q" type="search" placeholder="Search room, name, meds…" autocomplete="off" aria-label="Search patients">
+    <select id="sort" title="Sort" aria-label="Sort patients">
       <option value="room">Sort: Room</option>
       <option value="team">Sort: Team Member</option>
       <option value="new_consult">Sort: New Consults</option>
@@ -576,55 +584,30 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
       <option value="cath">Sort: Oldest cath</option>
       <option value="echo">Sort: Oldest echo</option>
     </select>
-    <select id="teamFilter" title="Filter by Team Member" style="font-size:11.5px;padding:3px 7px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--ink);cursor:pointer">
+    <select id="teamFilter" title="Filter by Team Member" aria-label="Filter by Team Member">
       <option value="all">Team: All</option>
       <option value="unassigned">Team: Unassigned</option>
       <option value="custom">Team: Multiple…</option>
     </select>
-    <button class="btn primary" id="addBtn">+ Patient</button>
-    <button class="btn" id="demoBtn" title="Load 4 fake sample patients to see how it works">Demo</button>
-    <button class="btn" id="printBtn" title="Print a condensed paper list">Print</button>
-    <button class="btn" id="kbdBtn" title="Keyboard shortcuts & iPad gestures (?)">Keys</button>
-    <button class="btn" id="transfer_data_btn" title="Transfer patient list securely to another computer" style="background:#f0fdf4;color:#15803d;border-color:#bbf7d0;font-weight:600">Transfer</button>
-    <button class="btn" id="expBtn" title="Download a backup file (NOT encrypted — keep it private)">Backup</button>
-    <button class="btn" id="impBtn" title="Restore from a backup file">Restore</button>
-    <button class="btn" id="keyBtn" title="Configure Anthropic, NVIDIA NIM, OpenRouter, or Ollama Cloud API keys for AI clinical note parsing">AI Key</button>
-    <button class="btn" id="teamBtn" title="Manage your team for assignments" style="background:#f0f9ff;color:#0284c7;border-color:#bae6fd;font-weight:600">Team</button>
-    <div id="miniLegend" title="Click to view all Keyboard Shortcuts & iPad Gestures">
-      <span class="legend-badge"><b>N</b>ew · <b>/</b>Find · <b>P</b>rint</span>
-      <span class="legend-badge ipad">iPad: <b>3-Tap</b> New · <b>Swipe</b></span>
-    </div>
-    <button class="btn" id="refreshBtn" onclick="handleAppRefresh()" title="Refresh page & check for updates" style="display:inline-flex;align-items:center;gap:4px">
-      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block">
-        <path d="M21 2v6h-6"></path>
-        <path d="M21 13a9 9 0 1 1-3-7.7L21 8"></path>
-      </svg>
-      <span>Refresh</span>
-    </button>
-    <button class="btn" id="moreMenuBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="All options (AI Key, Backup, Restore, Print, Keys, Demo)">
-      <span>&#9776; Menu</span><span id="moreMenuDot" class="menu-dot" hidden></span>
+    <button class="btn" id="keyBtn" type="button" title="Configure AI Provider &amp; Specialty">Set Up AI</button>
+    <button class="btn" id="moreMenuBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Tools, Team, Transfer, Print &amp; Backup">
+      <span>&#8943; Tools</span><span id="moreMenuDot" class="menu-dot" hidden></span>
     </button>
     <input type="file" id="impFile" accept=".json" hidden>
   </div>
   <div id="demoBar" hidden>
-    <span>Demo patients loaded (fake data). Clear them before adding real patients.</span>
-    <button id="demoClear">Clear demo data</button>
-  </div>
-  <div id="quickAdd">
-    <div style="display:inline-flex;align-items:center;gap:3px">
-      <input class="qa-room" placeholder="Room" id="qa_room" autocomplete="off">
-      <select id="qa_wing" title="Building / wing (D or W)" style="padding:4px 6px;border:1px solid var(--line);border-radius:6px;font-size:12px;background:#fff;font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--ink);cursor:pointer">
-        <option value="">—</option>
-        <option value="D">D</option>
-        <option value="W">W</option>
-      </select>
-    </div>
-    <input class="qa-name" placeholder="Name" id="qa_name" autocomplete="off">
-    <input class="qa-consult" placeholder="Consult reason" id="qa_consult" autocomplete="off">
-    <button class="btn primary" id="qa_add" style="padding:4px 10px">+ Quick Add</button>
+    <span>Sample patients loaded. Clear them before adding real patients.</span>
+    <button id="demoClear" type="button">Clear sample data</button>
   </div>
   <div id="cards"></div>
-  <div id="empty" hidden>No patients on your list.<br>Click <b>+ Patient</b> to add your first, or <b>Demo</b> to see it in action.</div>
+  <div id="empty" hidden>
+    <div class="empty-title">No patients on your rounding list</div>
+    <div>Tap the <b>+</b> button in the corner to paste clinical notes and auto-fill a patient card, or load sample patients to preview the layout.</div>
+    <div class="empty-actions">
+      <button type="button" class="btn primary" id="emptyAddBtn">+ Add First Patient</button>
+      <button type="button" class="btn" id="emptyDemoBtn">Load Sample Patients</button>
+    </div>
+  </div>
   
   <div id="transfer_view" hidden>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
@@ -672,63 +655,103 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
   </div>
 </div>
 
-<!-- ================= ADD / EDIT MODAL ================= -->
+<!-- ================= FLOATING + ADD PATIENT BUTTON ================= -->
+<button id="fabAdd" type="button" title="Add Patient (N)" aria-label="Add Patient">
+  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+</button>
+
+<!-- ================= ADD / EDIT MODAL (Single-Glance Zero-Scroll Sheet) ================= -->
 <div id="modal" hidden>
-  <div class="m-card">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-      <h3 id="m_title" style="margin:0">Add patient</h3>
-      <button type="button" id="m_close_btn" title="Close" style="background:none;border:none;font-size:18px;font-weight:bold;line-height:1;color:var(--mut);cursor:pointer;padding:3px 8px;border-radius:4px">&times;</button>
+  <div class="m-card" id="modal_card">
+    <div class="m-head">
+      <h3 id="m_title">Add patient</h3>
+      <button type="button" id="m_close_btn" title="Close" aria-label="Close">&times;</button>
     </div>
 
-    <!-- Integrated Multi-Source Clinical Text Intake Box (only for entering new patients) -->
-    <div class="paste-intake-box" id="modal_paste_box">
-      <div class="paste-intake-header">
-        <span class="paste-intake-title">Clinical Notes / EMR Intake (AI Auto-Fill)</span>
-        <span style="font-size:9.5px;color:var(--mut)">HPI · Consults · Echo · Labs · Cath · Meds</span>
+    <div class="m-split" id="modal_split">
+      <!-- Left Pane: AI Clinical Notes Auto-Fill (New Patient Only) -->
+      <div class="m-intake-pane" id="modal_paste_box">
+        <div class="paste-intake-header">
+          <span class="paste-intake-title">AI Auto-Fill</span>
+          <span class="paste-intake-sub">Paste HPI, Echo, Cath, Labs, or Meds</span>
+        </div>
+        <textarea id="modal_paste_input" class="paste-intake-textarea" placeholder="Paste clinical notes here, then click Analyze &amp; Auto-Fill (or Cmd/Ctrl+Enter)..." aria-label="Clinical notes for AI auto-fill"></textarea>
+        <div class="paste-intake-actions">
+          <button type="button" class="btn" id="modal_paste_clear_btn" style="font-size:11px;padding:4px 9px">Clear</button>
+          <button type="button" class="btn primary" id="modal_paste_extract_btn" style="font-size:11.5px;padding:5px 12px">Analyze &amp; Auto-Fill</button>
+        </div>
+        <div id="modal_ai_progress" hidden></div>
+        <span id="modal_paste_status" style="font-size:11px;color:var(--mut)"></span>
+        <span id="m_micnote">Paste notes on the left or fill fields directly on the right.</span>
       </div>
-      <textarea id="modal_paste_input" class="paste-intake-textarea" placeholder="Paste multi-source patient info here (IM HPI, Nephrology note, Echo report, Labs, Cath report, active meds)... Then click 'Analyze & Fill Form'."></textarea>
-      <div class="paste-intake-actions">
-        <span id="modal_paste_status" style="font-size:10px;color:var(--mut)"></span>
-        <div style="display:flex;gap:6px;align-items:center">
-          <button type="button" class="btn" id="modal_paste_clear_btn" style="font-size:10px;padding:2px 7px">Clear</button>
-          <button type="button" class="btn primary" id="modal_paste_extract_btn" style="font-size:11px;padding:3px 10px">Analyze & Fill Form</button>
+
+      <!-- Right Pane: Single-Glance Structured Clinical Sheet -->
+      <div class="m-form-pane fgrid">
+        <div class="fsec">
+          <div class="fsec-lbl">Identity &amp; Status</div>
+          <div class="frow-id">
+            <div class="fld"><label for="f_label">Room *</label><input class="inp mono" id="f_label" placeholder="712-A"></div>
+            <div class="fld"><label for="f_name">Patient Name</label><input class="inp" id="f_name" placeholder="M. Chen"></div>
+            <div class="fld"><label for="f_ageSex">Age/Sex</label><input class="inp mono" id="f_ageSex" placeholder="84F"></div>
+            <div class="fld"><label for="f_assignee">Team</label><select class="inp" id="f_assignee"></select></div>
+            <div class="fld"><label for="f_admd">Admitted</label><input class="inp mono" id="f_admd" placeholder="YYYY-MM-DD"></div>
+            <div class="fld"><label for="f_code">Code</label><input class="inp" id="f_code" placeholder="Full code"></div>
+            <div class="fld"><label for="f_tele">Tele</label><label class="ckwrap" style="padding:3px 0"><input type="checkbox" id="f_tele" class="ck">Yes</label></div>
+          </div>
+        </div>
+
+        <div class="fsec">
+          <div class="fsec-lbl">Clinical Summary &amp; History</div>
+          <div class="frow-story">
+            <div class="fld"><label for="f_one">One-Liner</label><input class="inp" id="f_one" placeholder="NSTEMI s/p DES to LAD, EF 35%, c/p resolved"></div>
+            <div class="fld"><label for="f_consult">Consult For</label><input class="inp" id="f_consult" placeholder="HF exacerbation"></div>
+            <div class="fld full"><label for="f_pmh">PMH (separate with ·)</label><input class="inp" id="f_pmh" placeholder="HFrEF 30% · CAD s/p LAD DES · AFib · HTN · DM2"></div>
+          </div>
+        </div>
+
+        <div class="fsec">
+          <div class="fsec-lbl">Diagnostics, Labs &amp; Medications</div>
+          <div class="frow-diag">
+            <div style="display:flex;flex-direction:column;gap:5px;min-width:0">
+              <div class="frow-echo">
+                <div class="fld"><label for="f_echod">Echo Date</label><input class="inp mono" id="f_echod" placeholder="2026-03"></div>
+                <div class="fld"><label for="f_echoef">Echo EF</label><input class="inp" id="f_echoef" placeholder="EF 30%"></div>
+                <div class="fld"><label for="f_echon">Echo Finding</label><input class="inp" id="f_echon" placeholder="mod MR · severe AS"></div>
+              </div>
+              <div class="frow-cath">
+                <div class="fld"><label for="f_cathd">Cath Date</label><input class="inp mono" id="f_cathd" placeholder="2024"></div>
+                <div class="fld"><label for="f_cathn">Cath Result</label><input class="inp" id="f_cathn" placeholder="90% prox LAD s/p DES"></div>
+              </div>
+              <div class="frow-labs">
+                <div class="fld"><label for="f_cr">Cr</label><input class="inp mono" id="f_cr" placeholder="1.3"></div>
+                <div class="fld"><label for="f_tn">Trop</label><input class="inp mono" id="f_tn" placeholder="0.04 ↓"></div>
+                <div class="fld"><label for="f_bnp">BNP</label><input class="inp mono" id="f_bnp" placeholder="1450"></div>
+                <div class="fld"><label for="f_ekg">EKG</label><input class="inp mono" id="f_ekg" placeholder="NSR · no acute ischemia"></div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px;min-width:0">
+              <div class="fld"><label for="f_meds">Medications (separate with ·)</label><textarea class="inp" id="f_meds" rows="3" placeholder="Entresto 49/51 BID · Carvedilol 25 BID · Farxiga 10 · Eliquis 5 BID"></textarea></div>
+              <div class="fld"><label for="f_drips">Active Drips</label><input class="inp" id="f_drips" placeholder="Lasix gtt 10mg/hr · Heparin gtt"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fsec">
+          <div class="fsec-lbl">Today &amp; Plan</div>
+          <div class="frow-plan">
+            <div class="fld"><label for="f_done">Done Today (one per line)</label><textarea class="inp" id="f_done" rows="3" placeholder="Cath: DES to prox LAD&#10;TTE: EF 35%"></textarea></div>
+            <div class="fld"><label for="f_todos">Plan / To-Dos (one per line)</label><textarea class="inp" id="f_todos" rows="3" placeholder="Trend Tn &amp; BMP&#10;Titrate Entresto"></textarea></div>
+          </div>
         </div>
       </div>
     </div>
 
-    <div id="m_micbar">
-      <button id="m_pastebtn" type="button" style="font-size:11px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:#f0f5f7;color:var(--acc);cursor:pointer;display:inline-flex;align-items:center;gap:5px">Paste Notes</button>
-      <span id="m_micnote">Paste clinical notes above or click Paste Notes to auto-fill fields.</span>
-    </div>
-    <div id="modal_ai_progress" hidden></div>
-    <div class="fgrid">
-      <div class="fld"><label>Room / label *</label><input class="inp mono" id="f_label" placeholder="712-A"></div>
-      <div class="fld"><label>Patient name</label><input class="inp" id="f_name" placeholder="M. Chen"></div>
-      <div class="fld"><label>Assigned Team Member</label><select class="inp" id="f_assignee"></select></div>
-      <div class="fld"><label>Age / sex</label><input class="inp mono" id="f_ageSex" placeholder="84F"></div>
-      <div class="fld full"><label>History / why they came in (one-liner)</label><input class="inp" id="f_one" placeholder="NSTEMI — DES to LAD, c/p resolved"></div>
-      <div class="fld full"><label>Consult for</label><input class="inp" id="f_consult" placeholder="Pre-op TAVR eval"></div>
-      <div class="fld full"><label>PMH (separate with ·)</label><input class="inp" id="f_pmh" placeholder="AFib · heart failure · HTN · DM2"></div>
-      <div class="fld"><label>Admission date → HD#</label><input class="inp mono" id="f_admd" placeholder="2026-08-15"></div>
-      <div class="fld"><label>Code status</label><input class="inp" id="f_code" placeholder="Full code / DNR / DNR-DNI"></div>
-      <div class="fld"><label>Telemetry</label><div class="ckwrap"><input type="checkbox" id="f_tele" class="ck">On telemetry</div></div>
-      <div class="fld"><label>Last cath — date</label><input class="inp mono" id="f_cathd" placeholder="2024 or 2024-03"></div>
-      <div class="fld"><label>Cath — result (few words)</label><input class="inp" id="f_cathn" placeholder="LHC: no obstr. CAD"></div>
-      <div class="fld"><label>Last echo — date</label><input class="inp mono" id="f_echod" placeholder="2025 or 2025-06-01"></div>
-      <div class="fld"><label>Echo — EF</label><input class="inp" id="f_echoef" placeholder="EF 30%"></div>
-      <div class="fld full"><label>Echo — key finding</label><input class="inp" id="f_echon" placeholder="AVA 0.7 · Vmax 4.6"></div>
-      <div class="fld full"><label>Medications (separate with ·)</label><input class="inp" id="f_meds" placeholder="aspirin 81 · atorvastatin 80 · metoprolol 25"></div>
-      <div class="fld full"><label>Drips (prefix "Rx" on the list)</label><input class="inp" id="f_drips" placeholder="furosemide gtt · heparin gtt"></div>
-      <div class="fld"><label>Cr (creatinine)</label><input class="inp mono" id="f_cr" placeholder="1.3"></div>
-      <div class="fld"><label>Troponin</label><input class="inp mono" id="f_tn" placeholder="0.9 ↓ from 14"></div>
-      <div class="fld"><label>BNP</label><input class="inp mono" id="f_bnp" placeholder="4200"></div>
-      <div class="fld full"><label>EKG (rhythm / changes)</label><input class="inp mono" id="f_ekg" placeholder="NSR · ST↓ V4-V6 · Q waves inf"></div>
-      <div class="fld full"><label>Done today (one per line)</label><textarea class="inp" id="f_done" rows="2" placeholder="Seen by cardiology&#10;EKG done&#10;Labs drawn"></textarea></div>
-      <div class="fld full"><label>To-dos (one per line)</label><textarea class="inp" id="f_todos" rows="2" placeholder="CT TAVR protocol&#10;STS score"></textarea></div>
-    </div>
     <div class="m-foot">
-      <button class="btn" id="m_cancel">Cancel</button>
-      <button class="btn primary" id="m_save">Save patient</button>
+      <span style="font-size:11px;color:var(--mut)">Stored locally on this device</span>
+      <div style="display:flex;gap:8px">
+        <button class="btn" type="button" id="m_cancel">Cancel</button>
+        <button class="btn primary" type="button" id="m_save">Save Patient</button>
+      </div>
     </div>
   </div>
 </div>
@@ -738,7 +761,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 <!-- ================= AI PASTE PARSING: preview/accept modal ================= -->
 <div id="aimodal" hidden>
   <div class="m-card" style="width:520px">
-    <h3 id="ai_title">AI — review what it heard</h3>
+    <h3 id="ai_title">AI Review — Suggested Updates</h3>
     <div id="ai_body"></div>
     <details id="ai_transcript_wrap" style="margin-top:6px">
       <summary style="font-size:9px;color:var(--mut);cursor:pointer">transcript <span style="font-size:8px;opacity:.6">(edit to teach)</span></summary>
@@ -1019,10 +1042,6 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
       <span style="color:#15803d;font-weight:600">3-Finger Tap</span>
       <span>Open Add Patient modal</span>
       
-      <kbd style="background:#eef2f5;padding:2px 7px;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--acc)">Q</kbd>
-      <span style="color:#15803d;font-weight:600">2-Finger Swipe Right</span>
-      <span>Focus Quick-Add room bar</span>
-      
       <kbd style="background:#eef2f5;padding:2px 7px;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--acc)">F or /</kbd>
       <span style="color:#15803d;font-weight:600">2-Finger Swipe Left</span>
       <span>Filter & search patients</span>
@@ -1046,16 +1065,19 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
   </div>
 </div>
 
-<!-- ================= MOBILE / COMPACT OPTIONS DROPDOWN ================= -->
+<!-- ================= TOOLS & OPTIONS DROPDOWN ================= -->
 <div id="moreMenuDrop" role="menu" hidden>
-  <button type="button" class="mm-item" id="mmKeyBtn" role="menuitem"><span>AI Key &amp; Settings</span><span id="mmKeyBadge" class="mm-badge">Not set</span></button>
+  <button type="button" class="mm-item" id="mmKeyBtn" role="menuitem"><span>AI Key &amp; Specialty</span><span id="mmKeyBadge" class="mm-badge">Not set</span></button>
+  <button type="button" class="mm-item" id="mmTeamBtn" role="menuitem"><span>Manage Team</span><span class="mm-badge">Roster</span></button>
+  <button type="button" class="mm-item" id="mmTransferBtn" role="menuitem"><span>Transfer List (PIN)</span><span class="mm-badge">Sync</span></button>
   <div class="mm-sep"></div>
-  <button type="button" class="mm-item" id="mmExpBtn" role="menuitem"><span>Backup</span><span class="mm-badge">JSON</span></button>
-  <button type="button" class="mm-item" id="mmImpBtn" role="menuitem"><span>Restore</span><span class="mm-badge">JSON</span></button>
-  <button type="button" class="mm-item" id="mmPrintBtn" role="menuitem"><span>Print Rounding Sheet</span></button>
-  <button type="button" class="mm-item" id="mmKbdBtn" role="menuitem"><span>Keys &amp; iPad Gestures</span></button>
+  <button type="button" class="mm-item" id="mmPrintBtn" role="menuitem"><span>Print Rounding Sheet</span><span class="mm-badge">P</span></button>
+  <button type="button" class="mm-item" id="mmExpBtn" role="menuitem"><span>Backup List</span><span class="mm-badge">JSON</span></button>
+  <button type="button" class="mm-item" id="mmImpBtn" role="menuitem"><span>Restore Backup</span><span class="mm-badge">JSON</span></button>
   <div class="mm-sep"></div>
-  <button type="button" class="mm-item" id="mmDemoBtn" role="menuitem"><span>Load Demo Patients</span></button>
+  <button type="button" class="mm-item" id="mmKbdBtn" role="menuitem"><span>Shortcuts &amp; Gestures</span><span class="mm-badge">?</span></button>
+  <button type="button" class="mm-item" id="mmDemoBtn" role="menuitem"><span>Load Sample Patients</span></button>
+  <button type="button" class="mm-item" id="mmRefreshBtn" role="menuitem"><span>Refresh &amp; Check Updates</span></button>
 </div>
 
 <script>
@@ -1852,11 +1874,15 @@ function openModal(p){
 
   // Multi-Source Clinical Text Intake is available ONLY when adding a NEW patient (not for existing ones)
   const pbox=$('#modal_paste_box'); if(pbox) pbox.hidden = !!p;
+  const splitEl=$('#modal_split'); if(splitEl) splitEl.classList.toggle('no-intake', !!p);
+  const cardEl=$('#modal_card'); if(cardEl) cardEl.classList.toggle('edit-mode', !!p);
   const pinp=$('#modal_paste_input'); if(pinp) pinp.value = '';
   const pstat=$('#modal_paste_status'); if(pstat) pstat.textContent = '';
 
   micNoteReset();
-  $('#modal').hidden=false; setTimeout(()=>$('#f_label').focus(),50);
+  $('#modal').hidden=false;
+  const focusTarget = (!p && getAIKey() && $('#modal_paste_input')) ? $('#modal_paste_input') : $('#f_label');
+  setTimeout(()=>{ if(focusTarget) focusTarget.focus(); },50);
 }
 function isModalDirty(){
   if(editing){
@@ -1909,7 +1935,8 @@ function closeModalSafely(){
   return true;
 }
 
-on($('#addBtn'),'click',()=>openModal(null));
+if($('#fabAdd')) on($('#fabAdd'),'click',()=>openModal(null));
+if($('#emptyAddBtn')) on($('#emptyAddBtn'),'click',()=>openModal(null));
 on($('#m_cancel'),'click',()=>closeModalSafely());
 const closeXBtn = $('#m_close_btn');
 if(closeXBtn) on(closeXBtn,'click',()=>closeModalSafely());
@@ -2754,7 +2781,7 @@ function updateKeyBtnUI(){
     const active = provs[0];
     if(btn){
       btn.classList.add('ai-ready');
-      btn.textContent = 'AI Key · ' + active.shortLabel;
+      btn.textContent = 'AI · ' + active.shortLabel;
       const hdrCount = active.customHeaders ? Object.keys(active.customHeaders).length : 0;
       const via = ((active.id === 'anthropic' && active.baseURL !== ANTHROPIC_DEFAULT_BASE_URL)
         || (active.id === 'nvidia' && active.baseURL !== NVIDIA_URL)
@@ -2773,8 +2800,8 @@ function updateKeyBtnUI(){
   } else {
     if(btn){
       btn.classList.remove('ai-ready');
-      btn.textContent = 'AI Key';
-      btn.title = 'Configure Anthropic, NVIDIA NIM, OpenRouter, or Ollama Cloud API keys for AI dictation';
+      btn.textContent = 'Set Up AI';
+      btn.title = 'Configure Anthropic, NVIDIA NIM, OpenRouter, or Ollama Cloud API keys for AI clinical note extraction';
     }
     if(mmBadge){
       mmBadge.textContent = 'Not set';
@@ -3756,13 +3783,11 @@ let _aiLoadingTimer = null;
 
 function showModalAiLoading(active, initialMsg){
   const progBox = $('#modal_ai_progress');
-  const pbtn = $('#m_pastebtn');
   const extractBtn = $('#modal_paste_extract_btn');
   const inputs = document.querySelectorAll('#modal .fgrid .inp, #modal .fgrid select, #modal .fgrid textarea');
 
   if(active){
     if(_aiLoadingTimer) clearInterval(_aiLoadingTimer);
-    if(pbtn){ pbtn.disabled = true; pbtn.style.opacity = '0.5'; }
     if(extractBtn){ extractBtn.disabled = true; extractBtn.style.opacity = '0.5'; }
     
     // Add shimmering state to all form inputs
@@ -3781,7 +3806,6 @@ function showModalAiLoading(active, initialMsg){
               <svg class="ai-spin-icon" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.5" style="width:13px;height:13px"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10"/></svg>
               <span>AI is analyzing clinical notes & populating fields</span>
             </span>
-            <div class="modal-ai-dots"><span></span><span></span><span></span></div>
           </div>
           <div class="modal-ai-progress-bar-wrap">
             <div class="modal-ai-progress-bar"></div>
@@ -3810,7 +3834,6 @@ function showModalAiLoading(active, initialMsg){
 
   } else {
     if(_aiLoadingTimer) { clearInterval(_aiLoadingTimer); _aiLoadingTimer = null; }
-    if(pbtn){ pbtn.disabled = false; pbtn.style.opacity = ''; }
     if(extractBtn){ extractBtn.disabled = false; extractBtn.style.opacity = ''; }
 
     // Remove shimmer & restore placeholders
@@ -4172,8 +4195,6 @@ if(modalPasteInput){
   });
 }
 
-// modal quick paste button
-on($('#m_pastebtn'),'click', ()=>openPasteModal(null));
 // AI modal buttons
 on($('#ai_cancel'),'click',()=>{ $('#aimodal').hidden=true; aiFields=null; aiPid=null; });
 on($('#ai_apply'),'click', async ()=>{
@@ -4213,52 +4234,7 @@ on($('#ai_reparse'),'click', async ()=>{
 on($('#q'),'input',e=>{ query=e.target.value; render(); });
 on($('#sort'),'change',e=>{ sortMode=e.target.value; render(); });
 
-// ================= Quick Add bar =================
-async function doQuickAdd(){
-  let room = $('#qa_room').value.trim();
-  if(!room){ toast('Room is required','err'); $('#qa_room').focus(); return; }
-  const wing = $('#qa_wing') ? $('#qa_wing').value.trim() : '';
-  if(wing && !new RegExp(`[- ]?${wing}$`, 'i').test(room)){
-    room = room + '-' + wing;
-  }
-  const name = $('#qa_name').value.trim();
-  const consult = $('#qa_consult').value.trim();
-  const newP = {
-    id: uid(),
-    created: Date.now(),
-    label: room,
-    name,
-    assignee: '',
-    consult,
-    admDate: todayISO(),
-    consultDate: todayISO(),
-    isNew: true,
-    ageSex: '', code: '', tele: false, drips: '', meds: '', pmh: '',
-    cath: { date: '', note: '' },
-    echo: { date: '', ef: '', note: '' },
-    labs: { cr: '', tn: '', bnp: '', ekg: '' },
-    vitals: { hr: '', bp: '', cr: '', k: '', mg: '', wt: '' },
-    todos: [], log: [], changes: {}
-  };
-  state.patients.unshift(newP);
-  await save();
-  render();
-  $('#qa_room').value = '';
-  if($('#qa_wing')) $('#qa_wing').value = '';
-  $('#qa_name').value = '';
-  $('#qa_consult').value = '';
-  $('#qa_room').focus();
-  toast('Added ' + room);
-}
-on($('#qa_add'),'click', doQuickAdd);
-$('#quickAdd').addEventListener('keydown', e => {
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    doQuickAdd();
-  }
-});
-
-// ================= Mobile / Compact Options Dropdown =================
+// ================= Tools Menu Dropdown =================
 function openMoreMenu(){
   const btn = $('#moreMenuBtn');
   const drop = $('#moreMenuDrop');
@@ -4288,12 +4264,16 @@ function toggleMoreMenu(){
 if($('#moreMenuBtn')){
   on($('#moreMenuBtn'), 'click', e => { e.stopPropagation(); toggleMoreMenu(); });
 }
-if($('#mmKeyBtn'))   on($('#mmKeyBtn'),   'click', () => { closeMoreMenu(); openAIKeyModal(); });
-if($('#mmExpBtn'))   on($('#mmExpBtn'),   'click', () => { closeMoreMenu(); $('#expBtn').click(); });
-if($('#mmImpBtn'))   on($('#mmImpBtn'),   'click', () => { closeMoreMenu(); $('#impFile').click(); });
-if($('#mmPrintBtn')) on($('#mmPrintBtn'), 'click', () => { closeMoreMenu(); $('#printBtn').click(); });
-if($('#mmKbdBtn'))   on($('#mmKbdBtn'),   'click', () => { closeMoreMenu(); $('#kbdModal').hidden = false; });
-if($('#mmDemoBtn'))  on($('#mmDemoBtn'),  'click', () => { closeMoreMenu(); $('#demoBtn').click(); });
+if($('#mmKeyBtn'))      on($('#mmKeyBtn'),      'click', () => { closeMoreMenu(); openAIKeyModal(); });
+if($('#mmTeamBtn'))     on($('#mmTeamBtn'),     'click', () => { closeMoreMenu(); openTeamModal(); });
+if($('#mmTransferBtn')) on($('#mmTransferBtn'), 'click', () => { closeMoreMenu(); triggerDataExchange(); });
+if($('#mmPrintBtn'))    on($('#mmPrintBtn'),    'click', () => { closeMoreMenu(); window.print(); });
+if($('#mmExpBtn'))      on($('#mmExpBtn'),      'click', () => { closeMoreMenu(); exportBackup(); });
+if($('#mmImpBtn'))      on($('#mmImpBtn'),      'click', () => { closeMoreMenu(); $('#impFile').click(); });
+if($('#mmKbdBtn'))      on($('#mmKbdBtn'),      'click', () => { closeMoreMenu(); $('#kbdModal').hidden = false; });
+if($('#mmDemoBtn'))     on($('#mmDemoBtn'),     'click', () => { closeMoreMenu(); loadDemoPatients(); });
+if($('#mmRefreshBtn'))  on($('#mmRefreshBtn'),  'click', () => { closeMoreMenu(); handleAppRefresh(); });
+if($('#emptyDemoBtn'))  on($('#emptyDemoBtn'),  'click', () => loadDemoPatients());
 document.addEventListener('click', e => {
   const drop = $('#moreMenuDrop');
   if(!drop || drop.hidden) return;
@@ -4301,14 +4281,9 @@ document.addEventListener('click', e => {
 });
 window.addEventListener('resize', closeMoreMenu);
 
-// ================= Keyboard Shortcuts & Mini Legend =================
-on($('#kbdBtn'),'click', ()=>{ $('#kbdModal').hidden = false; });
+// ================= Keyboard Shortcuts =================
 on($('#kbdClose'),'click', ()=>{ $('#kbdModal').hidden = true; });
 on($('#kbdModal'),'click', e => { if (e.target.id === 'kbdModal') $('#kbdModal').hidden = true; });
-const miniLegendEl = $('#miniLegend');
-if(miniLegendEl){
-  on(miniLegendEl, 'click', () => { $('#kbdModal').hidden = false; });
-}
 
 window.addEventListener('keydown', e => {
   const tag = (e.target.tagName || '').toLowerCase();
@@ -4335,9 +4310,6 @@ window.addEventListener('keydown', e => {
   if (key === 'n' && !e.metaKey && !e.ctrlKey) {
     e.preventDefault();
     openModal(null);
-  } else if (key === 'q' && !e.metaKey && !e.ctrlKey) {
-    e.preventDefault();
-    $('#qa_room').focus();
   } else if ((key === 'f' || key === '/') && !e.metaKey && !e.ctrlKey) {
     e.preventDefault();
     $('#q').focus();
@@ -4393,11 +4365,6 @@ window.addEventListener('touchmove', e => {
     if (dx1 < -60 && dx2 < -60 && Math.abs(dy1) < 45 && Math.abs(dy2) < 45) {
       gestureProcessed = true; e.preventDefault(); simulateKey('f'); return;
     }
-
-    // 2-finger swipe right -> Q (quick add)
-    if (dx1 > 60 && dx2 > 60 && Math.abs(dy1) < 45 && Math.abs(dy2) < 45) {
-      gestureProcessed = true; e.preventDefault(); simulateKey('q'); return;
-    }
   }
 }, {passive: false});
 
@@ -4441,10 +4408,10 @@ on($('#cards'), 'touchend', e => {
 
 // ================= TEAM MANAGEMENT =================
 const TEAM_COLORS = ['#0284c7', '#059669', '#d97706', '#dc2626', '#7c3aed', '#db2777', '#0891b2', '#ea580c', '#0d9488', '#4f46e5'];
-on($('#teamBtn'), 'click', () => {
+function openTeamModal(){
   renderTeamList();
   $('#teamModal').hidden = false;
-});
+}
 on($('#teamClose'), 'click', () => { $('#teamModal').hidden = true; });
 on($('#teamModal'), 'click', e => { if (e.target.id === 'teamModal') $('#teamModal').hidden = true; });
 on($('#addTeamBtn'), 'click', () => {
@@ -4827,19 +4794,16 @@ function demoSeed(){
       todos:[T('Sleep study outpatient'),T('dc telemetry?'),T('Holter if recurrence'),T('Apixaban started',1)],
       log:[L(1,['metop IV → PO, HR 80s'],[])]}));
 }
-on($('#demoBtn'),'click', async ()=>{
+async function loadDemoPatients(){
   demoSeed(); await save(); render(); toast('4 fake demo patients added');
-});
+}
 on($('#demoClear'),'click', async ()=>{
   state.patients=state.patients.filter(p=>!p.demo);
   await save(true); render(); toast('Demo data cleared');
 });
 
-// ================= print =================
-on($('#printBtn'),'click',()=>window.print());
-
 // ================= backup / restore (plain JSON — NOT encrypted) =================
-on($('#expBtn'),'click',()=>{
+function exportBackup(){
   if(!state.patients.length && (!state.team || !state.team.length)){ toast('Nothing to back up yet','err'); return; }
   if(!confirm('The backup file is NOT encrypted — anyone who opens it can read everything you typed.\n\nKeep identifiers minimal and store the file somewhere private. Continue?')) return;
   try{
@@ -4851,8 +4815,7 @@ on($('#expBtn'),'click',()=>{
     a.click(); URL.revokeObjectURL(a.href);
     toast('Backup downloaded — keep it private');
   }catch(e){ console.error(e); toast('Backup failed','err'); }
-});
-on($('#impBtn'),'click',()=>$('#impFile').click());
+}
 on($('#keyBtn'),'click',()=>{ openAIKeyModal(); });
 on($('#aiKeyClose'),'click',()=>closeAIKeyModal(''));
 on($('#aiKeyCancel'),'click',()=>closeAIKeyModal(''));
@@ -5099,7 +5062,7 @@ window.triggerDataExchange = function() {
   // Hide the main views and show the transfer view
   $('#cards').hidden = true;
   $('#empty').hidden = true;
-  $('#quickAdd').hidden = true;
+  if($('#fabAdd')) $('#fabAdd').hidden = true;
   tv.hidden = false;
   tv.removeAttribute('hidden');
   
@@ -5120,7 +5083,7 @@ function closeCloudSyncModal() {
   if (tv) {
     tv.hidden = true;
   }
-  $('#quickAdd').hidden = false;
+  if($('#fabAdd')) $('#fabAdd').hidden = false;
   render(); // This restores #cards or #empty properly
   _pendingIncomingData = null;
 }
@@ -5318,11 +5281,9 @@ function doCloudSyncReplace() {
 }
 
 async function handleAppRefresh() {
-  const btn = $('#refreshBtn');
+  const btn = $('#mmRefreshBtn');
   if (btn) {
     btn.disabled = true;
-    const svg = btn.querySelector('svg');
-    if (svg) svg.classList.add('ai-spin-icon');
   }
   toast('Checking for updates & refreshing...', 'ok');
   try {
@@ -5351,7 +5312,6 @@ window.doCloudSyncReplace = doCloudSyncReplace;
 window.handleAppRefresh = handleAppRefresh;
 
 // Event Listeners (as well as inline onclicks)
-if ($('#transfer_data_btn')) on($('#transfer_data_btn'), 'click', triggerDataExchange);
 if ($('#dr_exchange_close')) on($('#dr_exchange_close'), 'click', closeCloudSyncModal);
 if ($('#dr_exchange_sendBtn')) on($('#dr_exchange_sendBtn'), 'click', doCloudSyncSend);
 if ($('#dr_exchange_receiveBtn')) on($('#dr_exchange_receiveBtn'), 'click', showCloudSyncReceive);
@@ -5359,7 +5319,6 @@ if ($('#tr_receive_download')) on($('#tr_receive_download'), 'click', doCloudSyn
 if ($('#tr_receive_pin')) on($('#tr_receive_pin'), 'keydown', e => { if(e.key === 'Enter') doCloudSyncDownload(); });
 if ($('#tr_receive_merge')) on($('#tr_receive_merge'), 'click', doCloudSyncMerge);
 if ($('#tr_receive_replace')) on($('#tr_receive_replace'), 'click', doCloudSyncReplace);
-if ($('#refreshBtn')) on($('#refreshBtn'), 'click', handleAppRefresh);
 
 // ================= go =================
 init();
