@@ -4,18 +4,18 @@ Rounding List — HTTPS server + AI dictation bridge.
 
 Serves the app over HTTPS (so the iPad can install it offline) AND exposes:
 
-    POST /transcribe   (audio blob → local Whisper → Anthropic / OpenRouter / Ollama Cloud → structured JSON)
+    POST /transcribe   (audio blob → local Whisper → Anthropic / NVIDIA NIM / OpenRouter / Ollama Cloud → structured JSON)
 
 The bridge is the ONLY thing that talks to the network. The app on the iPad
 posts audio to it over the LAN; the Mac transcribes locally with whisper.cpp
 (audio never leaves the Mac), then sends the *transcript text* to Anthropic,
-OpenRouter, or Ollama Cloud for parsing into fields. The structured JSON comes back to the
+NVIDIA NIM, OpenRouter, or Ollama Cloud for parsing into fields. The structured JSON comes back to the
 iPad, which shows a preview the user accepts before anything is written.
 
 Prereqs (installed by setup-ai.command, run once):
   - whisper.cpp  (brew install whisper-cpp)
   - ffmpeg       (brew install ffmpeg)
-  - .anthropic_key, .openrouter_key, and/or .ollama_key (API key file(s), chmod 600)
+  - .anthropic_key, .nvidia_key, .openrouter_key, and/or .ollama_key (API key file(s), chmod 600)
   - .ai-config.json (auto-written by setup-ai.command; you can edit provider/model/path)
 """
 import http.server
@@ -37,10 +37,13 @@ DIR = os.path.dirname(os.path.abspath(__file__))
 CERT = os.path.join(DIR, "cert.pem")
 KEY  = os.path.join(DIR, "key.pem")
 KEYFILE  = os.path.join(DIR, ".ollama_key")
+NVIDIA_KEYFILE = os.path.join(DIR, ".nvidia_key")
 OPENROUTER_KEYFILE = os.path.join(DIR, ".openrouter_key")
 ANTHROPIC_KEYFILE = os.path.join(DIR, ".anthropic_key")
 ANTHROPIC_VERSION = "2023-06-01"
 ANTHROPIC_DEFAULT_BASE_URL = "https://api.anthropic.com"
+NVIDIA_DEFAULT_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
+NVIDIA_DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b"
 CFGFILE  = os.path.join(DIR, ".ai-config.json")
 
 DEFAULT_CFG = {
@@ -48,6 +51,8 @@ DEFAULT_CFG = {
     "anthropic_base_url": ANTHROPIC_DEFAULT_BASE_URL,
     "anthropic_custom_headers": "",
     "anthropic_model": "claude-sonnet-4-5",
+    "nvidia_url": NVIDIA_DEFAULT_URL,
+    "nvidia_model": NVIDIA_DEFAULT_MODEL,
     "openrouter_url": "https://openrouter.ai/api/v1/chat/completions",
     "openrouter_custom_headers": "",
     "openrouter_model": "google/gemini-2.5-flash",
@@ -103,13 +108,28 @@ def normalize_openai_chat_url(raw):
     u = (raw or "").strip()
     if not u:
         return "https://openrouter.ai/api/v1/chat/completions"
-    u = re.sub(r"^(?:export\s+(?:OPENAI_BASE_URL|OPENROUTER_BASE_URL|OPENAI_API_BASE)|base_url)\s*=\s*", "", u, flags=re.I).strip()
+    u = re.sub(r"^(?:export\s+(?:OPENAI_BASE_URL|OPENROUTER_BASE_URL|OPENAI_API_BASE|NVIDIA_BASE_URL|NVIDIA_API_BASE)|base_url)\s*=\s*", "", u, flags=re.I).strip()
     u = re.sub(r'^["\']+|["\']+$', "", u).strip().rstrip("/")
     if not u:
         return "https://openrouter.ai/api/v1/chat/completions"
-    if not re.search(r"/chat/completions$", u, flags=re.I):
-        u = u + "/chat/completions"
-    return u
+    if re.search(r"/chat/completions$", u, flags=re.I):
+        return u
+    if re.match(r"^https?://integrate\.api\.nvidia\.com$", u, flags=re.I):
+        return u + "/v1/chat/completions"
+    return u + "/chat/completions"
+
+
+def normalize_nvidia_chat_url(raw):
+    """Normalize an NVIDIA NIM chat/completions URL."""
+    u = (raw or "").strip()
+    if not u:
+        return NVIDIA_DEFAULT_URL
+    return normalize_openai_chat_url(u)
+
+
+def strip_thinking_tags(text):
+    """Strip <think>...</think> reasoning blocks emitted by reasoning models."""
+    return re.sub(r"<think>.*?</think>", "", str(text or ""), flags=re.I | re.S).strip()
 
 
 def normalize_anthropic_base_url(raw):
@@ -149,6 +169,9 @@ def load_cfg():
     else:
         cfg["anthropic_custom_headers"] = cfg.get("anthropic_custom_headers", "")
     cfg["anthropic_model"]    = os.environ.get("ANTHROPIC_MODEL", cfg["anthropic_model"])
+    raw_nv_url = os.environ.get("NVIDIA_URL") or os.environ.get("NVIDIA_BASE_URL") or cfg.get("nvidia_url", NVIDIA_DEFAULT_URL)
+    cfg["nvidia_url"]         = normalize_nvidia_chat_url(raw_nv_url)
+    cfg["nvidia_model"]       = os.environ.get("NVIDIA_MODEL", cfg.get("nvidia_model", NVIDIA_DEFAULT_MODEL))
     cfg["openrouter_url"]     = normalize_openai_chat_url(os.environ.get("OPENROUTER_URL", cfg["openrouter_url"]))
     if "OPENROUTER_CUSTOM_HEADERS" in os.environ:
         cfg["openrouter_custom_headers"] = os.environ["OPENROUTER_CUSTOM_HEADERS"]
@@ -310,21 +333,32 @@ def read_key_file(path):
 
 
 def get_configured_providers(cfg=None):
-    """Return ordered list of configured AI providers (Anthropic, OpenRouter, and/or Ollama Cloud)."""
+    """Return ordered list of configured AI providers (Anthropic, NVIDIA NIM, OpenRouter, and/or Ollama Cloud)."""
     c = cfg or CFG
     ant_key = os.environ.get("ANTHROPIC_API_KEY", "").strip() or read_key_file(ANTHROPIC_KEYFILE)
+    nv_key  = os.environ.get("NVIDIA_API_KEY", "").strip() or read_key_file(NVIDIA_KEYFILE)
     or_key  = os.environ.get("OPENROUTER_API_KEY", "").strip() or read_key_file(OPENROUTER_KEYFILE)
     ol_key  = os.environ.get("OLLAMA_API_KEY", "").strip() or read_key_file(KEYFILE)
 
     # Smart prefix recovery if a key was placed in another provider's file
+    if not ant_key and nv_key.lower().startswith("sk-ant-"):
+        ant_key, nv_key = nv_key, ""
     if not ant_key and or_key.lower().startswith("sk-ant-"):
         ant_key, or_key = or_key, ""
     if not ant_key and ol_key.lower().startswith("sk-ant-"):
         ant_key, ol_key = ol_key, ""
-    if not or_key and ol_key.lower().startswith("sk-or-"):
-        or_key, ol_key = ol_key, ""
+    if not nv_key and ant_key.lower().startswith("nvapi-"):
+        nv_key, ant_key = ant_key, ""
+    if not nv_key and or_key.lower().startswith("nvapi-"):
+        nv_key, or_key = or_key, ""
+    if not nv_key and ol_key.lower().startswith("nvapi-"):
+        nv_key, ol_key = ol_key, ""
     if not or_key and ant_key.lower().startswith("sk-or-"):
         or_key, ant_key = ant_key, ""
+    if not or_key and nv_key.lower().startswith("sk-or-"):
+        or_key, nv_key = nv_key, ""
+    if not or_key and ol_key.lower().startswith("sk-or-"):
+        or_key, ol_key = ol_key, ""
 
     by_id = {}
     ant_base = normalize_anthropic_base_url(
@@ -340,6 +374,15 @@ def get_configured_providers(cfg=None):
             "key": ant_key,
             "custom_headers": ant_headers,
             "model": c["anthropic_model"],
+        }
+    if nv_key:
+        by_id["nvidia"] = {
+            "id": "nvidia",
+            "label": "NVIDIA NIM",
+            "url": normalize_nvidia_chat_url(c.get("nvidia_url", NVIDIA_DEFAULT_URL)),
+            "key": nv_key,
+            "custom_headers": {},
+            "model": c.get("nvidia_model") or NVIDIA_DEFAULT_MODEL,
         }
     or_url = normalize_openai_chat_url(c.get("openrouter_url", ""))
     or_headers = parse_custom_headers(c.get("openrouter_custom_headers", ""), or_url)
@@ -361,7 +404,7 @@ def get_configured_providers(cfg=None):
             "model": c["model"],
         }
 
-    default_order = ["anthropic", "openrouter", "ollama"]
+    default_order = ["anthropic", "nvidia", "openrouter", "ollama"]
     pref = (c.get("provider") or "auto").strip().lower()
     if pref != "auto" and pref in by_id:
         order = [pref] + [pid for pid in default_order if pid != pref]
@@ -376,7 +419,8 @@ def call_llm(full_prompt, transcript_text, cfg=None):
     if not providers:
         raise RuntimeError(
             "No AI API key found. Paste an Anthropic key into .anthropic_key, "
-            "an OpenRouter key into .openrouter_key, or an Ollama Cloud key into .ollama_key."
+            "an NVIDIA NIM key into .nvidia_key, an OpenRouter key into .openrouter_key, "
+            "or an Ollama Cloud key into .ollama_key."
         )
 
     errors = []
@@ -493,14 +537,14 @@ def call_llm(full_prompt, transcript_text, cfg=None):
                 data = send_request(True)
             except urllib.error.HTTPError as e:
                 err_body = e.read().decode(errors="replace")
-                if prov["id"] == "openrouter" and e.code == 400 and re.search(
-                    r"response_format|json_object|structured|not supported", err_body, re.I
+                if e.code == 400 and re.search(
+                    r"response_format|json_object|structured|not supported|unsupported", err_body, re.I
                 ):
                     data = send_request(False)
                 else:
                     raise RuntimeError(f"{prov['label']} error {e.code}: {err_body[:300]}")
 
-            content = data["choices"][0]["message"]["content"].strip()
+            content = strip_thinking_tags(data["choices"][0]["message"]["content"])
             m = re.search(r"\{.*\}", content, re.S)
             fields = json.loads(m.group(0)) if m else json.loads(content)
             return fields, prov["id"]
@@ -514,7 +558,7 @@ def call_llm(full_prompt, transcript_text, cfg=None):
 
 def transcribe(audio_bytes, mime, client_vocab=None):
     if not get_configured_providers():
-        return {"error": "No AI API key in .anthropic_key, .openrouter_key, or .ollama_key. Run setup-ai.command and paste any key, then restart start-ai.command."}
+        return {"error": "No AI API key in .anthropic_key, .nvidia_key, .openrouter_key, or .ollama_key. Run setup-ai.command and paste any key, then restart start-ai.command."}
 
     # 1) decode any container → 16 kHz mono wav with ffmpeg
     with tempfile.TemporaryDirectory() as td:
@@ -734,8 +778,8 @@ def proxy_openai_request(body_dict):
             return send_once(True)
         except urllib.error.HTTPError as e:
             err_txt = e.read().decode(errors="replace")
-            if e.code == 400 and body_dict.get("response_format") and "openrouter.ai" in target_url.lower() and re.search(
-                r"response_format|json_object|structured|not supported", err_txt, re.I
+            if e.code == 400 and body_dict.get("response_format") and re.search(
+                r"response_format|json_object|structured|not supported|unsupported", err_txt, re.I
             ):
                 return send_once(False)
             try:
@@ -939,7 +983,7 @@ def main():
     provs = get_configured_providers()
     issues = []
     if not provs:
-        issues.append("• Neither .anthropic_key, .openrouter_key, nor .ollama_key has a key — paste at least one API key.")
+        issues.append("• Neither .anthropic_key, .nvidia_key, .openrouter_key, nor .ollama_key has a key — paste at least one API key.")
     if not shutil.which("ffmpeg"):
         issues.append("• ffmpeg not found — run setup-ai.command.")
     if not os.path.exists(CFG["whisper_model"]):

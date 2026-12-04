@@ -8,13 +8,16 @@ const OPENROUTER_DEFAULT_CHAT_URL = 'https://openrouter.ai/api/v1/chat/completio
 export function normalizeOpenAIChatUrl(raw) {
   let u = String(raw || '').trim();
   if (!u) return OPENROUTER_DEFAULT_CHAT_URL;
-  u = u.replace(/^(?:export\s+(?:OPENAI_BASE_URL|OPENROUTER_BASE_URL|OPENAI_API_BASE)|base_url)\s*=\s*/i, '').trim();
+  u = u.replace(/^(?:export\s+(?:OPENAI_BASE_URL|OPENROUTER_BASE_URL|OPENAI_API_BASE|NVIDIA_BASE_URL|NVIDIA_API_BASE)|base_url)\s*=\s*/i, '').trim();
   u = u.replace(/^["']+|["']+$/g, '').trim().replace(/\/+$/, '');
   if (!u) return OPENROUTER_DEFAULT_CHAT_URL;
-  if (!/\/chat\/completions$/i.test(u)) {
-    u = u + '/chat/completions';
+  if (/\/chat\/completions$/i.test(u)) {
+    return u;
   }
-  return u;
+  if (/^https?:\/\/integrate\.api\.nvidia\.com$/i.test(u)) {
+    return u + '/v1/chat/completions';
+  }
+  return u + '/chat/completions';
 }
 
 function setCorsHeaders(res) {
@@ -122,9 +125,9 @@ export default async function handler(req, res) {
         body: buildPayload(true),
         signal: controller.signal,
       });
-      if (upstream.status === 400 && response_format && /openrouter\.ai/i.test(targetUrl)) {
+      if (upstream.status === 400 && response_format) {
         const preview = await upstream.text();
-        if (/response_format|json_object|structured|not supported/i.test(preview)) {
+        if (/response_format|json_object|structured|not supported|unsupported/i.test(preview)) {
           upstream = await fetch(targetUrl, {
             method: 'POST',
             headers,

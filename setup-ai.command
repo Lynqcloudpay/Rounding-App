@@ -1,7 +1,7 @@
 #!/bin/bash
 # One-time setup for AI dictation in the Rounding List app.
 # Installs whisper.cpp + ffmpeg, downloads a Whisper model, and creates
-# .anthropic_key, .openrouter_key, and .ollama_key files for your AI API key(s).
+# .anthropic_key, .nvidia_key, .openrouter_key, and .ollama_key files for your AI API key(s).
 # Double-click this file on your Mac.
 set -e
 cd "$(dirname "$0")" || exit 1
@@ -50,6 +50,8 @@ cat > .ai-config.json <<EOF
   "anthropic_base_url": "https://api.anthropic.com",
   "anthropic_custom_headers": "",
   "anthropic_model": "claude-sonnet-4-5",
+  "nvidia_url": "https://integrate.api.nvidia.com/v1/chat/completions",
+  "nvidia_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
   "openrouter_url": "https://openrouter.ai/api/v1/chat/completions",
   "openrouter_model": "google/gemini-2.5-flash",
   "ollama_url": "https://api.ollama.com/v1/chat/completions",
@@ -60,11 +62,16 @@ cat > .ai-config.json <<EOF
 EOF
 echo "→ Wrote .ai-config.json  (edit later to switch provider/model/paths)"
 
-# --- API keys (Anthropic, OpenRouter, and/or Ollama Cloud) ----------------
+# --- API keys (Anthropic, NVIDIA NIM, OpenRouter, and/or Ollama Cloud) ----
 if [ ! -f .anthropic_key ]; then
   printf "" > .anthropic_key
   chmod 600 .anthropic_key
   echo "→ Created .anthropic_key (empty, chmod 600)."
+fi
+if [ ! -f .nvidia_key ]; then
+  printf "" > .nvidia_key
+  chmod 600 .nvidia_key
+  echo "→ Created .nvidia_key (empty, chmod 600)."
 fi
 if [ ! -f .openrouter_key ]; then
   printf "" > .openrouter_key
@@ -77,23 +84,28 @@ if [ ! -f .ollama_key ]; then
   echo "→ Created .ollama_key (empty, chmod 600)."
 fi
 
-if [ ! -s .anthropic_key ] && [ ! -s .openrouter_key ] && [ ! -s .ollama_key ]; then
+if [ ! -s .anthropic_key ] && [ ! -s .nvidia_key ] && [ ! -s .openrouter_key ] && [ ! -s .ollama_key ]; then
   cat <<KEYMSG
 
 ════════════════════════════════════════════════════════════
-  ONE LAST STEP — paste an Anthropic, OpenRouter, or Ollama key
+  ONE LAST STEP — paste an Anthropic, NVIDIA, OpenRouter, or Ollama key
 ════════════════════════════════════════════════════════════
   Option A — Anthropic (Claude):
   1) Sign in at https://console.anthropic.com/settings/keys → Create Key
   2) Open  Rounding App/.anthropic_key  in TextEdit
   3) Paste the key (sk-ant-...) and save.
 
-  Option B — OpenRouter:
+  Option B — NVIDIA NIM (Free Direct API):
+  1) Sign in at https://build.nvidia.com → Get API Key
+  2) Open  Rounding App/.nvidia_key  in TextEdit
+  3) Paste the key (nvapi-...) and save.
+
+  Option C — OpenRouter:
   1) Sign in at https://openrouter.ai/keys → Create Key
   2) Open  Rounding App/.openrouter_key  in TextEdit
   3) Paste the key (sk-or-...) and save.
 
-  Option C — Ollama Cloud:
+  Option D — Ollama Cloud:
   1) Sign in at https://ollama.com → Settings → API Keys
   2) Open  Rounding App/.ollama_key  in TextEdit
   3) Paste the key and save.
@@ -104,6 +116,7 @@ if [ ! -s .anthropic_key ] && [ ! -s .openrouter_key ] && [ ! -s .ollama_key ]; 
 KEYMSG
 else
   [ -s .anthropic_key ] && echo "→ .anthropic_key already has content. Good."
+  [ -s .nvidia_key ] && echo "→ .nvidia_key already has content. Good."
   [ -s .openrouter_key ] && echo "→ .openrouter_key already has content. Good."
   [ -s .ollama_key ] && echo "→ .ollama_key already has content. Good."
 fi

@@ -3,6 +3,8 @@
   "anthropic_base_url": "https://api.anthropic.com",
   "anthropic_custom_headers": "",
   "anthropic_model": "claude-sonnet-4-5",
+  "nvidia_url": "https://integrate.api.nvidia.com/v1/chat/completions",
+  "nvidia_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
   "openrouter_url": "https://openrouter.ai/api/v1/chat/completions",
   "openrouter_model": "google/gemini-2.5-flash",
   "ollama_url": "https://api.ollama.com/v1/chat/completions",

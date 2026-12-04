@@ -812,17 +812,18 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 <div id="aiKeyModal" hidden>
   <div class="m-card" style="width:460px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <h3 style="margin:0;color:var(--acc)">AI API Keys (Anthropic / OpenRouter / Ollama)</h3>
+      <h3 style="margin:0;color:var(--acc)">AI API Keys (Anthropic / NVIDIA / OpenRouter / Ollama)</h3>
       <button id="aiKeyClose" type="button" style="border:none;background:none;font-size:16px;cursor:pointer;color:var(--mut)">&times;</button>
     </div>
     <div style="font-size:11px;color:var(--mut);margin-bottom:10px;line-height:1.4">
-      Provide an Anthropic (Claude), OpenRouter, or Ollama Cloud API key — or any combination for automatic fallback. Keys stay only in this browser (localStorage).
+      Provide an Anthropic (Claude), NVIDIA NIM, OpenRouter, or Ollama Cloud API key — or any combination for automatic fallback. Keys stay only in this browser (localStorage).
     </div>
     <div class="fld" style="margin-bottom:10px">
       <label for="ai_provider_sel">Active Provider (when multiple keys are set)</label>
       <select id="ai_provider_sel" class="inp">
-        <option value="auto">Auto (Anthropic &rarr; OpenRouter &rarr; Ollama)</option>
+        <option value="auto">Auto (Anthropic &rarr; NVIDIA &rarr; OpenRouter &rarr; Ollama)</option>
         <option value="anthropic">Anthropic (Claude)</option>
+        <option value="nvidia">NVIDIA NIM (Direct API)</option>
         <option value="openrouter">OpenRouter</option>
         <option value="ollama">Ollama Cloud</option>
       </select>
@@ -869,6 +870,39 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
         <input type="checkbox" id="ai_ant_direct_only" class="ck" style="width:14px;height:14px">
         <span>Direct only (never route through Vercel — requires CORS on gateway or local <code>start-ai.command</code>)</span>
       </label>
+    </div>
+    <div class="ai-prov-box">
+      <div class="ai-prov-head">
+        <span>NVIDIA NIM (Direct API)</span>
+        <span id="ai_nv_status" class="ai-prov-badge">Not set</span>
+      </div>
+      <div class="fld" style="margin-bottom:6px">
+        <label for="ai_nv_key">API Key</label>
+        <div class="ai-key-row">
+          <input type="password" id="ai_nv_key" class="inp" autocomplete="off" placeholder="nvapi-...">
+          <button type="button" class="btn" id="ai_nv_toggle" style="font-size:10px;padding:3px 7px">Show</button>
+          <button type="button" class="btn" id="ai_nv_clear" style="font-size:10px;padding:3px 7px">Clear</button>
+        </div>
+      </div>
+      <div class="fld">
+        <label for="ai_nv_model">Model</label>
+        <input type="text" id="ai_nv_model" class="inp" list="ai_nv_models" placeholder="nvidia/nemotron-3.5-super-vl-120b-a12b">
+        <datalist id="ai_nv_models">
+          <option value="nvidia/nemotron-3.5-super-vl-120b-a12b">
+          <option value="nvidia/nemotron-3-ultra-550b-a55b">
+          <option value="mistralai/mistral-large-4-1t-a52b">
+          <option value="moonshotai/kimi-k3.1-pro">
+          <option value="z-ai/glm-5.3-flash">
+          <option value="nvidia/nemotron-3.5-lightning-30b-a3b">
+          <option value="minimaxai/minimax-m3.1-flash">
+          <option value="meta/llama-3.3-70b-instruct">
+        </datalist>
+      </div>
+      <div class="fld" style="margin-top:6px">
+        <label for="ai_nv_base_url">Base URL (optional — defaults to NVIDIA NIM)</label>
+        <input type="url" id="ai_nv_base_url" class="inp" autocomplete="off" placeholder="https://integrate.api.nvidia.com/v1/chat/completions">
+      </div>
+      <div style="font-size:10px;color:var(--mut);margin-top:5px">Get a free API key at build.nvidia.com (starts with <code>nvapi-</code>). Uses NVIDIA's direct OpenAI-compatible API (auto-proxied via <code>/api/openai</code> when browser CORS blocks direct calls).</div>
     </div>
     <div class="ai-prov-box">
       <div class="ai-prov-head">
@@ -2254,6 +2288,8 @@ const OLLAMA_URL = 'https://proxy.cors.sh/https://ollama.com/v1/chat/completions
 const OLLAMA_DEFAULT_MODEL = 'glm-5.3-flash:cloud';
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const OPENROUTER_DEFAULT_MODEL = 'google/gemini-2.5-flash';
+const NVIDIA_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
+const NVIDIA_DEFAULT_MODEL = 'nvidia/nemotron-3.5-super-vl-120b-a12b';
 const AI_PROMPT =
   'You are an expert cardiologist and clinical rounding AI assistant. A clinician will provide clinical information ' +
   'either via voice dictation OR by pasting raw clinical text from an EMR/EHR (e.g., Internal Medicine HPI, Nephrology or ICU consult notes, ' +
@@ -2357,17 +2393,20 @@ const AI_PROMPT_CARD =
   'Response: {"echo":{"date":"' + (new Date().getFullYear()-1) + '","ef":"EF 50%","note":"improved from EF 30%"},' +
   '"todoDone":["Obtain echo"],"log":["Echo done — EF 50%, improved from 30%"]}\n';
 
-// ---- AI API keys & provider selection (Anthropic + OpenRouter + Ollama Cloud, stored per-device in localStorage) ----
+// ---- AI API keys & provider selection (Anthropic + NVIDIA NIM + OpenRouter + Ollama Cloud, stored per-device in localStorage) ----
 function isAnthropicKey(k){ return typeof k === 'string' && /^sk-ant-/i.test(k.trim()); }
+function isNvidiaKey(k){ return typeof k === 'string' && /^nvapi-/i.test(k.trim()); }
 function isOpenRouterKey(k){ return typeof k === 'string' && /^sk-or-/i.test(k.trim()); }
 function migrateLegacyAIKey(){
   const legacy = (localStorage.getItem('rl_ai_key') || '').trim();
   if(!legacy) return;
   const hasANT = !!(localStorage.getItem('rl_anthropic_key') || '').trim();
+  const hasNV  = !!(localStorage.getItem('rl_nvidia_key') || '').trim();
   const hasOR  = !!(localStorage.getItem('rl_openrouter_key') || '').trim();
   const hasOL  = !!(localStorage.getItem('rl_ollama_key') || '').trim();
-  if(!hasANT && !hasOR && !hasOL){
+  if(!hasANT && !hasNV && !hasOR && !hasOL){
     if(isAnthropicKey(legacy)) localStorage.setItem('rl_anthropic_key', legacy);
+    else if(isNvidiaKey(legacy)) localStorage.setItem('rl_nvidia_key', legacy);
     else if(isOpenRouterKey(legacy)) localStorage.setItem('rl_openrouter_key', legacy);
     else localStorage.setItem('rl_ollama_key', legacy);
   }
@@ -2378,6 +2417,12 @@ function setAnthropicKey(k){
   const v = (k || '').trim();
   if(v) localStorage.setItem('rl_anthropic_key', v);
   else localStorage.removeItem('rl_anthropic_key');
+}
+function getNvidiaKey(){ migrateLegacyAIKey(); return (localStorage.getItem('rl_nvidia_key') || '').trim(); }
+function setNvidiaKey(k){
+  const v = (k || '').trim();
+  if(v) localStorage.setItem('rl_nvidia_key', v);
+  else localStorage.removeItem('rl_nvidia_key');
 }
 function getOpenRouterKey(){ migrateLegacyAIKey(); return (localStorage.getItem('rl_openrouter_key') || '').trim(); }
 function setOpenRouterKey(k){
@@ -2394,10 +2439,10 @@ function setOllamaKey(k){
 }
 function getAIProviderPref(){
   const p = localStorage.getItem('rl_ai_provider') || 'auto';
-  return (p === 'anthropic' || p === 'openrouter' || p === 'ollama' || p === 'auto') ? p : 'auto';
+  return (p === 'anthropic' || p === 'nvidia' || p === 'openrouter' || p === 'ollama' || p === 'auto') ? p : 'auto';
 }
 function setAIProviderPref(p){
-  localStorage.setItem('rl_ai_provider', (p === 'anthropic' || p === 'openrouter' || p === 'ollama') ? p : 'auto');
+  localStorage.setItem('rl_ai_provider', (p === 'anthropic' || p === 'nvidia' || p === 'openrouter' || p === 'ollama') ? p : 'auto');
 }
 function getAnthropicModel(){ return (localStorage.getItem('rl_anthropic_model') || '').trim() || ANTHROPIC_DEFAULT_MODEL; }
 function setAnthropicModel(m){
@@ -2552,28 +2597,64 @@ function isLocalHostOrigin(){
   return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' ||
     /^10\./.test(h) || /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
 }
+function getNvidiaModel(){ return (localStorage.getItem('rl_nvidia_model') || '').trim() || NVIDIA_DEFAULT_MODEL; }
+function setNvidiaModel(m){
+  const v = (m || '').trim();
+  if(v) localStorage.setItem('rl_nvidia_model', v);
+  else localStorage.removeItem('rl_nvidia_model');
+}
+function normalizeNvidiaChatUrl(raw){
+  let u = (raw || '').trim();
+  if(!u) return NVIDIA_URL;
+  u = u.replace(/^(?:export\s+(?:NVIDIA_BASE_URL|NVIDIA_API_BASE|OPENAI_BASE_URL)|base_url)\s*=\s*/i, '').trim();
+  u = u.replace(/^["']+|["']+$/g, '').trim().replace(/\/+$/, '');
+  if(!u) return NVIDIA_URL;
+  if(/\/chat\/completions$/i.test(u)) return u;
+  if(/^https?:\/\/integrate\.api\.nvidia\.com$/i.test(u)) return u + '/v1/chat/completions';
+  return u + '/chat/completions';
+}
+function getNvidiaUrl(){
+  return normalizeNvidiaChatUrl(localStorage.getItem('rl_nvidia_base_url') || '');
+}
+function setNvidiaBaseUrl(u){
+  const raw = (u || '').trim();
+  if(!raw){
+    localStorage.removeItem('rl_nvidia_base_url');
+    return;
+  }
+  const norm = normalizeNvidiaChatUrl(raw);
+  if(norm === NVIDIA_URL) localStorage.removeItem('rl_nvidia_base_url');
+  else localStorage.setItem('rl_nvidia_base_url', norm);
+}
 function getOllamaModel(){ return (localStorage.getItem('rl_ollama_model') || '').trim() || OLLAMA_DEFAULT_MODEL; }
 function setOllamaModel(m){
   const v = (m || '').trim();
   if(v) localStorage.setItem('rl_ollama_model', v);
   else localStorage.removeItem('rl_ollama_model');
 }
-function resolveKeySlots(antIn, orIn, olIn){
+function resolveKeySlots(antIn, nvIn, orIn, olIn){
   let antKey = (antIn || '').trim();
+  let nvKey  = (nvIn || '').trim();
   let orKey  = (orIn || '').trim();
   let olKey  = (olIn || '').trim();
+  if(!antKey && isAnthropicKey(nvKey)){ antKey = nvKey; nvKey = ''; }
   if(!antKey && isAnthropicKey(orKey)){ antKey = orKey; orKey = ''; }
   if(!antKey && isAnthropicKey(olKey)){ antKey = olKey; olKey = ''; }
-  if(!orKey && isOpenRouterKey(olKey)){ orKey = olKey; olKey = ''; }
+  if(!nvKey && isNvidiaKey(antKey)){ nvKey = antKey; antKey = ''; }
+  if(!nvKey && isNvidiaKey(orKey)){ nvKey = orKey; orKey = ''; }
+  if(!nvKey && isNvidiaKey(olKey)){ nvKey = olKey; olKey = ''; }
   if(!orKey && isOpenRouterKey(antKey)){ orKey = antKey; antKey = ''; }
-  return { antKey, orKey, olKey };
+  if(!orKey && isOpenRouterKey(nvKey)){ orKey = nvKey; nvKey = ''; }
+  if(!orKey && isOpenRouterKey(olKey)){ orKey = olKey; olKey = ''; }
+  return { antKey, nvKey, orKey, olKey };
 }
 function getConfiguredProviders(){
   migrateLegacyAIKey();
-  const { antKey, orKey, olKey } = resolveKeySlots(getAnthropicKey(), getOpenRouterKey(), getOllamaKey());
+  const { antKey, nvKey, orKey, olKey } = resolveKeySlots(getAnthropicKey(), getNvidiaKey(), getOpenRouterKey(), getOllamaKey());
   const antBase = getAnthropicBaseUrl();
   const antHeaders = getAnthropicCustomHeaders(antBase);
   const antConfigured = !!antKey || (antBase !== ANTHROPIC_DEFAULT_BASE_URL && Object.keys(antHeaders).length > 0);
+  const nvUrl = getNvidiaUrl();
   const orUrl = getOpenRouterUrl();
   const orHeaders = getOpenRouterCustomHeaders(orUrl);
   const orConfigured = !!orKey || (orUrl !== OPENROUTER_URL && Object.keys(orHeaders).length > 0);
@@ -2590,6 +2671,18 @@ function getConfiguredProviders(){
       model: getAnthropicModel()
     };
   }
+  if(nvKey){
+    byId.nvidia = {
+      id: 'nvidia',
+      label: 'NVIDIA NIM',
+      shortLabel: 'NVIDIA',
+      baseURL: nvUrl,
+      url: nvUrl,
+      key: nvKey,
+      customHeaders: {},
+      model: getNvidiaModel()
+    };
+  }
   if(orConfigured){
     byId.openrouter = {
       id: 'openrouter',
@@ -2604,7 +2697,7 @@ function getConfiguredProviders(){
   }
   if(olKey)  byId.ollama     = { id: 'ollama',     label: 'Ollama Cloud', shortLabel: 'Ollama', url: OLLAMA_URL,     key: olKey,  model: getOllamaModel() };
 
-  const defaultOrder = ['anthropic', 'openrouter', 'ollama'];
+  const defaultOrder = ['anthropic', 'nvidia', 'openrouter', 'ollama'];
   const pref = getAIProviderPref();
   const order = (pref !== 'auto' && byId[pref])
     ? [pref, ...defaultOrder.filter(id => id !== pref)]
@@ -2623,6 +2716,7 @@ function getAIKey(){
 function setAIKey(k){
   const v = (k || '').trim();
   if(isAnthropicKey(v)) setAnthropicKey(v);
+  else if(isNvidiaKey(v)) setNvidiaKey(v);
   else if(isOpenRouterKey(v)) setOpenRouterKey(v);
   else setOllamaKey(v);
   updateKeyBtnUI();
@@ -2638,7 +2732,9 @@ function updateKeyBtnUI(){
       btn.classList.add('ai-ready');
       btn.textContent = 'AI Key · ' + active.shortLabel;
       const hdrCount = active.customHeaders ? Object.keys(active.customHeaders).length : 0;
-      const via = (active.id === 'anthropic' && active.baseURL !== ANTHROPIC_DEFAULT_BASE_URL)
+      const via = ((active.id === 'anthropic' && active.baseURL !== ANTHROPIC_DEFAULT_BASE_URL)
+        || (active.id === 'nvidia' && active.baseURL !== NVIDIA_URL)
+        || (active.id === 'openrouter' && active.baseURL !== OPENROUTER_URL))
         ? (' @ ' + active.baseURL) : '';
       const hdrTxt = hdrCount ? (' · ' + hdrCount + ' header' + (hdrCount > 1 ? 's' : '')) : '';
       const backups = provs.slice(1).map(p => p.label).join(', ');
@@ -2654,7 +2750,7 @@ function updateKeyBtnUI(){
     if(btn){
       btn.classList.remove('ai-ready');
       btn.textContent = 'AI Key';
-      btn.title = 'Configure Anthropic, OpenRouter, or Ollama Cloud API keys for AI dictation';
+      btn.title = 'Configure Anthropic, NVIDIA NIM, OpenRouter, or Ollama Cloud API keys for AI dictation';
     }
     if(mmBadge){
       mmBadge.textContent = 'Not set';
@@ -2667,8 +2763,9 @@ function updateKeyBtnUI(){
 let _aiKeyModalResolve = null;
 function refreshAIKeyModalPreview(){
   const antKey = ($('#ai_ant_key')?.value || '').trim();
-  const orKey = ($('#ai_or_key')?.value || '').trim();
-  const olKey = ($('#ai_ol_key')?.value || '').trim();
+  const nvKey  = ($('#ai_nv_key')?.value || '').trim();
+  const orKey  = ($('#ai_or_key')?.value || '').trim();
+  const olKey  = ($('#ai_ol_key')?.value || '').trim();
   const pref = $('#ai_provider_sel')?.value || 'auto';
   const antModel = ($('#ai_ant_model')?.value || '').trim() || ANTHROPIC_DEFAULT_MODEL;
   const antBase = normalizeAnthropicBaseUrl($('#ai_ant_base_url')?.value || '');
@@ -2691,6 +2788,8 @@ function refreshAIKeyModalPreview(){
       hdrPrev.textContent = '';
     }
   }
+  const nvModel = ($('#ai_nv_model')?.value || '').trim() || NVIDIA_DEFAULT_MODEL;
+  const nvUrl = normalizeNvidiaChatUrl($('#ai_nv_base_url')?.value || '');
   const orModel = ($('#ai_or_model')?.value || '').trim() || OPENROUTER_DEFAULT_MODEL;
   const orUrl = normalizeOpenAIChatUrl($('#ai_or_base_url')?.value || '');
   const orHdrRaw = ($('#ai_or_headers')?.value || '').trim();
@@ -2720,6 +2819,7 @@ function refreshAIKeyModalPreview(){
     el.className = 'ai-prov-badge' + (ok ? ' ok' : '');
   };
   setBadge($('#ai_ant_status'), antConfigured);
+  setBadge($('#ai_nv_status'), !!nvKey);
   setBadge($('#ai_or_status'), orConfigured);
   setBadge($('#ai_ol_status'), !!olKey);
 
@@ -2727,14 +2827,16 @@ function refreshAIKeyModalPreview(){
   if(sum){
     const antVia = antBase !== ANTHROPIC_DEFAULT_BASE_URL ? (' @ ' + antBase) : '';
     const antHdrTxt = antHdrCount ? (' · ' + antHdrCount + ' header' + (antHdrCount > 1 ? 's' : '')) : '';
+    const nvVia = nvUrl !== NVIDIA_URL ? (' @ ' + nvUrl) : '';
     const orVia = orUrl !== OPENROUTER_URL ? (' @ ' + orUrl) : '';
     const orHdrTxt = orHdrCount ? (' · ' + orHdrCount + ' header' + (orHdrCount > 1 ? 's' : '')) : '';
     const candidates = {
       anthropic: antConfigured ? ('Anthropic (' + antModel + antVia + antHdrTxt + ')') : null,
+      nvidia: nvKey ? ('NVIDIA NIM (' + nvModel + nvVia + ')') : null,
       openrouter: orConfigured ? ((orUrl === OPENROUTER_URL ? 'OpenRouter' : 'OpenAI Gateway') + ' (' + orModel + orVia + orHdrTxt + ')') : null,
       ollama: olKey ? ('Ollama Cloud (' + olModel + ')') : null
     };
-    const defaultOrder = ['anthropic', 'openrouter', 'ollama'];
+    const defaultOrder = ['anthropic', 'nvidia', 'openrouter', 'ollama'];
     const order = (pref !== 'auto' && candidates[pref])
       ? [pref, ...defaultOrder.filter(id => id !== pref)]
       : defaultOrder;
@@ -2773,6 +2875,14 @@ function openAIKeyModal(){
     $('#ai_ant_base_url').value = (antBase === ANTHROPIC_DEFAULT_BASE_URL) ? '' : antBase;
     $('#ai_ant_headers').value = getAnthropicCustomHeadersRaw();
     if($('#ai_ant_direct_only')) $('#ai_ant_direct_only').checked = getDirectOnlyPref();
+    if($('#ai_nv_key')){
+      $('#ai_nv_key').value = getNvidiaKey();
+      $('#ai_nv_key').type = 'password';
+    }
+    if($('#ai_nv_toggle')) $('#ai_nv_toggle').textContent = 'Show';
+    if($('#ai_nv_model')) $('#ai_nv_model').value = getNvidiaModel();
+    const nvUrl = getNvidiaUrl();
+    if($('#ai_nv_base_url')) $('#ai_nv_base_url').value = (nvUrl === NVIDIA_URL) ? '' : nvUrl;
     $('#ai_or_key').value = getOpenRouterKey();
     $('#ai_or_key').type = 'password';
     $('#ai_or_toggle').textContent = 'Show';
@@ -2789,7 +2899,7 @@ function openAIKeyModal(){
     refreshAIKeyModalPreview();
     $('#aiKeyModal').hidden = false;
     setTimeout(() => {
-      if(!$('#ai_ant_key').value && !$('#ai_ant_headers').value && !$('#ai_or_key').value && !$('#ai_ol_key').value) $('#ai_ant_key').focus();
+      if(!$('#ai_ant_key').value && !$('#ai_ant_headers').value && !$('#ai_nv_key')?.value && !$('#ai_or_key').value && !$('#ai_ol_key').value) $('#ai_ant_key').focus();
     }, 30);
   });
 }
@@ -3001,11 +3111,15 @@ async function callOpenAIViaProxy(endpoint, prov, bodyObj, timeoutMs){
   return parsed || {};
 }
 
-// ---- Unified chat request with official Anthropic SDK (Messages API + custom Base URL & headers), OpenRouter/OpenAI Gateway & Ollama Cloud + automatic fallback ----
+function stripThinkingTags(text){
+  return String(text || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+}
+
+// ---- Unified chat request with official Anthropic SDK (Messages API + custom Base URL & headers), NVIDIA NIM, OpenRouter/OpenAI Gateway & Ollama Cloud + automatic fallback ----
 async function callAIChat({ messages, temperature = 0.1, jsonMode = false, timeoutMs = 150000, maxTokens = 4096 }){
   const providers = getConfiguredProviders();
   if(!providers.length){
-    throw new Error('No AI API key configured. Tap the "AI Key" button to enter an Anthropic, OpenRouter, or Ollama key.');
+    throw new Error('No AI API key configured. Tap the "AI Key" button to enter an Anthropic, NVIDIA NIM, OpenRouter, or Ollama key.');
   }
   const errors = [];
   for(let i = 0; i < providers.length; i++){
@@ -3109,10 +3223,10 @@ async function callAIChat({ messages, temperature = 0.1, jsonMode = false, timeo
 
     const directOpenAI = async () => {
       let r = await runOnce(jsonMode);
-      if(prov.id === 'openrouter' && jsonMode && r.status === 400 && /openrouter\.ai/i.test(prov.url || '')){
+      if(jsonMode && r.status === 400){
         const errPreview = await r.text();
-        if(/response_format|json_object|structured|not supported/i.test(errPreview)){
-          console.warn('[AI] OpenRouter model rejected response_format; retrying without it');
+        if(/response_format|json_object|structured|not supported|unsupported/i.test(errPreview)){
+          console.warn('[AI] ' + prov.label + ' rejected response_format; retrying without it');
           r = await runOnce(false);
         } else {
           let detail = errPreview;
@@ -3143,9 +3257,9 @@ async function callAIChat({ messages, temperature = 0.1, jsonMode = false, timeo
     };
 
     try{
-      const isCustomOpenAIGW = prov.id === 'openrouter' && (prov.url || OPENROUTER_URL) !== OPENROUTER_URL;
+      const useOpenAIProxyRoute = prov.id === 'nvidia' || (prov.id === 'openrouter' && (prov.url || OPENROUTER_URL) !== OPENROUTER_URL);
       let data, via = 'direct';
-      if(isCustomOpenAIGW){
+      if(useOpenAIProxyRoute){
         const routed = await routeGatewayRequest({
           localEndpoint: '/api/openai',
           vercelEndpoint: 'https://rounding-list-app.vercel.app/api/openai',
@@ -3160,7 +3274,7 @@ async function callAIChat({ messages, temperature = 0.1, jsonMode = false, timeo
       } else {
         data = await directOpenAI();
       }
-      const content = data?.choices?.[0]?.message?.content?.trim() || '';
+      const content = stripThinkingTags(data?.choices?.[0]?.message?.content || '');
       if(!content){
         console.error('[AI] Unexpected/empty response from ' + prov.label + ':', JSON.stringify(data).slice(0, 300));
         throw new Error(prov.label + ' returned an empty response.');
@@ -3206,7 +3320,8 @@ async function parseTranscript(text, p){
     timeoutMs: 150000
   });
   console.log('[AI] Response via ' + provider.label + ' ('+content.length+' chars):', content.slice(0,200));
-  const m = content.match(/\{[\s\S]*\}/);
+  const cleaned = stripThinkingTags(content);
+  const m = cleaned.match(/\{[\s\S]*\}/);
   if(!m) throw new Error('Could not parse AI response as JSON. Try dictating again.');
   return JSON.parse(m[0]);
 }
@@ -3237,7 +3352,7 @@ async function startDictation(p){
   }
   const key = await ensureAIKey();
   if(!key){
-    const msg='Need an Anthropic, OpenRouter, or Ollama API key to dictate. Tap the "AI Key" button.';
+    const msg='Need an Anthropic, NVIDIA NIM, OpenRouter, or Ollama API key to dictate. Tap the "AI Key" button.';
     if(modalMode) micNoteError(msg); else toast(msg,'err');
     return;
   }
@@ -4179,7 +4294,7 @@ function generatePresentationScript(p){
 
 async function generatePresentationAI(p){
   const key = getAIKey();
-  if(!key) throw new Error('No AI key. Tap "AI Key" in header to set an Anthropic, OpenRouter, or Ollama key.');
+  if(!key) throw new Error('No AI key. Tap "AI Key" in header to set an Anthropic, NVIDIA NIM, OpenRouter, or Ollama key.');
   const patientData = {
     room: p.label,
     name: p.name,
@@ -4470,6 +4585,10 @@ on($('#ai_ant_toggle'),'click',()=>{
   const inp=$('#ai_ant_key'); const show=inp.type==='password';
   inp.type=show?'text':'password'; $('#ai_ant_toggle').textContent=show?'Hide':'Show';
 });
+on($('#ai_nv_toggle'),'click',()=>{
+  const inp=$('#ai_nv_key'); const show=inp.type==='password';
+  inp.type=show?'text':'password'; $('#ai_nv_toggle').textContent=show?'Hide':'Show';
+});
 on($('#ai_or_toggle'),'click',()=>{
   const inp=$('#ai_or_key'); const show=inp.type==='password';
   inp.type=show?'text':'password'; $('#ai_or_toggle').textContent=show?'Hide':'Show';
@@ -4480,10 +4599,11 @@ on($('#ai_ol_toggle'),'click',()=>{
 });
 on($('#ai_ant_clear'),'click',()=>{ $('#ai_ant_key').value=''; refreshAIKeyModalPreview(); });
 on($('#ai_ant_headers_clear'),'click',()=>{ $('#ai_ant_headers').value=''; refreshAIKeyModalPreview(); });
+on($('#ai_nv_clear'),'click',()=>{ $('#ai_nv_key').value=''; refreshAIKeyModalPreview(); });
 on($('#ai_or_clear'),'click',()=>{ $('#ai_or_key').value=''; refreshAIKeyModalPreview(); });
 on($('#ai_or_headers_clear'),'click',()=>{ $('#ai_or_headers').value=''; refreshAIKeyModalPreview(); });
 on($('#ai_ol_clear'),'click',()=>{ $('#ai_ol_key').value=''; refreshAIKeyModalPreview(); });
-['#ai_ant_key','#ai_or_key','#ai_ol_key','#ai_ant_model','#ai_ant_base_url','#ai_ant_headers','#ai_or_model','#ai_or_base_url','#ai_or_headers','#ai_ol_model'].forEach(sel=>{
+['#ai_ant_key','#ai_nv_key','#ai_or_key','#ai_ol_key','#ai_ant_model','#ai_ant_base_url','#ai_ant_headers','#ai_nv_model','#ai_nv_base_url','#ai_or_model','#ai_or_base_url','#ai_or_headers','#ai_ol_model'].forEach(sel=>{
   const el = $(sel);
   if(el) on(el,'input',refreshAIKeyModalPreview);
 });
@@ -4491,18 +4611,23 @@ if($('#ai_ant_direct_only')) on($('#ai_ant_direct_only'),'change',refreshAIKeyMo
 on($('#ai_provider_sel'),'change',refreshAIKeyModalPreview);
 function persistAIModalInputs(){
   const rawAnt = ($('#ai_ant_key').value || '').trim();
+  const rawNv  = ($('#ai_nv_key')?.value || '').trim();
   const rawOr  = ($('#ai_or_key').value || '').trim();
   const rawOl  = ($('#ai_ol_key').value || '').trim();
-  const { antKey, orKey, olKey } = resolveKeySlots(rawAnt, rawOr, rawOl);
+  const { antKey, nvKey, orKey, olKey } = resolveKeySlots(rawAnt, rawNv, rawOr, rawOl);
   const swappedTo = (antKey && antKey !== rawAnt) ? 'Anthropic'
+    : (nvKey && nvKey !== rawNv) ? 'NVIDIA NIM'
     : (orKey && orKey !== rawOr) ? 'OpenRouter' : '';
   setAnthropicKey(antKey);
+  setNvidiaKey(nvKey);
   setOpenRouterKey(orKey);
   setOllamaKey(olKey);
   setAnthropicModel($('#ai_ant_model').value);
   setAnthropicBaseUrl($('#ai_ant_base_url').value);
   setAnthropicCustomHeadersRaw($('#ai_ant_headers').value);
   if($('#ai_ant_direct_only')) setDirectOnlyPref($('#ai_ant_direct_only').checked);
+  if($('#ai_nv_model')) setNvidiaModel($('#ai_nv_model').value);
+  if($('#ai_nv_base_url')) setNvidiaBaseUrl($('#ai_nv_base_url').value);
   setOpenRouterModel($('#ai_or_model').value);
   if($('#ai_or_base_url')) setOpenRouterBaseUrl($('#ai_or_base_url').value);
   if($('#ai_or_headers')) setOpenRouterCustomHeadersRaw($('#ai_or_headers').value);
@@ -4543,7 +4668,7 @@ on($('#aiKeyTest'),'click',async ()=>{
       temperature: 0,
       jsonMode: false,
       timeoutMs: 25000,
-      maxTokens: 16
+      maxTokens: 512
     });
     if(ts){
       ts.style.color = 'var(--ok)';
@@ -4570,7 +4695,9 @@ on($('#aiKeySave'),'click',()=>{
   if(swappedTo){
     toast('Detected ' + swappedTo + ' key — saved under ' + swappedTo + ' (' + (active?.model || '') + ')', 'ok');
   } else if(active){
-    const via = (active.id === 'anthropic' && active.baseURL !== ANTHROPIC_DEFAULT_BASE_URL)
+    const via = ((active.id === 'anthropic' && active.baseURL !== ANTHROPIC_DEFAULT_BASE_URL)
+      || (active.id === 'nvidia' && active.baseURL !== NVIDIA_URL)
+      || (active.id === 'openrouter' && active.baseURL !== OPENROUTER_URL))
       ? (' @ ' + active.baseURL) : '';
     toast('AI settings saved — active: ' + active.label + ' (' + active.model + via + ')', 'ok');
   } else {
