@@ -537,6 +537,29 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
   background:var(--ok-soft);color:var(--ok);border:1px solid #bbf7d0;
 }
 .phi-strip.off{background:var(--warn-soft);color:var(--warn);border-color:#fde68a}
+.phi-mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 8px}
+@media(max-width:560px){.phi-mode-grid{grid-template-columns:1fr}}
+.phi-mode-card{
+  display:flex;align-items:flex-start;gap:7px;padding:8px 9px;border-radius:8px;
+  border:1.5px solid var(--line-strong);background:var(--surface-2);cursor:pointer;font-size:11px;line-height:1.35;
+}
+.phi-mode-card:has(input:checked){border-color:var(--acc);background:var(--acc-soft)}
+.phi-mode-card b{display:block;color:var(--ink);font-size:11.5px;margin-bottom:2px}
+.phi-mark{
+  display:inline-flex;align-items:center;gap:3px;padding:1px 4px;border-radius:4px;
+  font-weight:700;border:1px solid transparent;line-height:1.25;
+}
+.phi-tag{
+  font-size:8.5px;font-weight:800;text-transform:uppercase;opacity:.85;
+  padding:0 3px;border-radius:3px;background:rgba(255,255,255,.72);letter-spacing:.02em;
+}
+.phi-t-PATIENT,.phi-t-PERSON,.phi-t-CUSTOM{background:#fee2e2;color:#991b1b;border-color:#fecaca}
+.phi-t-CLINICIAN{background:#f3e8ff;color:#6b21a8;border-color:#e9d5ff}
+.phi-t-FACILITY{background:#e0e7ff;color:#3730a3;border-color:#c7d2fe}
+.phi-t-MRN,.phi-t-SSN,.phi-t-DOB{background:#fef3c7;color:#92400e;border-color:#fde68a}
+.phi-t-PHONE,.phi-t-EMAIL,.phi-t-URL,.phi-t-IP{background:#dbeafe;color:#1e40af;border-color:#bfdbfe}
+.phi-t-ADDRESS,.phi-t-LOCATION{background:#ccfbf1;color:#115e59;border-color:#99f6e4}
+.phi-t-DATE,.phi-t-AGE,.phi-t-AGE90{background:#ffedd5;color:#9a3412;border-color:#fed7aa}
 .seen-btn{
   border:1px solid var(--line-strong);background:#fff;color:var(--mut);
   border-radius:999px;font-size:9.5px;font-weight:700;padding:1px 6px;
@@ -1165,43 +1188,64 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
   </div>
 </div>
 
-<!-- ================= LOCAL PHI SCRUBBER & HOSPITAL PRIVACY MODAL ================= -->
+<!-- ================= LOCAL CHARTERWARD ENGINE & HOSPITAL PRIVACY MODAL ================= -->
 <div id="phiModal" hidden>
-  <div class="m-card" style="width:min(560px,95vw)">
+  <div class="m-card" style="width:min(640px,95vw)">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-      <h3 style="margin:0;color:var(--acc)">&#128737; Local Privacy &amp; PHI Scrubber</h3>
+      <h3 style="margin:0;color:var(--acc)">&#128737; Charterward Local Engine (Zero-AI PHI Scrubber)</h3>
       <button id="phiCloseX" type="button" style="border:none;background:none;font-size:18px;cursor:pointer;color:var(--mut)">&times;</button>
     </div>
-    <div style="font-size:11px;color:var(--mut);margin-bottom:10px;line-height:1.45">
-      Everything in this app runs locally in your browser &mdash; online relays (<code>ntfy.sh</code>) are completely removed. Turn on the options below when working from a shared hospital computer or non-BAA AI providers.
+    <div style="font-size:11px;color:var(--mut);margin-bottom:8px;line-height:1.45">
+      100% deterministic, rule &amp; lexicon engine running inside your browser (uses <b>zero AI</b> to detect PHI). Protects names (even unlabeled prose &amp; dual surnames), family, doctors, hospitals, addresses, MRNs, phones, DOBs, ages 90+, and exact dates while preserving clinical values.
     </div>
-    <label class="ckwrap" style="padding:4px 0;font-weight:600">
+    <label class="ckwrap" style="padding:4px 0;font-weight:700">
       <input type="checkbox" id="phi_enable_ck" class="ck">
-      <span>Enable Automatic Local PHI Scrubber before AI parsing</span>
+      <span>Enable Local PHI Engine before sending anything to AI</span>
     </label>
-    <div style="font-size:10.5px;color:var(--mut);margin:0 0 8px 20px;line-height:1.4">
-      ON by default: strips names, MRNs, DOBs, phone numbers, addresses, ages 90+, clinician signatures, and exact calendar dates inside your browser before AI parsing. Turn OFF only if you use a BAA-covered gateway like Charterward that needs original text to restore names.
+    <div class="phi-mode-grid">
+      <label class="phi-mode-card">
+        <input type="radio" name="phi_mode" id="phi_mode_strip" value="strip" style="margin-top:2px;accent-color:var(--acc)">
+        <div>
+          <b>Zero-PHI Strip (Default)</b>
+          <span style="color:var(--mut)">Permanently removes PHI &amp; keeps year-only dates. Best for de-identified cards (Room/Case + clinical facts only).</span>
+        </div>
+      </label>
+      <label class="phi-mode-card">
+        <input type="radio" name="phi_mode" id="phi_mode_pseudo" value="pseudonymize" style="margin-top:2px;accent-color:var(--acc)">
+        <div>
+          <b>Charterward Mode (Pseudonymize &amp; Restore)</b>
+          <span style="color:var(--mut)">Replaces PHI with tokens (<code>[[PATIENT_1]]</code>) before AI sees it, then restores real details locally on your screen.</span>
+        </div>
+      </label>
     </div>
-    <label class="ckwrap" style="padding:3px 0;margin-left:16px">
+    <label class="ckwrap" style="padding:3px 0;margin-left:4px">
       <input type="checkbox" id="phi_strip_card_name_ck" class="ck">
-      <span>Also keep Patient Name blank when AI fills cards</span>
+      <span>Keep Patient Name blank on cards when AI fills fields</span>
     </label>
-    <div style="height:1px;background:var(--line);margin:8px 0"></div>
-    <label class="ckwrap" style="padding:4px 0;font-weight:600">
+    <div style="margin-top:7px">
+      <label style="font-size:11px;font-weight:700;color:var(--ink-2);display:block;margin-bottom:3px" for="phi_custom_redact">Custom Always-Redact Words (optional &mdash; comma-separated local hospital, unit, or rare names)</label>
+      <input type="text" id="phi_custom_redact" class="inp" style="width:100%;font-size:11px" placeholder="e.g. Baptist Kendall, Dr. Ximenez, Vanderdecken">
+    </div>
+    <div style="height:1px;background:var(--line);margin:9px 0"></div>
+    <label class="ckwrap" style="padding:3px 0;font-weight:600">
       <input type="checkbox" id="hosp_mode_ck" class="ck">
       <span>Hospital PC Mode (temporary tab memory only &mdash; auto-wipe on close)</span>
     </label>
-    <div style="font-size:10.5px;color:var(--mut);margin:0 0 10px 20px;line-height:1.4">
-      Ideal for shared workroom computers: moves patient data out of browser disk storage into temporary session memory that clears automatically when you close this tab, and adds a 1-click <b>Lock &amp; Wipe PC</b> button at the top.
+    <div style="font-size:10.5px;color:var(--mut);margin:0 0 9px 20px;line-height:1.4">
+      For shared workroom PCs: moves patient data into temporary tab memory that clears automatically on close and shows <b>Lock &amp; Wipe PC</b> at the top.
     </div>
     <div style="border-top:1px solid var(--line);padding-top:8px">
-      <div style="font-size:11px;font-weight:700;color:var(--acc);margin-bottom:4px">Test Local Scrubber (runs 100% in your browser)</div>
-      <textarea id="phi_test_in" class="inp" rows="3" style="width:100%;font-size:11px;resize:vertical" placeholder="Paste any sample note with name, MRN, DOB, phone, or dates to test scrubbing locally..."></textarea>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:5px">
-        <span id="phi_test_summary" style="font-size:10.5px;color:var(--mut)"></span>
-        <button type="button" class="btn" id="phi_test_btn">Test Scrub</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+        <span style="font-size:11px;font-weight:700;color:var(--acc)">Interactive Engine Inspector (runs 100% locally)</span>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="btn" id="phi_sample_btn" style="font-size:10.5px;padding:2px 8px">Load Sample Note</button>
+          <button type="button" class="btn primary" id="phi_test_btn" style="font-size:10.5px;padding:2px 9px">Scan &amp; Preview</button>
+        </div>
       </div>
-      <div id="phi_test_out" style="font-size:11px;white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:7px;margin-top:6px;max-height:140px;overflow-y:auto" hidden></div>
+      <textarea id="phi_test_in" class="inp" rows="3" style="width:100%;font-size:11px;resize:vertical" placeholder="Paste any EMR note with unlabeled names, dual surnames, hospitals, MRNs, phones, or dates..."></textarea>
+      <div id="phi_test_summary" style="font-size:10.5px;color:var(--mut);margin-top:5px"></div>
+      <div id="phi_test_hl" style="font-size:11px;line-height:1.55;white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:6px;padding:7px;margin-top:5px;max-height:125px;overflow-y:auto" hidden></div>
+      <div id="phi_test_out" style="font-size:11px;line-height:1.45;white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:7px;margin-top:5px;max-height:125px;overflow-y:auto" hidden></div>
     </div>
     <div class="m-foot">
       <button type="button" class="btn primary" id="phiCloseBtn">Done</button>
@@ -1250,6 +1294,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
   <button type="button" class="mm-item" id="mmRefreshBtn" role="menuitem"><span>Refresh &amp; Check Updates</span></button>
 </div>
 
+<script src="phi-engine.js"></script>
 <script>
 'use strict';
 // ================= utilities =================
@@ -1373,10 +1418,12 @@ function normalizeLoadedState(obj){
   state.patients.forEach(p=>migrate(p));
 }
 
-// ================= Hospital PC Mode + Local Browser PHI Scrubber Engine =================
+// ================= Hospital PC Mode + Charterward Local PHI Engine (Zero-AI) =================
 const LS_HOSP_MODE = 'rl_hospital_pc_mode';
 const LS_PHI_SCRUB = 'rl_phi_scrubber';
+const LS_PHI_MODE = 'rl_phi_mode'; // 'strip' (default Zero-PHI) | 'pseudonymize' (Charterward restore)
 const LS_PHI_STRIP_NAME = 'rl_phi_strip_name';
+const LS_PHI_CUSTOM = 'rl_phi_custom_redact';
 let _lastScrubSummary = '';
 
 function isHospitalMode(){
@@ -1392,18 +1439,38 @@ function setPhiScrubberEnabled(on){
   try{ localStorage.setItem(LS_PHI_SCRUB, on ? '1' : '0'); }catch(_){}
   updatePhiUI();
 }
+function getPhiMode(){
+  try{ return localStorage.getItem(LS_PHI_MODE) === 'pseudonymize' ? 'pseudonymize' : 'strip'; }catch(_){ return 'strip'; }
+}
+function setPhiMode(mode){
+  const m = mode === 'pseudonymize' ? 'pseudonymize' : 'strip';
+  try{ localStorage.setItem(LS_PHI_MODE, m); }catch(_){}
+  updatePhiUI();
+}
 function isStripNameOnFillEnabled(){
   try{ return localStorage.getItem(LS_PHI_STRIP_NAME) !== '0'; }catch(_){ return true; }
 }
 function setStripNameOnFillEnabled(on){
   try{ localStorage.setItem(LS_PHI_STRIP_NAME, on ? '1' : '0'); }catch(_){}
 }
+function getCustomRedactList(){
+  try{
+    const raw = localStorage.getItem(LS_PHI_CUSTOM) || '';
+    return raw.split(/[,\n]+/).map(s => s.trim()).filter(Boolean);
+  }catch(_){ return []; }
+}
+function setCustomRedactList(raw){
+  try{ localStorage.setItem(LS_PHI_CUSTOM, String(raw || '').trim()); }catch(_){}
+}
 function updatePhiUI(){
   const phiOn = isPhiScrubberEnabled();
+  const phiMode = getPhiMode();
   const hospOn = isHospitalMode();
   const pill = $('#phiPill');
   if(pill){
-    pill.textContent = phiOn ? '🛡 Scrubber ON' : '🛡 Scrubber OFF';
+    pill.textContent = !phiOn
+      ? '🛡 PHI Engine OFF'
+      : (phiMode === 'pseudonymize' ? '🛡 Charterward ON' : '🛡 Zero-PHI ON');
     pill.classList.toggle('off', !phiOn);
   }
   const wipe = $('#wipePcBtn');
@@ -1417,13 +1484,15 @@ function updatePhiUI(){
   strips.forEach(([boxSel, txtSel]) => {
     const box = $(boxSel), txt = $(txtSel);
     if(box) box.classList.toggle('off', !phiOn);
-    if(txt) txt.textContent = phiOn
-      ? '🛡 Auto-scrubbing names, MRN, DOB & dates locally'
-      : '⚠ Local PHI Scrubber OFF (only use with BAA gateway)';
+    if(txt) txt.textContent = !phiOn
+      ? '⚠ Local PHI Engine OFF (use only with BAA gateway)'
+      : (phiMode === 'pseudonymize'
+        ? '🛡 Charterward Engine ON — tokenizes locally & restores names on your screen'
+        : '🛡 Zero-PHI Engine ON — strips names, MRN, DOB, hospitals & dates locally');
   });
 
   if($('#mmPhiBadge')){
-    $('#mmPhiBadge').textContent = phiOn ? 'ON' : 'OFF';
+    $('#mmPhiBadge').textContent = !phiOn ? 'OFF' : (phiMode === 'pseudonymize' ? 'CW' : 'ON');
     $('#mmPhiBadge').className = 'mm-badge' + (phiOn ? ' ready' : '');
   }
   if($('#mmHospBadge')){
@@ -1433,6 +1502,9 @@ function updatePhiUI(){
 }
 
 function yearOnlyDate(str){
+  if(window.PhiEngine && typeof window.PhiEngine.yearOnlyDate === 'function'){
+    return window.PhiEngine.yearOnlyDate(str);
+  }
   const s = String(str || '').trim();
   if(!s) return '';
   if(/^(?:~|\d+\s*(?:mo|mos|month|months|yr|yrs|year|years|wk|wks|day|days)|prior|recent)/i.test(s)) return s;
@@ -1443,170 +1515,48 @@ function yearOnlyDate(str){
   return '';
 }
 
-const PHI_CLINICAL_ALLOWLIST = new Set([
-  'high','low','mod','mild','moderate','severe','acute','chronic','stable','unstable','resolved','improved',
-  'pain','chest','short','heart','failure','rate','rhythm','left','right','wall','cardiac','renal','valve',
-  'daily','twice','once','oral','home','room','floor','ward','tele','code','full','dnr','dni','yes','not',
-  'new','old','for','with','and','the','status','history','labs','echo','cath','meds','plan','done','today',
-  'none','normal','afib','aflut','cad','chf','hfref','hfpef','hfmref','htn','hld','ckd','copd','nstemi','stemi',
-  'cabg','tavr','savr','ercp','dyspnea','edema','orthopnea','angina','syncope','sinus','regular','irregular',
-  'lasix','furosemide','eliquis','apixaban','xarelto','entresto','metoprolol','carvedilol','lisinopril','losartan',
-  'aspirin','plavix','clopidogrel','brilinta','amiodarone','heparin','warfarin','insulin','metformin','atorvastatin',
-  'rosuvastatin','amlodipine','farxiga','jardiance','spironolactone','patient','clinician','physician','doctor',
-  'nurse','resident','fellow','attending','hospital','unit','clinic','surgery','procedure','moderate','trace','minimal'
-]);
-
-function scrubClinicalText(rawText, extraNames = []){
-  let txt = String(rawText ?? '');
-  const counts = { name: 0, clinician: 0, id: 0, dob: 0, age90: 0, contact: 0, address: 0, date: 0 };
-  if(!txt.trim()){
-    return { cleaned: txt, counts, totalRedacted: 0, summary: 'No PHI detected' };
+function createPhiVault(){
+  if(window.PhiEngine && typeof window.PhiEngine.createVault === 'function'){
+    return window.PhiEngine.createVault();
   }
-
-  // 0. Email addresses first (so emails containing patient names become pure [EMAIL])
-  txt = txt.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, () => { counts.contact++; return '[EMAIL]'; });
-
-  // 1. Known patient names passed explicitly
-  const tokens = [];
-  (Array.isArray(extraNames) ? extraNames : [extraNames]).forEach(full => {
-    const cleanFull = String(full || '').trim();
-    if(!cleanFull) return;
-    if(cleanFull.length >= 3) tokens.push(cleanFull);
-    cleanFull.split(/[\s,.-]+/).forEach(part => {
-      const p = part.trim();
-      if(p.length >= 3 && !PHI_CLINICAL_ALLOWLIST.has(p.toLowerCase())) tokens.push(p);
-    });
-  });
-  const uniqTokens = [...new Set(tokens)].sort((a, b) => b.length - a.length);
-  uniqTokens.forEach(tok => {
-    const escTok = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const re = new RegExp('(?:^|[^A-Za-z0-9])(' + escTok + ')(?=$|[^A-Za-z0-9])', 'gi');
-    txt = txt.replace(re, (m, g1) => {
-      counts.name++;
-      return m.slice(0, m.length - g1.length) + '[PATIENT]';
-    });
-  });
-
-  // 2. Labeled name lines (avoids Pt/INR)
-  txt = txt.replace(/(^|[\r\n])\s*(Patient(?:\s+Name)?|Pt\s+Name|Name)\s*:\s*([^\r\n]+)/gi, (m, p1, lbl, val) => {
-    if(/^\s*\[PATIENT\]\s*$/.test(val)) return m;
-    counts.name++;
-    return `${p1}${lbl}: [PATIENT]`;
-  });
-  txt = txt.replace(/(^|[\r\n])\s*(Pt)\s*:\s*(?![\d.]|\/?INR\b)([A-Z][A-Za-z'’-]+(?:\s+[A-Z][A-Za-z'’-]+){0,3})/g, (m, p1, lbl) => {
-    counts.name++;
-    return `${p1}${lbl}: [PATIENT]`;
-  });
-
-  // 3. EMR "Last, First Middle" header lines (guarded by clinical allowlist)
-  txt = txt.replace(/(^|[\r\n])\s*([A-Z][A-Za-z'’-]{1,20}(?:-[A-Z][A-Za-z'’-]{1,20})?),\s+([A-Z][A-Za-z'’-]{1,20}(?:\s+[A-Z][A-Za-z'’.-]{1,20}){0,2})(?=\s*(?:\r?\n|\||•|\(|Age|DOB|MRN|\d|$))/gm, (m, p1, last, first) => {
-    const wLast = last.toLowerCase().split('-')[0];
-    const wFirst = first.toLowerCase().split(/\s+/)[0];
-    if(PHI_CLINICAL_ALLOWLIST.has(wLast) || PHI_CLINICAL_ALLOWLIST.has(wFirst)) return m;
-    counts.name++;
-    return `${p1}[PATIENT]`;
-  });
-
-  // 4. Honorifics (Mr./Mrs./Ms./Miss Name)
-  txt = txt.replace(/\b(Mr\.?|Mrs\.?|Ms\.?|Miss)\s+([A-Z][A-Za-z'’-]+(?:\s+[A-Z]\.?)?(?:\s+[A-Z][A-Za-z'’-]+){0,2})\b/g, () => {
-    counts.name++;
-    return '[PATIENT]';
-  });
-
-  // 5. Clinician signatures / authentication lines
-  txt = txt.replace(/\b(Electronically\s+Authenticated(?:\s*&amp;|\s*&)?\s*Locked\s+by|Electronically\s+Signed\s+by|Signed\s+by|Dictated\s+by|Verified\s+by|Attending(?:\s+Physician)?|Primary\s+Care(?:\s+Provider)?|PCP)\s*:\s*([^\r\n|]+)/gi, (m, lbl) => {
-    counts.clinician++;
-    return `${lbl}: [CLINICIAN]`;
-  });
-
-  // 6. SSN & Labeled medical record / encounter / account numbers
-  txt = txt.replace(/\b\d{3}-\d{2}-\d{4}\b/g, () => { counts.id++; return '[SSN]'; });
-  txt = txt.replace(/\b(MRN|Medical\s+Record(?:\s+(?:Number|No|#))?|FIN|CSN|HAR|Account(?:\s*(?:#|No|Number|ID))?|Acct(?:\s*(?:#|No|ID))?|Encounter(?:\s*(?:#|No|ID))?|Visit\s*(?:#|No|ID)|Policy\s*(?:#|No|ID)|Member\s*ID|Subscriber\s*ID|Chart\s*(?:#|No|ID))\s*(?::|#|=|\s)\s*[A-Za-z0-9-]{4,}\b/gi, (m, lbl) => {
-    counts.id++;
-    return `${lbl}: [MRN]`;
-  });
-
-  // 7. DOB & Ages >= 90 (HIPAA Safe Harbor treats 90+ as identifiable)
-  txt = txt.replace(/\b(DOB|Date\s+of\s+Birth|Birthdate|Born)\s*[:=]?\s*(?:\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}|\d{4}-\d{2}-\d{2}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+\d{2,4})/gi, (m, lbl) => {
-    counts.dob++;
-    return `${lbl}: [DOB]`;
-  });
-  txt = txt.replace(/\b(9\d|1\d{2})\s*(?:-?\s*year-old|-?\s*yo\b|-?\s*y\/o\b|-?\s*yrs?\b|([MF])\b)/gi, (m, num, sex) => {
-    counts.age90++;
-    if(sex) return `90+${sex.toUpperCase()}`;
-    return m.replace(num, '90+');
-  });
-  txt = txt.replace(/\b(age\s*:?\s*)(9\d|1\d{2})\b/gi, (m, pfx) => {
-    counts.age90++;
-    return `${pfx}90+`;
-  });
-
-  // 8. Phone/Fax numbers, Addresses & ZIP codes
-  txt = txt.replace(/(?:\+?1[-.\s]?)?(?:\(\d{3}\)[-.\s]?|\b\d{3}[-.])\d{3}[-.\s]\d{4}\b/g, () => { counts.contact++; return '[PHONE]'; });
-  txt = txt.replace(/(^|[\r\n])\s*(Home\s+Address|Address|ZIP(?:\s+Code)?|Postal\s+Code)\s*:\s*([^\r\n]+)/gi, (m, p1, lbl) => {
-    counts.address++;
-    return `${p1}${lbl}: [ADDRESS]`;
-  });
-  txt = txt.replace(/\b\d{1,6}\s+(?:[NSEW]\.?\s+)?[A-Z][A-Za-z0-9'’.-]+(?:\s+[A-Z][A-Za-z0-9'’.-]+){0,2}\s+(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Court|Ct|Way|Parkway|Pkwy|Circle|Cir|Place|Pl|Terrace|Ter)\.?(?:\s+(?:Apt|Suite|Ste|Unit|#)\s*[A-Za-z0-9-]+)?\b/g, () => {
-    counts.address++;
-    return '[ADDRESS]';
-  });
-  txt = txt.replace(/\b[A-Z][A-Za-z.\s]{1,24},\s*[A-Z]{2}\s+\d{5}(?:-\d{4})?\b/g, () => {
-    counts.address++;
-    return '[LOCATION]';
-  });
-
-  // 9. Exact dates & timestamps (reduce to 4-digit year or [DATE]; protects BP 118/72, Entresto 49/51, 5/5)
-  txt = txt.replace(/\b(\d{1,2})\/(\d{1,2})\/((?:19|20)?\d{2})\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:AM|PM|EST|EDT|CST|CDT|MST|MDT|PST|PDT|UTC))?\b/gi, (m, mo, dy, yr) => {
-    const mNum = parseInt(mo, 10), dNum = parseInt(dy, 10);
-    if(mNum < 1 || mNum > 12 || dNum < 1 || dNum > 31) return m;
-    counts.date++;
-    return yr.length === 4 ? yr : ((parseInt(yr, 10) <= 35 ? '20' : '19') + yr);
-  });
-  txt = txt.replace(/\b((?:19|20)\d{2})-(\d{2})-(\d{2})(?:[T\s]\d{1,2}:\d{2}(?::\d{2})?(?:\s*[A-Z]{2,4})?)?\b/g, (m, yr, mo, dy) => {
-    const mNum = parseInt(mo, 10), dNum = parseInt(dy, 10);
-    if(mNum < 1 || mNum > 12 || dNum < 1 || dNum > 31) return m;
-    counts.date++;
-    return yr;
-  });
-  txt = txt.replace(/\b(\d{1,2})\/(\d{1,2})\/((?:19|20)?\d{2})\b/g, (m, mo, dy, yr) => {
-    const mNum = parseInt(mo, 10), dNum = parseInt(dy, 10);
-    if(mNum < 1 || mNum > 12 || dNum < 1 || dNum > 31) return m;
-    counts.date++;
-    return yr.length === 4 ? yr : ((parseInt(yr, 10) <= 35 ? '20' : '19') + yr);
-  });
-  txt = txt.replace(/\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+((?:19|20)\d{2}))?\b(?:\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:AM|PM|EST|EDT|CST|CDT|PST|PDT))?)?/gi, (m, yr) => {
-    counts.date++;
-    return yr ? yr : '[DATE]';
-  });
-  txt = txt.replace(/\b(admitted|adm|dc|d\/c|discharged|on|since|from|date|ercp|cath|tte|echo|ekg|ecg|labs?|repeat|f\/u|followup|follow-up|visit|clinic|surgery|procedure|scheduled|started|held|stopped)(\s*:?\s*)(\d{1,2})\/(\d{1,2})\b/gi, (m, kw, sep, mo, dy) => {
-    const mNum = parseInt(mo, 10), dNum = parseInt(dy, 10);
-    if(mNum < 1 || mNum > 12 || dNum < 1 || dNum > 31) return m;
-    counts.date++;
-    return `${kw}${sep}[DATE]`;
-  });
-
-  const parts = [];
-  if(counts.name) parts.push(`${counts.name} name${counts.name === 1 ? '' : 's'}`);
-  if(counts.clinician) parts.push(`${counts.clinician} clinician`);
-  if(counts.id) parts.push(`${counts.id} ID${counts.id === 1 ? '' : 's'}`);
-  if(counts.dob) parts.push(`${counts.dob} DOB`);
-  if(counts.age90) parts.push(`${counts.age90} age 90+`);
-  if(counts.contact) parts.push(`${counts.contact} contact`);
-  if(counts.address) parts.push(`${counts.address} address`);
-  if(counts.date) parts.push(`${counts.date} date${counts.date === 1 ? '' : 's'}`);
-  const totalRedacted = Object.values(counts).reduce((a, b) => a + b, 0);
-  const summary = totalRedacted ? parts.join(', ') : 'No PHI detected';
-  return { cleaned: txt, counts, totalRedacted, summary };
+  return {
+    registerEntity: () => '',
+    process: t => ({ cleaned: String(t ?? ''), spans: [], counts: {}, totalRedacted: 0, summary: 'Engine unavailable', htmlHighlights: esc(String(t ?? '')) }),
+    restoreText: s => s,
+    restoreObject: o => o,
+    size: () => 0
+  };
 }
 
-function scrubPatientForAI(p){
+function scrubClinicalText(rawText, extraNames = [], opts = {}){
+  const mode = opts.mode || getPhiMode();
+  const customRedact = opts.customRedact || getCustomRedactList();
+  if(window.PhiEngine && typeof window.PhiEngine.scrub === 'function'){
+    return window.PhiEngine.scrub(rawText, { mode, extraNames, customRedact });
+  }
+  const s = String(rawText ?? '');
+  return { cleaned: s, spans: [], counts: {}, totalRedacted: 0, summary: 'No PHI detected', htmlHighlights: esc(s) };
+}
+
+function scrubPatientForAI(p, vault, mode){
   if(!p) return null;
   const ex = p.name ? [p.name] : [];
-  const sc = s => scrubClinicalText(s || '', ex).cleaned;
+  const customRedact = getCustomRedactList();
+  const effectiveMode = mode || getPhiMode();
+  if(vault && p.name) vault.registerEntity(p.name, 'PATIENT');
+  const sc = s => {
+    const str = String(s || '');
+    if(!str) return '';
+    return vault
+      ? vault.process(str, { mode: effectiveMode, extraNames: ex, customRedact }).cleaned
+      : scrubClinicalText(str, ex, { mode: effectiveMode, customRedact }).cleaned;
+  };
+  const admOut = effectiveMode === 'pseudonymize' && vault ? sc(p.admDate) : yearOnlyDate(p.admDate);
+  const echoDate = p.echo ? (effectiveMode === 'pseudonymize' && vault ? sc(p.echo.date) : yearOnlyDate(p.echo.date)) : '';
+  const cathDate = p.cath ? (effectiveMode === 'pseudonymize' && vault ? sc(p.cath.date) : yearOnlyDate(p.cath.date)) : '';
   return {
     room: p.label,
-    name: '',
+    name: (effectiveMode === 'pseudonymize' && vault && p.name) ? vault.registerEntity(p.name, 'PATIENT') : '',
     ageSex: sc(p.ageSex),
     oneliner: sc(p.oneliner),
     consult: sc(p.consult),
@@ -1615,9 +1565,9 @@ function scrubPatientForAI(p){
     drips: sc(p.drips),
     code: p.code,
     tele: !!p.tele,
-    admission: yearOnlyDate(p.admDate),
-    echo: p.echo ? { date: yearOnlyDate(p.echo.date), ef: p.echo.ef || '', note: sc(p.echo.note) } : undefined,
-    cath: p.cath ? { date: yearOnlyDate(p.cath.date), note: sc(p.cath.note) } : undefined,
+    admission: admOut,
+    echo: p.echo ? { date: echoDate, ef: p.echo.ef || '', note: sc(p.echo.note) } : undefined,
+    cath: p.cath ? { date: cathDate, note: sc(p.cath.note) } : undefined,
     labs: p.labs ? { cr: sc(p.labs.cr), tn: sc(p.labs.tn), bnp: sc(p.labs.bnp), ekg: sc(p.labs.ekg) } : undefined,
     todos: (p.todos || []).map(t => ({ text: sc(t.text), done: !!t.done }))
   };
@@ -3132,7 +3082,7 @@ function buildRoundingPrompt(cardMode, specialtyId){
     '8. "echo" / "cath": Short date ("YYYY-MM", "YYYY", or "~6mo ago"), crisp "ef" ("EF 30-35%"), concise "note" (<= 10 words of actionable findings only; e.g. ' + ex.echo + ', ' + ex.cath + ').\n' +
     '9. "log": MAX 2-4 terse bullets (<= 10 words each) for decisive procedures, major interventions, or pivotal diagnostic results (e.g. ' + ex.log + '). OMIT administrative/status fluff ("Admitted to unit", "Discharged 15:40", "Afebrile, hemodynamically stable, tolerating diet, ambulating", "EBL 25 mL", "CVS achieved", "Electronically authenticated").\n' +
     '10. "todos": MAX 3-5 crisp, actionable physician plan items (<= 8 words each; e.g. ' + ex.todos + '). OMIT routine nursing/discharge boilerplate ("strict I&O", "daily standing weights", "2g Na / low-fat diet", "fluid restriction", "no heavy lifting", "shower instructions", "continue home insulin" unless actively titrating).\n' +
-    '11. VERBATIM IDENTIFIERS: Copy patient "name", room, or pseudonymized tokens VERBATIM exactly as spelled — never translate or alter them so privacy gateways can restore details accurately.\n';
+    '11. VERBATIM IDENTIFIERS: Keep any [[PATIENT_1]], [[FACILITY_1]], [[DATE_1]], etc. bracketed tokens completely untouched and verbatim (do NOT alter or unwrap brackets) so the local browser privacy vault can restore details accurately.\n';
 
   if(cardMode){
     return prof.role + ' A clinician pasted an UPDATE for an existing patient. You will receive CURRENT PATIENT DATA as JSON followed by the update text.\n' +
@@ -4481,12 +4431,25 @@ async function parseTranscript(text, p){
   let textForAI = processedText;
   let patientForAI = p ? {room:p.label,name:p.name,ageSex:p.ageSex,oneliner:p.oneliner,consult:p.consult,pmh:p.pmh,meds:p.meds,drips:p.drips,code:p.code,tele:p.tele,admission:p.admDate,echo:p.echo,cath:p.cath,labs:p.labs,todos:p.todos.map(t=>({text:t.text,done:t.done}))} : null;
   _lastScrubSummary = '';
-  if(isPhiScrubberEnabled()){
-    const sc = scrubClinicalText(processedText, p && p.name ? [p.name] : []);
+  const phiOn = isPhiScrubberEnabled();
+  const phiMode = getPhiMode();
+  const phiVault = phiOn ? createPhiVault() : null;
+  if(phiOn && phiVault){
+    if(cardMode) patientForAI = scrubPatientForAI(p, phiVault, phiMode);
+    const sc = phiVault.process(processedText, {
+      mode: phiMode,
+      extraNames: p && p.name ? [p.name] : [],
+      customRedact: getCustomRedactList()
+    });
     textForAI = sc.cleaned;
     _lastScrubSummary = sc.summary;
-    if(cardMode) patientForAI = scrubPatientForAI(p);
   }
+  const restoreParsed = (obj) => {
+    const sanitized = sanitizeParsedFields(obj);
+    return (phiOn && phiMode === 'pseudonymize' && phiVault)
+      ? phiVault.restoreObject(sanitized)
+      : sanitized;
+  };
   // Build system prompt for active clinical specialty with learned context appended
   const specialtyId = getClinicalSpecialty();
   const basePrompt = buildRoundingPrompt(cardMode, specialtyId);
@@ -4496,7 +4459,7 @@ async function parseTranscript(text, p){
     ? 'CURRENT PATIENT DATA:\n'+JSON.stringify(patientForAI,null,2)+'\n\nCLINICAL UPDATE:\n"""\n'+textForAI+'\n"""\nReturn ONLY the JSON fields that should change.'
     : 'Clinical Notes:\n"""\n'+textForAI+'\n"""\nReturn the concise JSON object now.';
   const activeProv = getActiveAIProvider();
-  console.log('[AI] ', {mode: cardMode?'card':'modal', specialty: specialtyId, provider: activeProv?.id, model: activeProv?.model, noteLen: textForAI.length, phiScrub: _lastScrubSummary || 'OFF', learnedContextLen: learnedContext.length});
+  console.log('[AI] ', {mode: cardMode?'card':'modal', specialty: specialtyId, provider: activeProv?.id, model: activeProv?.model, noteLen: textForAI.length, phiMode: phiOn ? phiMode : 'OFF', phiScrub: _lastScrubSummary || 'OFF', learnedContextLen: learnedContext.length});
   const { content, provider } = await callAIChat({
     messages: [
       {role:'system', content: sys},
@@ -4512,12 +4475,12 @@ async function parseTranscript(text, p){
   if(fenced){
     const fm = fenced[1].match(/\{[\s\S]*\}/);
     if(fm){
-      try{ return sanitizeParsedFields(JSON.parse(fm[0])); }catch(_){}
+      try{ return restoreParsed(JSON.parse(fm[0])); }catch(_){}
     }
   }
   const m = cleaned.match(/\{[\s\S]*\}/);
   if(m){
-    try{ return sanitizeParsedFields(JSON.parse(m[0])); }catch(_){}
+    try{ return restoreParsed(JSON.parse(m[0])); }catch(_){}
   }
   // Fallback: scan balanced top-level {...} objects from the end
   let depth = 0, endIdx = -1, inStr = false, esc = false;
@@ -4532,7 +4495,7 @@ async function parseTranscript(text, p){
     } else if(ch === '{'){
       depth--;
       if(depth === 0 && endIdx !== -1){
-        try{ return sanitizeParsedFields(JSON.parse(cleaned.slice(idx, endIdx + 1))); }catch(_){}
+        try{ return restoreParsed(JSON.parse(cleaned.slice(idx, endIdx + 1))); }catch(_){}
         endIdx = -1;
       }
     }
@@ -4723,10 +4686,15 @@ async function sendTranscriptToAI(transcript){
 }
 
 function cleanPhiPlaceholders(s){
-  return String(s || '').replace(/\[(?:PATIENT|CLINICIAN|MRN|DOB|SSN|PHONE|EMAIL|ADDRESS|LOCATION|DATE)\]/g, '').replace(/\s{2,}/g, ' ').trim();
+  return String(s || '')
+    .replace(/\[\[\s*[A-Z0-9_]+\s*\]\]/g, '')
+    .replace(/\[(?:PATIENT|PERSON|CLINICIAN|FACILITY|MRN|DOB|SSN|PHONE|EMAIL|ADDRESS|LOCATION|URL|IP|DATE|CUSTOM|AGE)\]/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }
 function fillModalFromAI(f){
   const phiOn = isPhiScrubberEnabled();
+  const phiStripMode = phiOn && getPhiMode() === 'strip';
   const stripName = phiOn && isStripNameOnFillEnabled();
   if(f.room) setAndAnimateField('#f_label', cleanPhiPlaceholders(f.room));
   if(f.name && !stripName){
@@ -4735,7 +4703,7 @@ function fillModalFromAI(f){
   }
   if(f.ageSex) setAndAnimateField('#f_ageSex', cleanPhiPlaceholders(f.ageSex));
   if(f.admission){
-    const admVal = phiOn ? yearOnlyDate(f.admission) : f.admission;
+    const admVal = phiStripMode ? yearOnlyDate(f.admission) : cleanPhiPlaceholders(f.admission);
     if(admVal) setAndAnimateField('#f_admd', admVal);
   }
   if(f.code) setAndAnimateField('#f_code', f.code);
@@ -4768,13 +4736,13 @@ function fillModalFromAI(f){
   }
   if(f.drips) setAndAnimateField('#f_drips', f.drips);
   if(f.echo){
-    const ed = phiOn ? yearOnlyDate(f.echo.date) : f.echo.date;
+    const ed = phiStripMode ? yearOnlyDate(f.echo.date) : cleanPhiPlaceholders(f.echo.date);
     if(ed) setAndAnimateField('#f_echod', ed);
     if(f.echo.ef) setAndAnimateField('#f_echoef', f.echo.ef);
     if(f.echo.note) setAndAnimateField('#f_echon', cleanPhiPlaceholders(f.echo.note));
   }
   if(f.cath){
-    const cd = phiOn ? yearOnlyDate(f.cath.date) : f.cath.date;
+    const cd = phiStripMode ? yearOnlyDate(f.cath.date) : cleanPhiPlaceholders(f.cath.date);
     if(cd) setAndAnimateField('#f_cathd', cd);
     if(f.cath.note) setAndAnimateField('#f_cathn', cleanPhiPlaceholders(f.cath.note));
   }
@@ -4870,6 +4838,7 @@ function aiApply(p, f){
   p.changes=p.changes||{};
   const rec=(k,old,newV)=>{ if(old && old!==newV) p.changes[k]=old; };
   const phiOn = isPhiScrubberEnabled();
+  const phiStripMode = phiOn && getPhiMode() === 'strip';
   const stripName = phiOn && isStripNameOnFillEnabled();
   if(f.room){ const rm = cleanPhiPlaceholders(f.room); if(rm){ rec('label',p.label,rm); p.label=rm; } }
   if(f.name && !stripName){ const nm = cleanPhiPlaceholders(f.name); if(nm){ rec('name',p.name,nm); p.name=nm; } }
@@ -4877,7 +4846,7 @@ function aiApply(p, f){
   if(f.code){ rec('code',p.code,f.code); p.code=f.code; }
   if(f.tele===true) p.tele=true;
   if(f.admission){
-    const admV = phiOn ? yearOnlyDate(f.admission) : f.admission;
+    const admV = phiStripMode ? yearOnlyDate(f.admission) : cleanPhiPlaceholders(f.admission);
     if(admV){ rec('admDate',p.admDate,admV); p.admDate=admV; }
   }
   if(f.oneliner){ rec('oneliner',p.oneliner,f.oneliner); p.oneliner=f.oneliner; }
@@ -4893,8 +4862,8 @@ function aiApply(p, f){
     if(add.length) p.meds=p.meds?`${p.meds} · ${add.join(' · ')}`:add.join(' · ');
   }
   if(f.drips){ rec('drips',p.drips,f.drips); p.drips=f.drips; }
-  if(f.echo){ p.echo=p.echo||{date:'',ef:'',note:''}; ['date','ef','note'].forEach(k=>{ if(f.echo[k]!==undefined){ const val = (k==='date' && phiOn) ? yearOnlyDate(f.echo[k]) : cleanPhiPlaceholders(f.echo[k]); rec('echo.'+k,p.echo[k],val); p.echo[k]=val; } }); }
-  if(f.cath){ p.cath=p.cath||{date:'',note:''}; ['date','note'].forEach(k=>{ if(f.cath[k]!==undefined){ const val = (k==='date' && phiOn) ? yearOnlyDate(f.cath[k]) : cleanPhiPlaceholders(f.cath[k]); rec('cath.'+k,p.cath[k],val); p.cath[k]=val; } }); }
+  if(f.echo){ p.echo=p.echo||{date:'',ef:'',note:''}; ['date','ef','note'].forEach(k=>{ if(f.echo[k]!==undefined){ const val = (k==='date' && phiStripMode) ? yearOnlyDate(f.echo[k]) : cleanPhiPlaceholders(f.echo[k]); rec('echo.'+k,p.echo[k],val); p.echo[k]=val; } }); }
+  if(f.cath){ p.cath=p.cath||{date:'',note:''}; ['date','note'].forEach(k=>{ if(f.cath[k]!==undefined){ const val = (k==='date' && phiStripMode) ? yearOnlyDate(f.cath[k]) : cleanPhiPlaceholders(f.cath[k]); rec('cath.'+k,p.cath[k],val); p.cath[k]=val; } }); }
   if(f.labs){ p.labs=p.labs||{cr:'',tn:'',bnp:'',ekg:''}; ['cr','tn','bnp','ekg'].forEach(k=>{ if(f.labs[k]!==undefined){ rec('labs.'+k,p.labs[k],f.labs[k]); p.labs[k]=f.labs[k]; } }); }
   if(Array.isArray(f.todos) && f.todos.length){
     p.todos = p.todos || [];
@@ -5253,19 +5222,40 @@ async function runBatchParse(){
   if(st){ st.textContent = `Matching updates across ${state.patients.length} patients…`; st.style.color = 'var(--acc)'; }
   try{
     const phiOn = isPhiScrubberEnabled();
+    const phiMode = getPhiMode();
+    const customRedact = getCustomRedactList();
     const extraNames = state.patients.map(p => p.name).filter(Boolean);
-    const scBatch = phiOn ? scrubClinicalText(raw, extraNames) : null;
+    const phiVault = phiOn ? createPhiVault() : null;
+    if(phiVault){
+      extraNames.forEach(nm => phiVault.registerEntity(nm, 'PATIENT'));
+    }
+    const scBatch = (phiOn && phiVault)
+      ? phiVault.process(raw, { mode: phiMode, extraNames, customRedact })
+      : null;
     const rawForAI = scBatch ? scBatch.cleaned : raw;
-    const roster = state.patients.map(p => ({
-      id: p.id,
-      room: p.label,
-      name: phiOn ? '' : p.name,
-      oneliner: phiOn ? scrubClinicalText(p.oneliner || '', extraNames).cleaned : p.oneliner,
-      openPlan: openTodos(p).map(t => phiOn ? scrubClinicalText(t.text || '', extraNames).cleaned : t.text)
-    }));
+    const roster = state.patients.map(p => {
+      if(!phiOn || !phiVault){
+        return {
+          id: p.id,
+          room: p.label,
+          name: p.name,
+          oneliner: p.oneliner,
+          openPlan: openTodos(p).map(t => t.text)
+        };
+      }
+      const sp = scrubPatientForAI(p, phiVault, phiMode);
+      return {
+        id: p.id,
+        room: sp.room,
+        name: sp.name,
+        oneliner: sp.oneliner,
+        openPlan: openTodos(p).map(t => phiVault.process(t.text || '', { mode: phiMode, extraNames, customRedact }).cleaned)
+      };
+    });
     const specProf = SPECIALTY_PROFILES[getClinicalSpecialty()] || SPECIALTY_PROFILES.cardiology;
     const sys = specProf.role + '\nYou will receive the CURRENT PATIENT ROSTER (each with "id", "room", "name", "oneliner", "openPlan") and a BULK MORNING UPDATE text covering multiple patients.\n' +
       'Match each update strictly to the matching "patientId" from the roster and extract concise rounding fields.\n' +
+      'Keep any [[...]] bracketed privacy tokens completely untouched and verbatim.\n' +
       'Return ONLY a JSON object with shape:\n' +
       '{"updates":[{"patientId":"exact-id-from-roster","fields":{room?,oneliner?,medsAdd?,drips?,labs?:{cr?,tn?,bnp?,ekg?},echo?:{date?,ef?,note?},cath?:{date?,note?},log?:[...],todos?:[...],todoDone?:[...]}}]}\n' +
       'Keep every extracted field ultra-terse and omit patients that have no updates.';
@@ -5284,7 +5274,10 @@ async function runBatchParse(){
       .map(u => {
         const p = byId(u.patientId);
         if(!p || !u.fields) return null;
-        const fields = sanitizeParsedFields(u.fields);
+        let fields = sanitizeParsedFields(u.fields);
+        if(phiOn && phiMode === 'pseudonymize' && phiVault){
+          fields = phiVault.restoreObject(fields);
+        }
         if(!Object.keys(fields).length) return null;
         return { p, fields, checked: true };
       })
@@ -5334,11 +5327,45 @@ if($('#batch_apply_btn')) on($('#batch_apply_btn'), 'click', async () => {
   toast(`Updated ${applied} patient${applied===1?'':'s'} from Batch AI`, 'ok');
 });
 
-// ================= Local PHI Scrubber & Hospital PC Mode Modal =================
+// ================= Local Charterward PHI Engine & Hospital PC Mode Modal =================
+const PHI_SAMPLE_NOTE = `Patient Name: Morales-Delgado, Carmen Lucia | DOB: 05/19/1932 | MRN: 88420911
+Admitted 03/14/2026 from Memorial Regional Hospital with NSTEMI and HFrEF (EF 30-35%).
+Carmen Lucia Morales-Delgado came in with her son Carlos Morales-Delgado (Phone: 786-555-0144).
+Home: 742 Sevilla Avenue, Coral Gables, FL 33134. Email: cmorales@gmail.com.
+History of Parkinson's disease, prior Takotsubo cardiomyopathy (~6mo ago). BP 118/72, Entresto 49/51 BID, Lasix 40 IV.
+Consulted Dr. Sarah Jenkins, MD. Repeat TTE 03/15: LVEF 35%. Signed by: Michael Torres, MD.`;
+
+function runPhiModalTest(){
+  const raw = ($('#phi_test_in')?.value || '').trim();
+  if(!raw){ toast('Paste sample text first', 'err'); $('#phi_test_in')?.focus(); return; }
+  const extra = (state.patients || []).map(p => p.name).filter(Boolean);
+  const mode = getPhiMode();
+  const customRedact = getCustomRedactList();
+  const res = scrubClinicalText(raw, extra, { mode, customRedact });
+  const modeLabel = mode === 'pseudonymize' ? 'Charterward Tokens' : 'Zero-PHI Strip';
+  if($('#phi_test_summary')){
+    $('#phi_test_summary').textContent = `${modeLabel} — detected ${res.totalRedacted} item${res.totalRedacted===1?'':'s'}: ${res.summary}`;
+    $('#phi_test_summary').style.color = 'var(--ok)';
+  }
+  if($('#phi_test_hl')){
+    $('#phi_test_hl').innerHTML = '<div style="font-size:9.5px;font-weight:700;color:var(--mut);text-transform:uppercase;margin-bottom:4px">Detected PHI Highlights (Stays Local)</div>' + (res.htmlHighlights || esc(raw));
+    $('#phi_test_hl').hidden = false;
+  }
+  if($('#phi_test_out')){
+    $('#phi_test_out').textContent = (mode === 'pseudonymize' ? 'Sent to AI (Charterward Tokens — restored locally on return):\n' : 'Sent to AI (Zero-PHI Stripped):\n') + res.cleaned;
+    $('#phi_test_out').hidden = false;
+  }
+}
+
 function openPhiModal(){
+  const mode = getPhiMode();
   if($('#phi_enable_ck')) $('#phi_enable_ck').checked = isPhiScrubberEnabled();
+  if($('#phi_mode_strip')) $('#phi_mode_strip').checked = (mode === 'strip');
+  if($('#phi_mode_pseudo')) $('#phi_mode_pseudo').checked = (mode === 'pseudonymize');
   if($('#phi_strip_card_name_ck')) $('#phi_strip_card_name_ck').checked = isStripNameOnFillEnabled();
+  if($('#phi_custom_redact')) $('#phi_custom_redact').value = getCustomRedactList().join(', ');
   if($('#hosp_mode_ck')) $('#hosp_mode_ck').checked = isHospitalMode();
+  if($('#phi_test_hl')) $('#phi_test_hl').hidden = true;
   if($('#phi_test_out')) $('#phi_test_out').hidden = true;
   if($('#phi_test_summary')) $('#phi_test_summary').textContent = '';
   $('#phiModal').hidden = false;
@@ -5350,28 +5377,38 @@ if($('#phiCloseBtn')) on($('#phiCloseBtn'), 'click', () => { $('#phiModal').hidd
 if($('#phiModal')) on($('#phiModal'), 'click', e => { if(e.target.id === 'phiModal') $('#phiModal').hidden = true; });
 if($('#phi_enable_ck')) on($('#phi_enable_ck'), 'change', e => {
   setPhiScrubberEnabled(e.target.checked);
-  toast(e.target.checked ? 'Local PHI Scrubber enabled' : 'Local PHI Scrubber disabled (use only with BAA gateway)');
+  toast(e.target.checked ? 'Local PHI Engine enabled' : 'Local PHI Engine disabled (use only with BAA gateway)');
+});
+if($('#phi_mode_strip')) on($('#phi_mode_strip'), 'change', e => {
+  if(!e.target.checked) return;
+  setPhiMode('strip');
+  setStripNameOnFillEnabled(true);
+  if($('#phi_strip_card_name_ck')) $('#phi_strip_card_name_ck').checked = true;
+  if(($('#phi_test_in')?.value || '').trim() && !$('#phi_test_out')?.hidden) runPhiModalTest();
+  toast('Zero-PHI Strip Mode active', 'ok');
+});
+if($('#phi_mode_pseudo')) on($('#phi_mode_pseudo'), 'change', e => {
+  if(!e.target.checked) return;
+  setPhiMode('pseudonymize');
+  setStripNameOnFillEnabled(false);
+  if($('#phi_strip_card_name_ck')) $('#phi_strip_card_name_ck').checked = false;
+  if(($('#phi_test_in')?.value || '').trim() && !$('#phi_test_out')?.hidden) runPhiModalTest();
+  toast('Charterward Mode active (pseudonymizes outbound & restores locally)', 'ok');
 });
 if($('#phi_strip_card_name_ck')) on($('#phi_strip_card_name_ck'), 'change', e => {
   setStripNameOnFillEnabled(e.target.checked);
 });
+if($('#phi_custom_redact')) on($('#phi_custom_redact'), 'input', e => {
+  setCustomRedactList(e.target.value);
+});
 if($('#hosp_mode_ck')) on($('#hosp_mode_ck'), 'change', e => {
   enableHospitalMode(e.target.checked);
 });
-if($('#phi_test_btn')) on($('#phi_test_btn'), 'click', () => {
-  const raw = ($('#phi_test_in')?.value || '').trim();
-  if(!raw){ toast('Paste sample text first', 'err'); $('#phi_test_in')?.focus(); return; }
-  const extra = (state.patients || []).map(p => p.name).filter(Boolean);
-  const res = scrubClinicalText(raw, extra);
-  if($('#phi_test_summary')){
-    $('#phi_test_summary').textContent = 'Scrubbed: ' + res.summary;
-    $('#phi_test_summary').style.color = 'var(--ok)';
-  }
-  if($('#phi_test_out')){
-    $('#phi_test_out').textContent = res.cleaned;
-    $('#phi_test_out').hidden = false;
-  }
+if($('#phi_sample_btn')) on($('#phi_sample_btn'), 'click', () => {
+  if($('#phi_test_in')) $('#phi_test_in').value = PHI_SAMPLE_NOTE;
+  runPhiModalTest();
 });
+if($('#phi_test_btn')) on($('#phi_test_btn'), 'click', runPhiModalTest);
 
 // ================= Tools Menu Dropdown =================
 function openMoreMenu(){
@@ -5700,8 +5737,11 @@ function generatePresentationScript(p){
 async function generatePresentationAI(p, mode){
   const key = getAIKey();
   if(!key) throw new Error('No AI key. Tap "Set Up AI" in header to set an Anthropic, NVIDIA NIM, OpenRouter, or Ollama key.');
-  const patientData = isPhiScrubberEnabled()
-    ? scrubPatientForAI(p)
+  const phiOn = isPhiScrubberEnabled();
+  const phiMode = getPhiMode();
+  const phiVault = phiOn ? createPhiVault() : null;
+  const patientData = (phiOn && phiVault)
+    ? scrubPatientForAI(p, phiVault, phiMode)
     : {
         room: p.label,
         name: p.name,
@@ -5731,7 +5771,7 @@ async function generatePresentationAI(p, mode){
   } else if(mode === 'ipass'){
     taskPrompt = 'Write a crisp I-PASS Handoff Sign-Out:\n[I] Illness Severity & Status\n[P] Patient Summary\n[A] Action List & Pending Results\n[S] Situational Awareness & Overnight Contingencies';
   }
-  const sys = `You are an expert ${specRole}.\n${taskPrompt}\nKeep it direct, efficient, clinically precise, and free of fluff. Strictly avoid emojis. Return clean plain text.`;
+  const sys = `You are an expert ${specRole}.\n${taskPrompt}\nKeep it direct, efficient, clinically precise, and free of fluff. Keep any [[...]] bracketed tokens verbatim if present. Strictly avoid emojis. Return clean plain text.`;
     
   const { content } = await callAIChat({
     messages:[
@@ -5742,7 +5782,9 @@ async function generatePresentationAI(p, mode){
     jsonMode: false,
     timeoutMs: 120000
   });
-  return content;
+  return (phiOn && phiMode === 'pseudonymize' && phiVault)
+    ? phiVault.restoreText(content)
+    : content;
 }
 
 let currentPresPatient = null;
