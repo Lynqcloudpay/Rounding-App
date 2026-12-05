@@ -910,9 +910,18 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 .sv-ev.proc{color:var(--ac);border-color:rgba(122,92,163,.25)}
 .sv-ev.img{color:var(--acc);border-color:rgba(37,99,235,.22)}
 .sv-more{font-size:11px;color:var(--mut)}
-.sv-talk{display:flex;align-items:center;justify-content:center;float:right;width:28px;height:28px;margin:-2px 0 6px 10px;padding:0;border:0;border-radius:50%;background:var(--acc);color:#fff;cursor:pointer;box-shadow:0 2px 8px rgba(37,99,235,.25)}
+.sv-talk{display:flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;margin:0;padding:0;border:0;border-radius:50%;background:var(--acc);color:#fff;cursor:pointer;box-shadow:0 2px 8px rgba(37,99,235,.25)}
 .sv-talk:hover{background:#1D4ED8}
-.sv-talk svg{width:14px;height:14px}
+.sv-talk svg{width:15px;height:15px}
+.sv-talk.rec{background:#C4314B;animation:vmPulse 1.2s ease-in-out infinite}
+.sv-talk.busy{background:var(--mut);cursor:progress;animation:vmPulse 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.sv-talk.rec,.sv-talk.busy{animation:none}}
+#vmPop{position:fixed;right:20px;bottom:92px;z-index:85;width:min(360px,calc(100vw - 32px));background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(40px) saturate(150%);backdrop-filter:blur(40px) saturate(150%);border:1px solid var(--glass-border);border-radius:16px;box-shadow:0 12px 40px rgba(20,20,30,.14);padding:12px 14px}
+#vmPop[hidden]{display:none}
+.vq-h{font-size:12.5px;font-weight:700;color:var(--ink)}
+.vq-said{font-size:12px;color:var(--mut);margin:3px 0 8px;line-height:1.4}
+#vmPop ul{margin:0 0 10px;padding-left:18px;font-size:13px;line-height:1.45;color:var(--ink)}
+.vq-act{display:flex;justify-content:flex-end;gap:8px}
 .vm-link{border:0;background:none;padding:0;font:inherit;color:var(--acc);text-decoration:underline;cursor:pointer}
 #voiceModal{position:fixed;inset:0;z-index:90;background:rgba(20,20,30,.28);display:flex;align-items:center;justify-content:center;padding:16px}
 #voiceModal[hidden]{display:none}
@@ -7647,68 +7656,11 @@ async function vmRun(){
   const p = byId(_vmPid); if(!p) return;
   const said = ($('#vm_txt').value || '').trim();
   if(!said){ toast('Say or type the update first', 'err'); return; }
-  const key = await ensureAIKey();
-  if(!key){ toast('Set up an AI key first', 'err'); return; }
   const btn = vmEl().querySelector('[data-vm="run"]');
   _vmBusy = true; btn.disabled = true; btn.textContent = 'Updating…';
   try{
-    auditSetContext('voice update', said, p, p.name ? [p.name] : []);
-    const phiOn = isPhiScrubberEnabled();
-    const mode = getPhiMode();
-    const vault = phiOn ? createPhiVault() : null;
-    const extraNames = (state.patients || []).map(x => x.name).filter(Boolean);
-    if(vault) extraNames.forEach(nm => vault.registerEntity(nm, 'PATIENT'));
-    const sp = scrubPatientForAI(p, vault, mode);
-    const open = openTodos(p);
-    const openIds = open.map(t => t.id);
-    const scr = s => vault ? vault.process(String(s || ''), { mode, extraNames, customRedact: getCustomRedactList() }).cleaned : String(s || '');
-    const card = {
-      room: sp.room, ageSex: sp.ageSex, consult: sp.consult, oneliner: sp.oneliner,
-      meds: sp.meds, drips: sp.drips, code: sp.code, tele: sp.tele,
-      echo: sp.echo, cath: sp.cath, labs: sp.labs,
-      openPlan: open.map((t, i) => ({ i, text: scr(t.text), pending: !!t.pending })),
-      doneToday: sp.todayLog
-    };
-    const saidOut = scr(said);
-    const specProf = SPECIALTY_PROFILES[getClinicalSpecialty()] || SPECIALTY_PROFILES.cardiology;
-    const sys = specProf.role + '\n' +
-      'You update ONE patient\'s rounding card from the clinician\'s spoken update for today.\n' +
-      'You get CARD (current data; each openPlan item has an index "i") and SAID (the update, informal speech).\n' +
-      'Compare SAID with CARD and return ONLY a JSON object with any of these keys:\n' +
-      '{"planDone":[{"i":0,"result":"short result or empty"}],"done":["done today, not a plan item"],"planAdd":["new plan item"],' +
-      '"medsChange":[{"from":"current line copied exactly from CARD.meds or CARD.drips","to":"same drug with the new dose"}],"medsAdd":["new med"],"medsStop":["current line copied exactly"],' +
-      '"drips":"updated drips text","echo":{"date":"TODAY","ef":"","note":""},"cath":{"date":"TODAY","note":""},"labs":{"cr":"","tn":"","bnp":"","ekg":""},' +
-      '"checks":{"ac":true,"gdmt":true,"rate":true,"diur":true,"tele":true,"labs":true,"lines":true,"code":true,"cleared":true},"code":"new code status","signOff":false}\n' +
-      'Rules:\n' +
-      '- If SAID gives the result or completion of an openPlan item (plan "Pending: TTE", SAID "echo EF 50%"), put its index in planDone with the result AND update the matching data field (echo, labs, cath).\n' +
-      '- A dose change of a current med or drip (diuretic, drip rate) goes in medsChange with "from" copied exactly from CARD.meds or CARD.drips. Never re-list unchanged meds.\n' +
-      '- Never invent doses, values or plans that SAID does not state. A drug started without a dose is just the drug name.\n' +
-      '- checks: include only what SAID makes clear (on anticoagulation=ac, guideline-directed HF therapy=gdmt, rate control=rate, diuretic/volume handled=diur, telemetry still needed=tele, K/Cr/Mg reviewed=labs, lines and drips reviewed=lines, code status confirmed=code, cleared for discharge=cleared). Omit the rest.\n' +
-      '- "done" must not repeat anything planDone already records. Things planned for later go in planAdd.\n' +
-      '- signOff true only if SAID says cardiology is signing off.\n' +
-      '- Think like a cardiology fellow and keep the card clinically consistent (AHA/ACC/HFSA 2022 HF, AHA/ACC 2023 AF):\n' +
-      '  * RAAS: ARNI (sacubitril-valsartan, Entresto), ACE inhibitor and ARB never coexist. Starting Entresto means the ACEi/ARB goes in medsStop (ACEi needs a 36 h washout: add that to planAdd).\n' +
-      '  * One beta blocker, one statin, one oral anticoagulant, one SGLT2 inhibitor at a time: a new one replaces the old (medsStop the old). DAPT and loop diuretic plus MRA are normal combinations.\n' +
-      '  * HFrEF GDMT = ARNI/ACEi/ARB + evidence-based beta blocker + MRA + SGLT2i: set checks.gdmt true when SAID adds one of these and the patient has HFrEF.\n' +
-      '  * If a change resolves an openPlan item (plan "Reassess losartan when renal function stabilizes", SAID "started Entresto"), put that item in planDone with the result.\n' +
-      '- Only cardiovascular medications belong on the card. Never add insulin, sliding scale, bowel regimen, PPI, analgesics, sleep aids or antibiotics.\n' +
-      '- SAID comes from speech recognition and may contain misheard words ("and Trusto" = Entresto, "lasik" = Lasix, "Farsiga" = Farxiga). Read it as a cardiologist would.\n' +
-      '- Dates that are today: write "TODAY". Keep every [[...]] token verbatim. Ultra-terse clinical shorthand. Omit empty keys.';
-    const { content } = await callAIChat({
-      messages: [{ role: 'system', content: sys }, { role: 'user', content: 'CARD:\n' + JSON.stringify(card) + '\n\nSAID:\n' + saidOut }],
-      temperature: 0.1, jsonMode: true, timeoutMs: 90000
-    });
-    let f = parseJsonFromAiResponse(content) || {};
-    if(vault) f = vault.restoreObject(f, ['DATE']);   // exact dates back, never names
-    f = cleanAiStrings(f);
-    const dropped = [];
-    f = vmDropPlaceholders(f, dropped);
-    const snap = JSON.parse(JSON.stringify(p));
-    const lines = vmApply(p, f, openIds);
-    dropped.forEach(d => lines.push('Not applied (has a scrubbed word, enter by hand): ' + d));
-    if(!lines.length){ toast('Nothing to change was found in that update', 'err'); return; }
-    _vmSnap = snap;
-    await save(); render();
+    const lines = await vmRunText(p, said);
+    if(!lines) return;
     $('#vm_sum').innerHTML = '<ul>' + lines.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>';
     vmEl().querySelector('.vm-in').hidden = true;
     vmEl().querySelector('.vm-out').hidden = false;
@@ -7717,6 +7669,71 @@ async function vmRun(){
   }finally{
     _vmBusy = false; btn.disabled = false; btn.textContent = 'Update card';
   }
+}
+// core: scrub, ask the AI, apply to the card, save. Returns the list of changes (null when nothing changed).
+async function vmRunText(p, said){
+  const key = await ensureAIKey();
+  if(!key){ toast('Set up an AI key first', 'err'); return null; }
+  auditSetContext('voice update', said, p, p.name ? [p.name] : []);
+  const phiOn = isPhiScrubberEnabled();
+  const mode = getPhiMode();
+  const vault = phiOn ? createPhiVault() : null;
+  const extraNames = (state.patients || []).map(x => x.name).filter(Boolean);
+  if(vault) extraNames.forEach(nm => vault.registerEntity(nm, 'PATIENT'));
+  const sp = scrubPatientForAI(p, vault, mode);
+  const open = openTodos(p);
+  const openIds = open.map(t => t.id);
+  const scr = s => vault ? vault.process(String(s || ''), { mode, extraNames, customRedact: getCustomRedactList() }).cleaned : String(s || '');
+  const card = {
+    room: sp.room, ageSex: sp.ageSex, consult: sp.consult, oneliner: sp.oneliner,
+    meds: sp.meds, drips: sp.drips, code: sp.code, tele: sp.tele,
+    echo: sp.echo, cath: sp.cath, labs: sp.labs,
+    openPlan: open.map((t, i) => ({ i, text: scr(t.text), pending: !!t.pending })),
+    doneToday: sp.todayLog
+  };
+  const saidOut = scr(said);
+  const specProf = SPECIALTY_PROFILES[getClinicalSpecialty()] || SPECIALTY_PROFILES.cardiology;
+  const sys = specProf.role + '\n' +
+    'You update ONE patient\'s rounding card from the clinician\'s spoken update for today.\n' +
+    'You get CARD (current data; each openPlan item has an index "i") and SAID (the update, informal speech).\n' +
+    'Compare SAID with CARD and return ONLY a JSON object with any of these keys:\n' +
+    '{"planDone":[{"i":0,"result":"short result or empty"}],"planReplace":[{"i":0,"text":"updated wording"}],"planRemove":[0],"done":["done today, not a plan item"],"planAdd":["new plan item"],' +
+    '"medsChange":[{"from":"current line copied exactly from CARD.meds or CARD.drips","to":"same drug with the new dose"}],"medsAdd":["new med"],"medsStop":["current line copied exactly"],' +
+    '"drips":"updated drips text","echo":{"date":"TODAY","ef":"","note":""},"cath":{"date":"TODAY","note":""},"labs":{"cr":"","tn":"","bnp":"","ekg":""},' +
+    '"checks":{"ac":true,"gdmt":true,"rate":true,"diur":true,"tele":true,"labs":true,"lines":true,"code":true,"cleared":true},"code":"new code status","signOff":false}\n' +
+    'Rules:\n' +
+    '- If SAID gives the result or completion of an openPlan item (plan "Pending: TTE", SAID "echo EF 50%"), put its index in planDone with the result AND update the matching data field (echo, labs, cath).\n' +
+    '- A dose change of a current med or drip (diuretic, drip rate) goes in medsChange with "from" copied exactly from CARD.meds or CARD.drips. Never re-list unchanged meds.\n' +
+    '- Never invent doses, values or plans that SAID does not state. A drug started without a dose is just the drug name.\n' +
+    '- checks: include only what SAID makes clear (on anticoagulation=ac, guideline-directed HF therapy=gdmt, rate control=rate, diuretic/volume handled=diur, telemetry still needed=tele, K/Cr/Mg reviewed=labs, lines and drips reviewed=lines, code status confirmed=code, cleared for discharge=cleared). Omit the rest.\n' +
+    '- "done" must not repeat anything planDone already records. Things planned for later go in planAdd.\n' +
+    '- The plan is a living list. If SAID changes an existing openPlan item (new target or dose: plan "1500 mL fluid restriction", SAID "increase fluid restriction to 2 L"), use planReplace on that index with the new wording. Never leave two items on the same topic. If SAID cancels an item, planRemove its index.\n' +
+    '- planAdd only for genuinely new items, written specifically. No vague items like "Initiate GDMT optimization" when SAID names the drugs.\n' +
+    '- signOff true only if SAID says cardiology is signing off.\n' +
+    '- Think like a cardiology fellow and keep the card clinically consistent (AHA/ACC/HFSA 2022 HF, AHA/ACC 2023 AF):\n' +
+    '  * RAAS: ARNI (sacubitril-valsartan, Entresto), ACE inhibitor and ARB never coexist. Starting Entresto means the ACEi/ARB goes in medsStop (ACEi needs a 36 h washout: add that to planAdd).\n' +
+    '  * One beta blocker, one statin, one oral anticoagulant, one SGLT2 inhibitor at a time: a new one replaces the old (medsStop the old). DAPT and loop diuretic plus MRA are normal combinations.\n' +
+    '  * HFrEF GDMT = ARNI/ACEi/ARB + evidence-based beta blocker + MRA + SGLT2i: set checks.gdmt true when SAID adds one of these and the patient has HFrEF.\n' +
+    '  * If a change resolves an openPlan item (plan "Reassess losartan when renal function stabilizes", SAID "started Entresto"), put that item in planDone with the result.\n' +
+    '- Only cardiovascular medications belong on the card. Never add insulin, sliding scale, bowel regimen, PPI, analgesics, sleep aids or antibiotics.\n' +
+    '- SAID comes from speech recognition and may contain misheard words ("and Trusto" = Entresto, "lasik" = Lasix, "Farsiga" = Farxiga). Read it as a cardiologist would.\n' +
+    '- Dates that are today: write "TODAY". Keep every [[...]] token verbatim. Ultra-terse clinical shorthand. Omit empty keys.';
+  const { content } = await callAIChat({
+    messages: [{ role: 'system', content: sys }, { role: 'user', content: 'CARD:\n' + JSON.stringify(card) + '\n\nSAID:\n' + saidOut }],
+    temperature: 0.1, jsonMode: true, timeoutMs: 90000
+  });
+  let f = parseJsonFromAiResponse(content) || {};
+  if(vault) f = vault.restoreObject(f, ['DATE']);   // exact dates back, never names
+  f = cleanAiStrings(f);
+  const dropped = [];
+  f = vmDropPlaceholders(f, dropped);
+  const snap = JSON.parse(JSON.stringify(p));
+  const lines = vmApply(p, f, openIds);
+  dropped.forEach(d => lines.push('Not applied (has a scrubbed word, enter by hand): ' + d));
+  if(!lines.length){ toast('Nothing to change was found in that update', 'err'); return null; }
+  _vmSnap = snap;
+  await save(); render();
+  return lines;
 }
 
 // a string still holding a scrubber label ([REDACTED], [PATIENT], [[TOKEN_1]]) must never reach the card
@@ -7752,9 +7769,28 @@ function vmApply(p, f, openIds){
     log(what + (res ? ' — ' + res : ''));
     out.push('Done: ' + what + (res ? ' — ' + res : ''));
   });
+  arr(f.planReplace).forEach(x => {
+    const i = parseInt(x && x.i, 10), txt = str(x && x.text);
+    const t = openIds[i] && p.todos.find(y => y.id === openIds[i]);
+    if(!t || t.done || !txt || t.text === txt) return;
+    out.push('Plan: ' + t.text + ' → ' + txt);
+    t.text = txt; t.pending = isPendingText(txt);
+  });
+  arr(f.planRemove).forEach(x => {
+    const i = typeof x === 'number' ? x : parseInt(x && x.i !== undefined ? x.i : x, 10);
+    const t = openIds[i] && p.todos.find(y => y.id === openIds[i]);
+    if(!t || t.done) return;
+    p.todos = p.todos.filter(y => y.id !== t.id);
+    out.push('Removed from plan: ' + t.text);
+  });
   arr(f.done).map(str).filter(Boolean).forEach(s => { log(s); out.push('Done: ' + s); });
+  // a new item on the same topic as one open item replaces it (fluid restriction 1.5 L -> 2 L)
+  const TOPICS = [/fluid\s*restrict/i, /(sodium|salt|\bna\b)\s*restrict/i, /(daily|standing)\s*weights?/i, /\bi\s*&\s*o\b|intake.{0,12}output/i, /telemetry|\btele\b/i, /\b(k|potassium)\b.{0,20}(goal|>|replet)/i, /\b(mg|magnesium)\b.{0,20}(goal|>|replet)/i, /\bgdmt\b/i];
   arr(f.planAdd).map(str).filter(Boolean).forEach(s => {
     if(p.todos.some(t => !t.done && t.text.toLowerCase() === s.toLowerCase())) return;
+    const topic = TOPICS.find(re => re.test(s));
+    const same = topic ? p.todos.filter(t => !t.done && topic.test(t.text)) : [];
+    if(same.length === 1){ out.push('Plan: ' + same[0].text + ' → ' + s); same[0].text = s; same[0].pending = isPendingText(s); return; }
     p.todos.push({ id: uid(), text: s, done: false, pending: isPendingText(s) });
     out.push('Plan: ' + s);
   });
@@ -7854,6 +7890,90 @@ function vmUndo(){
   vmClose();
 }
 
+// ================= One-tap voice: tap the mic to listen, tap again to stop =================
+// No window: the speech is transcribed, the card is updated, and a small note lists what changed (with Undo).
+var _vqPid = '', _vqStop = null, _vqState = '';
+function vqSet(st){
+  _vqState = st;
+  const b = document.querySelector('.sv-detail .sv-talk'); if(!b) return;
+  const label = st === 'rec' ? 'Listening, tap to stop' : (st === 'busy' ? 'Updating…' : 'Update by voice');
+  b.classList.toggle('rec', st === 'rec'); b.classList.toggle('busy', st === 'busy');
+  b.disabled = st === 'busy'; b.setAttribute('aria-label', label); b.title = label;
+}
+async function vqToggle(pid){
+  if(_vqStop){ const stop = _vqStop; _vqStop = null; stop(); return; }
+  if(_vqState === 'busy') return;
+  await vmCheckServerDg();
+  const useDg = (vmDgKey() || _vmServerDg) && navigator.mediaDevices && window.MediaRecorder;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!useDg && !SR){ vmOpen(pid); return; }   // nothing to listen with here: fall back to typing
+  _vqPid = pid;
+  const pop = document.getElementById('vmPop'); if(pop) pop.hidden = true;
+  if(useDg) vqDeepgram(); else vqBrowser(SR);
+}
+async function vqDeepgram(){
+  let stream;
+  try{ stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch(err){ toast('Microphone blocked: ' + (err.message || err.name), 'err'); return; }
+  const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+  const chunks = [];
+  rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop());
+    vqSet('busy');
+    try{
+      const blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' });
+      const hdr = { 'Content-Type': blob.type }; if(vmDgKey()) hdr['x-dg-key'] = vmDgKey();
+      const r = await fetch('/api/transcribe', { method: 'POST', headers: hdr, body: blob });
+      const j = await r.json().catch(() => ({}));
+      if(!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+      const t = String(j.transcript || '').trim();
+      if(!t){ vqSet(''); toast('Nothing was heard. Try again.', 'err'); return; }
+      await vqFinish(t);
+    }catch(err){ vqSet(''); toast('Transcription failed: ' + err.message, 'err'); }
+  };
+  rec.start();
+  _vqStop = () => { try{ rec.stop(); }catch(_){} };
+  vqSet('rec');
+}
+function vqBrowser(SR){
+  const r = new SR();
+  r.lang = 'en-US'; r.continuous = true; r.interimResults = true;
+  let txt = '';
+  r.onresult = e => { txt = ''; for(let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript; };
+  r.onerror = e => { if(e.error && e.error !== 'no-speech' && e.error !== 'aborted') toast('Mic: ' + e.error, 'err'); };
+  r.onend = () => {
+    _vqStop = null;
+    const t = txt.trim();
+    if(!t){ vqSet(''); toast('Nothing was heard. Try again.', 'err'); return; }
+    vqSet('busy'); vqFinish(t);
+  };
+  try{ r.start(); }catch(err){ toast('Mic could not start: ' + err.message, 'err'); return; }
+  _vqStop = () => { try{ r.stop(); }catch(_){} };
+  vqSet('rec');
+}
+async function vqFinish(text){
+  const p = byId(_vqPid); if(!p){ vqSet(''); return; }
+  try{ const lines = await vmRunText(p, text); vqSet(''); if(lines) vqShow(p, text, lines); }
+  catch(err){ vqSet(''); toast('Update failed: ' + err.message, 'err'); }
+}
+function vqShow(p, text, lines){
+  let el = document.getElementById('vmPop');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'vmPop'; el.setAttribute('role', 'status'); el.hidden = true;
+    document.body.appendChild(el);
+    el.addEventListener('click', e => {
+      const b = e.target.closest('[data-vq]'); if(!b) return;
+      if(b.dataset.vq === 'undo') vmUndo();
+      el.hidden = true;
+    });
+  }
+  el.innerHTML = `<div class="vq-h">${esc(p.label)} updated</div><div class="vq-said">“${esc(text)}”</div><ul>${lines.map(l => '<li>' + esc(l) + '</li>').join('')}</ul><div class="vq-act"><button type="button" class="vm-btn" data-vq="undo">Undo</button><button type="button" class="vm-btn pri" data-vq="ok">OK</button></div>`;
+  el.hidden = false;
+}
+
 function renderSplit(cb, ps){
   cb.classList.add('sv');
   const T0 = todayISO();
@@ -7891,8 +8011,9 @@ function renderSplit(cb, ps){
     back.innerHTML = svIcon('back') + 'All patients';
     const card = cardEl(p);
     const zid = card.querySelector('.z-id');
-    const zt = card.querySelector('.z-todo');
-    if(zt) zt.insertAdjacentHTML('afterbegin', `<button type="button" class="sv-talk" data-svvoice="1" aria-label="Update by voice" title="Update by voice">${svIcon('mic')}</button>`);
+    const ft = card.querySelector('.z-todo .ft');
+    if(ft) ft.insertAdjacentHTML('beforeend', `<button type="button" class="sv-talk${_vqPid === p.id && _vqState ? ' ' + _vqState : ''}" data-svvoice="1" aria-label="Update by voice" title="Update by voice"${_vqPid === p.id && _vqState === 'busy' ? ' disabled' : ''}>${svIcon('mic')}</button>`);
+    if(_vmServerDg === null) vmCheckServerDg();
     if(zid){ zid.appendChild(svOverview(p)); const strip = svStrip(p); zid.insertAdjacentElement('afterend', strip); strip.insertAdjacentElement('afterend', svChecks(p)); }
     detail.append(back, card);
   }
@@ -7915,7 +8036,7 @@ function svSyncHeaderHeight(){ const h = $('#hd'); if(h) document.documentElemen
 (function wireSplit(){
   on($('#cards'), 'click', e => {
     const vv = e.target.closest('[data-svvoice]');
-    if(vv){ e.stopPropagation(); const el = vv.closest('[data-id]'); if(el) vmOpen(el.dataset.id); return; }
+    if(vv){ e.stopPropagation(); const el = vv.closest('[data-id]'); if(el) vqToggle(el.dataset.id); return; }
     const sg = e.target.closest('[data-svsign]');
     if(sg){ e.stopPropagation(); const el = sg.closest('[data-id]'); const q = el && byId(el.dataset.id); if(q){ if(q.signedOff){ q.signedOff = ''; touchPatient(q); } else { addEntry(q, 'done', 'Cardiology signing off'); q.signedOff = todayISO(); } save(); render(); } return; }
     const of = e.target.closest('[data-svoffice]');
