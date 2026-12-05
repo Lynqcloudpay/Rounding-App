@@ -764,11 +764,158 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
   .crow{grid-template-columns:auto 44px 1fr auto 16px}
   .crow .r-name,.crow .r-age,.crow .r-chips{display:none}
 }
+
+/* ================= PageMD "Silver" theme (from paper emr client/src/theme/silver) ================= */
+@media screen{
+  :root{
+    --bg:#F2F2F3;--surface:#ffffff;--surface-2:rgba(255,255,255,.75);
+    --ink:#1D1D1F;--ink-2:#3A3A3C;--mut:#6E6E73;
+    --line:rgba(0,0,0,.08);--line-strong:rgba(0,0,0,.14);
+    --acc:#2563EB;--acc-hover:#1D4ED8;--acc-soft:rgba(37,99,235,.1);
+    --ok:#1F7A3A;--ok-soft:#E3F5E8;
+    --warn:#A15C07;--warn-soft:#FDF1DC;
+    --bad:#C4314B;--bad-soft:#FDE8EA;
+    --ac:#7A5CA3;--ac-soft:rgba(122,92,163,.12);
+    --chip:rgba(0,0,0,.05);
+    --glass:rgba(255,255,255,.46);--glass-strong:rgba(255,255,255,.92);--glass-border:rgba(255,255,255,.8);
+    --glass-hi:rgba(255,255,255,.9);--shadow-soft:0 12px 40px rgba(20,20,30,.06);
+    --r-panel:20px;--r-card:18px;--r-tile:14px;--r-item:10px;
+  }
+  body{background:var(--bg);color:var(--ink);letter-spacing:-.01em;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif}
+  ::selection{background:rgba(37,99,235,.18)}
+  ::-webkit-scrollbar-thumb{background:rgba(0,0,0,.16)}
+  .froth{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+  .froth i{position:absolute;border-radius:50%;filter:blur(80px)}
+  .froth .f1{background:#FBFBFB;width:46vw;height:40vh;left:18%;top:-8%}
+  .froth .f2{background:#EBE9EA;width:44vw;height:50vh;right:-8%;top:6%}
+  .froth .f3{background:#E1E1E5;width:42vw;height:46vh;left:22%;top:40%}
+  .froth .f4{background:#D9D9DD;width:40vw;height:36vh;right:4%;bottom:-10%}
+  #hd{background:rgba(255,255,255,.55);border-bottom:1px solid rgba(255,255,255,.8);box-shadow:0 1px 0 rgba(0,0,0,.04);-webkit-backdrop-filter:blur(40px) saturate(150%);backdrop-filter:blur(40px) saturate(150%)}
+  .brand{font-size:14px}
+  .brand-dot{background:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+  #count{background:var(--acc-soft);border-color:transparent;color:var(--acc)}
+  .btn{border-radius:var(--r-item);border:1px solid var(--line);background:rgba(255,255,255,.75)}
+  .btn:hover{background:#fff}
+  .btn.primary{background:var(--acc);border-color:var(--acc)}
+  input.inp,select,textarea.inp,#q{border-radius:var(--r-item)!important;background:rgba(255,255,255,.75)}
+  .m-card{border-radius:var(--r-panel)!important;background:var(--glass-strong)!important;border:1px solid var(--glass-border)!important;box-shadow:0 30px 80px rgba(20,20,30,.18)!important}
+  .card{background:rgba(255,255,255,.72);border:1px solid var(--glass-border);border-radius:var(--r-card);box-shadow:var(--shadow-soft)}
+  .card:hover{border-color:var(--glass-border);box-shadow:0 14px 44px rgba(20,20,30,.08)}
+  .crow{background:rgba(255,255,255,.72);border-color:var(--glass-border);border-radius:var(--r-tile);box-shadow:var(--shadow-soft)}
+  .tchip.on{background:var(--acc);border-color:var(--acc)}
+  .pillc.open{background:var(--bad-soft);color:var(--bad)}
+  .pillc.pend{background:var(--warn-soft);color:var(--warn)}
+  #fabAdd{background:var(--acc)!important}
+}
+
+/* ================= Split view ================= */
+.viewseg{display:inline-flex;background:rgba(0,0,0,.05);border-radius:10px;padding:3px;gap:2px;flex:none}
+.viewseg button{border:0;background:none;border-radius:8px;height:30px;padding:0 12px;font-size:12.5px;font-weight:600;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px}
+.viewseg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.viewseg svg{width:14px;height:14px}
+#cards.sv{max-width:1500px;display:grid;grid-template-columns:minmax(270px,340px) minmax(0,1fr);gap:16px;align-items:start}
+.glass-panel{position:relative;isolation:isolate;border:1px solid var(--glass-border);border-radius:var(--r-panel);box-shadow:var(--shadow-soft)}
+.glass-panel::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--glass);box-shadow:inset 0 1px 0 var(--glass-hi);-webkit-backdrop-filter:blur(40px) saturate(150%);backdrop-filter:blur(40px) saturate(150%)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass-panel::before{background:var(--glass-strong)}}
+.sv-list{position:sticky;top:calc(var(--hd-h,48px) + 10px);max-height:calc(100dvh - var(--hd-h,48px) - 24px);display:flex;flex-direction:column;min-height:0}
+.sv-lhead{padding:12px 12px 10px;border-bottom:1px solid rgba(0,0,0,.06);display:flex;flex-direction:column;gap:8px}
+.sv-seg{display:flex;background:rgba(0,0,0,.05);border-radius:10px;padding:3px;gap:2px}
+.sv-seg button{flex:1;height:30px;border:0;background:none;border-radius:8px;font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.sv-seg button b{font-weight:600;color:var(--mut);margin-left:3px}
+.sv-seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.sv-sub{font-size:11.5px;color:var(--mut);display:flex;justify-content:space-between}
+.sv-items{overflow:auto;padding:6px;min-height:0}
+.sv-it{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;width:100%;text-align:left;border:0;background:none;border-radius:12px;padding:10px;align-items:start;color:inherit;font:inherit;cursor:pointer}
+.sv-it:hover{background:rgba(0,0,0,.03)}
+.sv-it.sel{background:var(--acc-soft)}
+.sv-it + .sv-it{margin-top:2px}
+.sv-ring{width:20px;height:20px;border-radius:50%;border:1.5px solid rgba(0,0,0,.22);display:grid;place-items:center;margin-top:1px;color:#fff;background:#fff}
+.sv-ring.on{background:var(--ok);border-color:var(--ok)}
+.sv-l1{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.sv-room{font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.sv-it.sel .sv-room{color:var(--acc)}
+.sv-who{font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.sv-one{font-size:12.5px;color:var(--ink-2);line-height:1.35;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sv-meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.sv-n{font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;background:var(--bad-soft);color:var(--bad);white-space:nowrap}
+.sv-n.p{background:var(--warn-soft);color:var(--warn)}
+.sv-n.ok{background:var(--ok-soft);color:var(--ok)}
+.sv-t{font-size:11px;font-weight:700;letter-spacing:.03em;border-radius:5px;padding:1px 6px;background:var(--chip);color:var(--ink-2)}
+.sv-t.dnr{background:var(--bad-soft);color:var(--bad)}
+.sv-t.new{background:var(--ok-soft);color:var(--ok)}
+.sv-empty{padding:24px 14px;text-align:center;color:var(--mut);font-size:13px}
+.sv-detail{min-width:0}
+.sv-back{display:none}
+/* the patient card, re-set as one document in the detail pane */
+#cards.sv .card{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"id id" "strip strip" "info todo" "act todo";gap:16px 26px;padding:20px 22px 22px;border-radius:var(--r-panel);background:transparent;border:1px solid var(--glass-border);isolation:isolate;position:relative}
+#cards.sv .card::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 var(--glass-hi);-webkit-backdrop-filter:blur(40px) saturate(150%);backdrop-filter:blur(40px) saturate(150%)}
+#cards.sv .z-id{display:flex;flex-direction:column;gap:8px;padding:0 0 14px;border-bottom:1px solid rgba(0,0,0,.06)}
+#cards.sv .id-top{align-items:center;gap:14px}
+#cards.sv .id1{align-items:baseline;gap:10px}
+#cards.sv .room{font-family:inherit;font-size:34px;font-weight:700;letter-spacing:-.03em}
+#cards.sv .nm{font-size:17px;font-weight:600;color:var(--ink-2)}
+#cards.sv .as{font-size:15px;color:var(--mut)}
+#cards.sv .tools{gap:6px}
+#cards.sv .tools button{width:38px;height:38px;border-radius:var(--r-item);display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.75);border:1px solid var(--line);color:var(--ink-2)}
+#cards.sv .tools button:hover{background:#fff;color:var(--acc)}
+#cards.sv .tools button svg{width:16px;height:16px}
+#cards.sv .id2{gap:6px;margin:0}
+#cards.sv .bd{font-family:inherit;font-size:11px;letter-spacing:.02em;padding:3px 8px;border-radius:6px}
+#cards.sv .seen-btn{height:30px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:600}
+#cards.sv .idcc{font-size:13.5px;margin:0}
+#cards.sv .idpm{display:flex;flex-wrap:wrap;gap:5px;margin:0}
+#cards.sv .pm{font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.05)}
+#cards.sv .z-info{grid-area:info}
+#cards.sv .z-act{grid-area:act;border:0;padding:0}
+#cards.sv .z-todo{grid-area:todo;border-left:1px solid rgba(0,0,0,.06);padding-left:22px}
+#cards.sv .kv{gap:12px;padding:7px 0;border-bottom:1px solid rgba(0,0,0,.05)}
+#cards.sv .kv:last-child{border-bottom:0}
+#cards.sv .k{width:52px;font-size:11px;letter-spacing:.06em;color:var(--mut);padding-top:2px}
+#cards.sv .v,#cards.sv .log-item,#cards.sv .td span{font-size:14px;line-height:1.45}
+#cards.sv .z-info > .kv:first-child .v{font-size:16px;font-weight:600}
+#cards.sv .vit .v{font-family:inherit;font-size:13.5px}
+#cards.sv .td{padding:6px 0;border-bottom:1px solid rgba(0,0,0,.05)}
+#cards.sv .td input{width:20px;height:20px;accent-color:var(--ok)}
+#cards.sv .qchips{gap:6px;margin-top:8px}
+#cards.sv .qchip{font-size:12px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.75);border:1px solid var(--line)}
+#cards.sv .ft{gap:6px;margin-top:10px}
+#cards.sv .ft input{height:40px;font-size:14px;border-radius:var(--r-item);border:1px solid var(--line);background:rgba(255,255,255,.85);padding:0 12px;flex:1;min-width:0}
+#cards.sv .ft button{height:40px;padding:0 12px;border-radius:var(--r-item);font-size:13px;font-weight:600;border:1px solid var(--line);background:rgba(255,255,255,.75)}
+#cards.sv .card-bar{display:none}
+/* course strip: the stay, one column per hospital day */
+.sv-strip{grid-area:strip;display:grid;grid-template-columns:repeat(var(--days),minmax(76px,1fr));border-radius:var(--r-tile);background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.06);overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.sv-day{position:relative;border:0;background:none;font:inherit;color:inherit;text-align:left;padding:8px 8px 9px;min-height:78px;display:flex;flex-direction:column;gap:5px;cursor:pointer;border-left:1px solid rgba(0,0,0,.05)}
+.sv-day:first-child{border-left:0}
+.sv-day:hover{background:rgba(37,99,235,.06)}
+.sv-day.today{background:rgba(37,99,235,.08)}
+.sv-dl{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--mut);text-transform:uppercase}
+.sv-day.today .sv-dl{color:var(--acc)}
+.sv-dots{display:flex;gap:3px;flex-wrap:wrap;min-height:8px}
+.sv-dots i{width:7px;height:7px;border-radius:50%;background:var(--acc);opacity:.75}
+.sv-ev{font-size:11px;font-weight:600;color:var(--ink-2);background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:6px;padding:1px 6px;align-self:flex-start;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.sv-ev.proc{color:var(--ac);border-color:rgba(122,92,163,.25)}
+.sv-ev.img{color:var(--acc);border-color:rgba(37,99,235,.22)}
+.sv-more{font-size:11px;color:var(--mut)}
+@media (max-width:980px){
+  #cards.sv{grid-template-columns:minmax(220px,262px) minmax(0,1fr);gap:12px}
+  #cards.sv .card{grid-template-columns:1fr;grid-template-areas:"id" "strip" "todo" "info" "act";padding:16px}
+  #cards.sv .z-todo{border-left:0;padding-left:0;border-top:1px solid rgba(0,0,0,.06);padding-top:12px}
+}
+@media (max-width:760px){
+  #cards.sv{grid-template-columns:1fr}
+  #cards.sv .sv-list{position:relative;top:auto;max-height:none} /* relative, not static: keeps the glass ::before inside the panel */
+  #cards.sv.sv-open .sv-list{display:none}
+  #cards.sv:not(.sv-open) .sv-detail{display:none}
+  .sv-back{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;height:36px;padding:0 12px;border-radius:var(--r-item);border:1px solid var(--line);background:rgba(255,255,255,.8);font-weight:600;font-size:13.5px;color:var(--acc)}
+  #cards.sv .room{font-size:28px}
+}
+@media print{.froth,.viewseg,.sv-list,.sv-strip{display:none!important}}
 </style>
 </head>
 <body>
 
 <!-- ================= APP ================= -->
+<div class="froth" aria-hidden="true"><i class="f1"></i><i class="f2"></i><i class="f3"></i><i class="f4"></i></div>
 <div id="app" hidden>
   <div id="hd">
     <span class="brand"><span class="brand-dot" aria-hidden="true"></span>Rounding List<span id="today"></span></span>
@@ -819,7 +966,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
     <div class="tb-row">
       <input id="qe" type="text" list="qeRooms" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Quick add &mdash; room + what: 718 plan call cards &middot; 718 cr 1.4 &middot; 604 lasix 40 iv given" aria-label="Quick add to a patient">
       <datalist id="qeRooms"></datalist>
-      <button type="button" class="tchip" id="viewToggle" title="Switch between compact list and full cards">&#9776; List</button>
+      <div class="viewseg" id="viewSeg" role="group" aria-label="View"></div>
     </div>
     <div id="qeHint"></div>
     <div class="tb-row" id="todayChips"></div>
@@ -2419,10 +2566,15 @@ function render(){
   let pruned = false;
   [..._expanded].forEach(id => { if(!liveIds.has(id)){ _expanded.delete(id); pruned = true; } });
   if(pruned) saveExpanded();
-  for(const p of ps){
-    const forceOpen = edit && edit.pid === p.id;
-    if(isListMode() && !_expanded.has(p.id) && !forceOpen) cb.appendChild(rowEl(p));
-    else cb.appendChild(cardWithBar(p));
+  if(getViewMode() === 'split'){
+    if(state.patients.length) renderSplit(cb, ps); else cb.classList.remove('sv', 'sv-open');
+  } else {
+    cb.classList.remove('sv', 'sv-open');
+    for(const p of ps){
+      const forceOpen = edit && edit.pid === p.id;
+      if(isListMode() && !_expanded.has(p.id) && !forceOpen) cb.appendChild(rowEl(p));
+      else cb.appendChild(cardWithBar(p));
+    }
   }
   renderTeamFilterOptions();
   updateToolsMenuBadges();
@@ -6932,8 +7084,8 @@ if('serviceWorker' in navigator){
 
 
 // ================= Compact list, Today bar, quick entry, history timeline =================
-function isListMode(){ try{ return (localStorage.getItem(LS_VIEW_MODE) || 'list') === 'list'; }catch(_){ return true; } }
-function setListMode(on){ try{ localStorage.setItem(LS_VIEW_MODE, on ? 'list' : 'cards'); }catch(_){} render(); }
+function isListMode(){ return getViewMode() === 'list'; }
+function setListMode(on){ setViewMode(on ? 'list' : 'cards'); }
 
 function rowEl(p){
   const T0 = todayISO();
@@ -7001,8 +7153,7 @@ function renderTodayBar(){
   const defs = [['all', 'All'], ['unseen', 'To see'], ['open', 'Open plan'], ['pending', 'Pending'], ['new', 'New'], ['stale', 'Needs update']];
   $('#todayChips').innerHTML = defs.map(([k, label]) =>
     `<button type="button" class="tchip${viewFilter === k ? ' on' : ''}${(k === 'pending' || k === 'stale') && counts[k] ? ' warn' : ''}" data-chip="${k}">${label}<b>${counts[k]}</b></button>`).join('');
-  $('#viewToggle').innerHTML = isListMode() ? '&#9638; Cards' : '&#9776; List';
-  $('#viewToggle').title = isListMode() ? 'Show full cards' : 'Show compact list';
+  renderViewSeg();
   const dl = $('#qeRooms');
   if(dl) dl.innerHTML = ps.map(p => `<option value="${esc(p.label)} ">${esc(p.name || '')}</option>`).join('');
 }
@@ -7108,7 +7259,7 @@ function renderTimeline(){
     }
     if(card.classList.contains('crow')){ _expanded.add(id); saveExpanded(); render(); }
   }, true);
-  on($('#viewToggle'), 'click', () => { setListMode(!isListMode()); });   // keeps opened rows for when you switch back
+
   on($('#todayChips'), 'click', e => {
     const c = e.target.closest('[data-chip]'); if(!c) return;
     viewFilter = c.dataset.chip;
@@ -7124,6 +7275,137 @@ function renderTimeline(){
   document.addEventListener('keydown', e => {
     if(e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '') && $('#qe')){ e.preventDefault(); $('#qe').focus(); }
   });
+})();
+
+
+// ================= Split view: patient list (left) + one patient as a document (right) =================
+// function declaration (hoisted): the first render runs before this point in the script
+function svIcon(k){ return ({
+  split: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16"/></svg>',
+  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
+  cards: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg>',
+  check: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
+  back: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>'
+})[k]; }
+function getViewMode(){ try{ const v = localStorage.getItem(LS_VIEW_MODE); return v === 'list' || v === 'cards' ? v : 'split'; }catch(_){ return 'split'; } }
+function setViewMode(v){ try{ localStorage.setItem(LS_VIEW_MODE, v); }catch(_){} render(); }
+function svSelected(ps){
+  let id = '';
+  try{ id = localStorage.getItem('rl_sv_sel') || ''; }catch(_){}
+  if(!ps.some(p => p.id === id)) id = ps.length ? ps[0].id : '';
+  return id;
+}
+function svSelect(id){ try{ localStorage.setItem('rl_sv_sel', id); }catch(_){} }
+
+// the stay as columns: one per hospital day, log activity as dots, studies/procedures as tags
+function svStrip(p){
+  const T0 = todayISO();
+  const iso = (d) => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  const hd = calcHD(p.admDate);
+  const logDates = (p.log || []).map(l => l.date).filter(Boolean).sort();
+  let days = hd ? hd.num : 1;
+  if(!hd && logDates.length){ const n = daysAgo(logDates[0]); if(n !== null && n >= 0) days = n + 1; }
+  const shown = Math.min(days, 10);
+  const firstOffset = shown - 1;
+  const studyDay = (date) => { const n = daysAgo(date); return (n === null || n < 0 || n > firstOffset) ? -1 : n; };
+  const echoN = p.echo && p.echo.date ? studyDay(p.echo.date) : -1;
+  const cathN = p.cath && p.cath.date ? studyDay(p.cath.date) : -1;
+  let cols = '';
+  for(let k = firstOffset; k >= 0; k--){
+    const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - k);
+    const dIso = iso(d);
+    const entry = (p.log || []).find(l => l.date === dIso);
+    const items = entry ? [].concat(entry.done || [], entry.plan || []) : [];
+    const hdNum = days - k;
+    const label = k === 0 ? 'Today' : (hd ? 'HD' + hdNum : d.toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' }));
+    const tags = [];
+    if(hd && hdNum === 1) tags.push('<span class="sv-ev">Admit</span>');
+    if(echoN === k) tags.push('<span class="sv-ev img">Echo' + (p.echo.ef ? ' ' + esc(String(p.echo.ef).replace(/^EF\s*/i, 'EF ')) : '') + '</span>');
+    if(cathN === k) tags.push('<span class="sv-ev proc">Cath</span>');
+    const dots = items.slice(0, 8).map(() => '<i></i>').join('') + (items.length > 8 ? '<span class="sv-more">+' + (items.length - 8) + '</span>' : '');
+    const tip = items.map(stripTimestampPrefix).join(' · ') || 'No entries';
+    cols += `<button type="button" class="sv-day${k === 0 ? ' today' : ''}" data-r="hist" title="${esc(label + ': ' + tip)}" aria-label="${esc(label + ', ' + items.length + ' entries')}"><span class="sv-dl">${esc(label)}</span><span class="sv-dots">${dots}</span>${tags.join('')}</button>`;
+  }
+  const el = document.createElement('div');
+  el.className = 'sv-strip';
+  el.style.setProperty('--days', String(shown));
+  el.innerHTML = cols;
+  return el;
+}
+
+function renderSplit(cb, ps){
+  cb.classList.add('sv');
+  const T0 = todayISO();
+  const sel = svSelected(ps);
+  const counts = {
+    all: state.patients.length,
+    unseen: state.patients.filter(p => p.seenDate !== T0).length,
+    pending: state.patients.filter(p => openTodos(p).some(t => t.pending)).length,
+    new: state.patients.filter(p => isNewConsult(p)).length
+  };
+  const segs = [['all', 'All'], ['unseen', 'To see'], ['pending', 'Pending'], ['new', 'New']];
+  const seen = state.patients.filter(p => p.seenDate === T0).length;
+  const list = document.createElement('aside');
+  list.className = 'sv-list glass-panel';
+  list.innerHTML = `<div class="sv-lhead"><div class="sv-seg" role="tablist">${segs.map(([k, l]) => `<button type="button" role="tab" aria-selected="${viewFilter === k}" class="${viewFilter === k ? 'on' : ''}" data-svfilter="${k}">${l}<b>${counts[k]}</b></button>`).join('')}</div>
+    <div class="sv-sub"><span>${seen} of ${state.patients.length} seen today</span><span>${ps.length} shown</span></div></div>
+    <div class="sv-items">${ps.length ? ps.map(p => {
+      const open = openTodos(p), pend = open.filter(t => t.pending).length, isSeen = p.seenDate === T0;
+      const tags = [/^dnr/i.test(p.code || '') ? `<span class="sv-t dnr">${esc(p.code)}</span>` : '', isNewConsult(p) ? '<span class="sv-t new">New</span>' : ''].join('');
+      return `<button type="button" class="sv-it${p.id === sel ? ' sel' : ''}" data-svsel="${esc(p.id)}" aria-current="${p.id === sel}">
+        <span class="sv-ring${isSeen ? ' on' : ''}" title="${isSeen ? 'Seen today' : 'Not seen yet'}">${isSeen ? svIcon('check') : ''}</span>
+        <span><span class="sv-l1"><span class="sv-room">${esc(p.label)}</span><span class="sv-who">${esc([p.name, p.ageSex].filter(Boolean).join(' · '))}</span>${tags}</span>
+        <span class="sv-one">${esc(p.oneliner || p.consult || 'No summary yet')}</span></span>
+        <span class="sv-meta">${open.length ? `<span class="sv-n" title="Open plan items">${open.length}</span>` : '<span class="sv-n ok" title="Plan done">✓</span>'}${pend ? `<span class="sv-n p" title="Pending results">${pend} pend</span>` : ''}</span></button>`;
+    }).join('') : '<div class="sv-empty">No patients match this filter.</div>'}</div>`;
+  const detail = document.createElement('section');
+  detail.className = 'sv-detail';
+  const p = ps.find(x => x.id === sel);
+  if(p){
+    const back = document.createElement('button');
+    back.type = 'button'; back.className = 'sv-back'; back.dataset.svback = '1';
+    back.innerHTML = svIcon('back') + 'All patients';
+    const card = cardEl(p);
+    const zid = card.querySelector('.z-id');
+    if(zid) zid.insertAdjacentElement('afterend', svStrip(p));
+    detail.append(back, card);
+  }
+  cb.append(list, detail);
+  if(_svOpen) cb.classList.add('sv-open'); else cb.classList.remove('sv-open');
+  // show the latest days first: scroll the course strip to today (after the detail is visible)
+  const strip = detail.querySelector('.sv-strip'); if(strip) strip.scrollLeft = strip.scrollWidth;
+}
+var _svOpen = false;
+
+function renderViewSeg(){
+  const seg = $('#viewSeg'); if(!seg) return;
+  const mode = getViewMode();
+  seg.innerHTML = [['split', 'Split'], ['list', 'List'], ['cards', 'Cards']].map(([k, l]) => `<button type="button" data-vm="${k}" class="${mode === k ? 'on' : ''}" aria-pressed="${mode === k}" title="${l} view">${svIcon(k)}${l}</button>`).join('');
+  const chips = $('#todayChips'); if(chips) chips.hidden = mode === 'split';
+}
+function svSyncHeaderHeight(){ const h = $('#hd'); if(h) document.documentElement.style.setProperty('--hd-h', h.offsetHeight + 'px'); }
+
+(function wireSplit(){
+  on($('#cards'), 'click', e => {
+    const s = e.target.closest('[data-svsel]');
+    if(s){ e.stopPropagation(); svSelect(s.dataset.svsel); _svOpen = true; render(); if(window.matchMedia('(max-width:760px)').matches) window.scrollTo(0, 0); return; }
+    const f = e.target.closest('[data-svfilter]');
+    if(f){ e.stopPropagation(); viewFilter = f.dataset.svfilter; if($('#viewFilter')) $('#viewFilter').value = viewFilter; render(); return; }
+    if(e.target.closest('[data-svback]')){ e.stopPropagation(); _svOpen = false; render(); }
+  }, true);
+  if($('#viewSeg')) on($('#viewSeg'), 'click', e => { const b = e.target.closest('[data-vm]'); if(b){ setViewMode(b.dataset.vm); } });
+  // arrow keys move through the list in Split view (not while typing)
+  document.addEventListener('keydown', e => {
+    if(getViewMode() !== 'split' || !/^Arrow(Up|Down)$/.test(e.key)) return;
+    if(/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '') || (e.target && e.target.isContentEditable)) return;
+    if(document.querySelector('.m-card:not([hidden])') && [...document.querySelectorAll('#modal,#batchModal,#phiModal,#syncModal,#auditModal,#timelineModal,#pastemodal')].some(m => !m.hidden)) return;
+    const ps = visible(); if(!ps.length) return;
+    const i = Math.max(0, ps.findIndex(p => p.id === svSelected(ps)));
+    const j = Math.min(ps.length - 1, Math.max(0, i + (e.key === 'ArrowDown' ? 1 : -1)));
+    if(j !== i){ e.preventDefault(); svSelect(ps[j].id); render(); const it = document.querySelector('.sv-it.sel'); if(it) it.scrollIntoView({ block: 'nearest' }); }
+  });
+  window.addEventListener('resize', svSyncHeaderHeight);
+  svSyncHeaderHeight();
 })();
 
 // ================= Encrypted iPad <-> computer sync (see docs/superpowers/specs/2026-12-04-encrypted-sync-design.md) =================

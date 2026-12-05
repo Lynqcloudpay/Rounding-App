@@ -1,6 +1,6 @@
 // Service worker — caches the app for offline use on iPad, iPhone, and desktop.
 // Network-first ALWAYS (fetches newest version when online, falls back to cache only when offline).
-const CACHE = 'rounding-v43-hipaa-dates-learning';
+const CACHE = 'rounding-v44-split-silver';
 const ASSETS = [
   './',
   './index.html',
