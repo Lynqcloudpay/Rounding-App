@@ -7765,6 +7765,8 @@ function vmApply(p, f, openIds){
   const rec = (k, o, n) => { if(o && o !== n) p.changes[k] = o; };
   let tl = todayLog(p);
   const log = s => { if(!tl){ tl = { id: uid(), date: T0, done: [], plan: [] }; p.log.push(tl); } tl.done.push(formatDoneEntry(s)); };
+  // a change to the card (dose, study, result, code status) is also written into today's history
+  const note = s => { out.push(s); if(!/^(Not applied|Plan:|Removed from plan|Checked:|Unchecked:|Signed off)/.test(s)) log(s); };
   // plan items completed: checked off, result kept, written into today's history
   arr(f.planDone).forEach(x => {
     const i = typeof x === 'number' ? x : parseInt(x && x.i, 10);
@@ -7816,22 +7818,22 @@ function vmApply(p, f, openIds){
     return null;
   };
   const touchedLines = [];
-  const setLine = (hit, to) => { const old = L[hit.w][hit.i]; if(old.toLowerCase() === to.toLowerCase()) return; L[hit.w][hit.i] = to; if(hit.w === 'meds') touchedLines.push(to); out.push((hit.w === 'drips' ? 'Drip: ' : 'Med: ') + old + ' → ' + to); };
+  const setLine = (hit, to) => { const old = L[hit.w][hit.i]; if(old.toLowerCase() === to.toLowerCase()) return; L[hit.w][hit.i] = to; if(hit.w === 'meds') touchedLines.push(to); note((hit.w === 'drips' ? 'Drip: ' : 'Med: ') + old + ' → ' + to); };
   arr(f.medsChange).forEach(c => {
     const from = str(c && c.from), to = str(c && c.to); if(!to) return;
     const hit = locate(from || to);
-    if(hit === 'ambiguous'){ out.push('Not applied (more than one match, edit by hand): ' + to); return; }
-    if(hit) setLine(hit, to); else { L.meds.push(to); touchedLines.push(to); out.push('Started: ' + to); }
+    if(hit === 'ambiguous'){ note('Not applied (more than one match, edit by hand): ' + to); return; }
+    if(hit) setLine(hit, to); else { L.meds.push(to); touchedLines.push(to); note('Started: ' + to); }
   });
   arr(f.medsStop).map(str).filter(Boolean).forEach(s => {
     const hit = locate(s);
-    if(hit === 'ambiguous'){ out.push('Not applied (more than one match, edit by hand): stop ' + s); return; }
-    if(hit){ out.push('Stopped: ' + L[hit.w][hit.i]); L[hit.w].splice(hit.i, 1); }
+    if(hit === 'ambiguous'){ note('Not applied (more than one match, edit by hand): stop ' + s); return; }
+    if(hit){ note('Stopped: ' + L[hit.w][hit.i]); L[hit.w].splice(hit.i, 1); }
   });
   arr(f.medsAdd).map(str).filter(Boolean).forEach(s => {
     const hit = locate(s);
-    if(hit === 'ambiguous'){ out.push('Not applied (more than one match, edit by hand): ' + s); return; }
-    if(hit) setLine(hit, s); else { L.meds.push(s); touchedLines.push(s); out.push('Started: ' + s); }
+    if(hit === 'ambiguous'){ note('Not applied (more than one match, edit by hand): ' + s); return; }
+    if(hit) setLine(hit, s); else { L.meds.push(s); touchedLines.push(s); note('Started: ' + s); }
   });
   // reconcile: a drug started or changed now replaces the other drug of the same class (map from PageMD Eko)
   const CLASSES = [
@@ -7847,17 +7849,17 @@ function vmApply(p, f, openIds){
     for(let i = L.meds.length - 1; i >= 0; i--){
       const m = L.meds[i];
       if(m === nl || touchedLines.includes(m) || !c.re.test(m)) continue;
-      out.push('Stopped: ' + m + ' (replaced by ' + nl + ')');
+      note('Stopped: ' + m + ' (replaced by ' + nl + ')');
       if(c.k === 'raas' && isAce(m) && /sacubitril|entresto/i.test(nl) && !p.todos.some(t => !t.done && /washout/i.test(t.text))){
         p.todos.push({ id: uid(), text: '36 h ACEi washout before first Entresto dose', done: false, pending: false });
-        out.push('Plan: 36 h ACEi washout before first Entresto dose');
+        note('Plan: 36 h ACEi washout before first Entresto dose');
       }
       L.meds.splice(i, 1);
     }
   });
   const newMeds = L.meds.join(' · '), newDrips = L.drips.join(' · ');
   if(newMeds !== split(p.meds).join(' · ')){ rec('meds', p.meds, newMeds); p.meds = newMeds; }
-  if(str(f.drips)){ if(str(f.drips) !== p.drips){ rec('drips', p.drips, str(f.drips)); p.drips = str(f.drips); out.push('Drips: ' + p.drips); } }
+  if(str(f.drips)){ if(str(f.drips) !== p.drips){ rec('drips', p.drips, str(f.drips)); p.drips = str(f.drips); note('Drips: ' + p.drips); } }
   else if(newDrips !== split(p.drips).join(' · ')){ rec('drips', p.drips, newDrips); p.drips = newDrips; }
   // data fields
   const setObj = (name, keys, label) => {
@@ -7866,12 +7868,13 @@ function vmApply(p, f, openIds){
     if(!Object.keys(vals).length) return;
     p[name] = p[name] || Object.fromEntries(keys.map(k => [k, '']));
     Object.keys(vals).forEach(k => { rec(name + '.' + k, p[name][k], vals[k]); p[name][k] = vals[k]; });
-    out.push(label + ': ' + keys.filter(k => vals[k] && k !== 'date').map(k => (name === 'labs' ? k.toUpperCase() + ' ' : '') + vals[k]).join(' · '));
+    const when = vals.date ? ' (' + (vals.date === T0 ? 'today' : vals.date) + ')' : '';
+    note(label + when + ': ' + keys.filter(k => vals[k] && k !== 'date').map(k => (name === 'labs' ? k.toUpperCase() + ' ' : '') + vals[k]).join(' · '));
   };
   setObj('echo', ['date', 'ef', 'note'], 'Echo');
   setObj('cath', ['date', 'note'], 'Cath');
   setObj('labs', ['cr', 'tn', 'bnp', 'ekg'], 'Labs');
-  if(str(f.code) && str(f.code) !== p.code){ rec('code', p.code, str(f.code)); p.code = str(f.code); out.push('Code: ' + p.code); }
+  if(str(f.code) && str(f.code) !== p.code){ rec('code', p.code, str(f.code)); p.code = str(f.code); note('Code status: ' + p.code); }
   // daily checks
   if(f.checks && typeof f.checks === 'object'){
     const defs = svCheckDefs();
@@ -7880,10 +7883,10 @@ function vmApply(p, f, openIds){
       if(p.checksDay !== T0){ p.checks = {}; p.checksDay = T0; }
       p.checks = p.checks || {};
       p.checks[k] = f.checks[k];
-      out.push((f.checks[k] ? 'Checked: ' : 'Unchecked: ') + (d.full || d.label));
+      note((f.checks[k] ? 'Checked: ' : 'Unchecked: ') + (d.full || d.label));
     });
   }
-  if(f.signOff === true && !p.signedOff){ p.signedOff = T0; log('Cardiology signing off'); out.push('Signed off'); }
+  if(f.signOff === true && !p.signedOff){ p.signedOff = T0; log('Cardiology signing off'); note('Signed off'); }
   return out;
 }
 function vmUndo(){
