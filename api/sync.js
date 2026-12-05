@@ -37,6 +37,16 @@ export function memoryStore() {
   };
 }
 
+// Service-account keys get pasted into env vars in several shapes: with literal "\n", wrapped in
+// quotes, as a whole JSON value, or base64-encoded. Accept all of them.
+export function normalizePrivateKey(raw) {
+  let k = String(raw || '').trim();
+  if (/^["']/.test(k) && /["']$/.test(k)) k = k.slice(1, -1);
+  if (k.startsWith('{')) { try { k = JSON.parse(k).private_key || k; } catch (_) {} }
+  if (!k.includes('BEGIN')) { try { const d = Buffer.from(k, 'base64').toString('utf8'); if (d.includes('BEGIN')) k = d; } catch (_) {} }
+  return k.replace(/\\n/g, '\n');
+}
+
 // Firestore (firebase-admin). One document per stored path; the etag is the document's update
 // time, and conditional writes use Firestore's lastUpdateTime precondition (compare-and-swap).
 export async function firestoreStore(env) {
@@ -46,7 +56,7 @@ export async function firestoreStore(env) {
     credential: cert({
       projectId: env.FIREBASE_PROJECT_ID,
       clientEmail: env.FIREBASE_CLIENT_EMAIL,
-      privateKey: String(env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n')
+      privateKey: normalizePrivateKey(env.FIREBASE_PRIVATE_KEY)
     })
   });
   const db = getFirestore(app);
@@ -198,6 +208,8 @@ async function readJsonBody(req) {
   return text ? JSON.parse(text) : {};
 }
 
+function op0(req) { try { return String((req.body && req.body.op) || '?').slice(0, 20); } catch (_) { return '?'; } }
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   // Only ciphertext and a vault-specific token cross this endpoint, so any origin may call it
@@ -216,6 +228,8 @@ export default async function handler(req, res) {
     res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify(payload));
   } catch (e) {
+    // log only the error type, never request content (it is ciphertext anyway, but stay minimal)
+    console.error('[sync] ' + op0(req) + ' failed:', e && e.name, e && e.code, String(e && e.message || '').slice(0, 300));
     res.statusCode = e.status || 500;
     res.setHeader('Content-Type', 'application/json');
     // never echo request content back
