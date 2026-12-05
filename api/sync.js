@@ -52,13 +52,22 @@ export function normalizePrivateKey(raw) {
 export async function firestoreStore(env) {
   const { initializeApp, cert, getApps } = await import('firebase-admin/app');
   const { getFirestore, Timestamp } = await import('firebase-admin/firestore');
-  const app = getApps().length ? getApps()[0] : initializeApp({
+  const shape = (v) => { const x = String(v || ''); return { len: x.length, begin: x.includes('BEGIN'), end: x.includes('END PRIVATE'), litNL: (x.match(/\\n/g) || []).length, realNL: (x.match(/\n/g) || []).length, quoted: /^["']/.test(x.trim()), json: x.trim().startsWith('{') }; };
+  let app;
+  try {
+  app = getApps().length ? getApps()[0] : initializeApp({
     credential: cert({
       projectId: env.FIREBASE_PROJECT_ID,
       clientEmail: env.FIREBASE_CLIENT_EMAIL,
       privateKey: normalizePrivateKey(env.FIREBASE_PRIVATE_KEY)
     })
   });
+  } catch (e) {
+    // diagnostic: shape of the configured credentials only (never their content)
+    console.error('[sync] firebase init failed; key shape', JSON.stringify(shape(env.FIREBASE_PRIVATE_KEY)), 'normalized', JSON.stringify(shape(normalizePrivateKey(env.FIREBASE_PRIVATE_KEY))), 'email', /@.+\.iam\.gserviceaccount\.com$/.test(String(env.FIREBASE_CLIENT_EMAIL || '').trim()), 'project len', String(env.FIREBASE_PROJECT_ID || '').length);
+    _store = null;
+    throw e;
+  }
   const db = getFirestore(app);
   const col = db.collection('rl_sync');
   const ref = (path) => col.doc(String(path).replace(/\//g, '__'));
