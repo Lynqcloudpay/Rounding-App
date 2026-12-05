@@ -910,6 +910,46 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 .sv-ev.proc{color:var(--ac);border-color:rgba(122,92,163,.25)}
 .sv-ev.img{color:var(--acc);border-color:rgba(37,99,235,.22)}
 .sv-more{font-size:11px;color:var(--mut)}
+/* compact pass: minimal and glanceable */
+#cards.sv .card{gap:10px 20px;padding:14px 16px 16px}
+#cards.sv .z-id{gap:6px;padding:0 0 10px}
+#cards.sv .room{font-size:26px}
+#cards.sv .nm{font-size:15px}
+#cards.sv .as{font-size:13px}
+#cards.sv .tools button{width:30px;height:30px}
+#cards.sv .tools button svg{width:14px;height:14px}
+#cards.sv .idcc{font-size:13px}
+#cards.sv .pm{font-size:11px;padding:2px 7px}
+#cards.sv .bd{font-size:11px;padding:2px 6px}
+#cards.sv .seen-btn{height:26px;padding:0 10px;font-size:12px}
+#cards.sv .kv{gap:10px;padding:5px 0}
+#cards.sv .v,#cards.sv .log-item,#cards.sv .td span{font-size:13px;line-height:1.4}
+#cards.sv .z-info > .kv:first-child .v{font-size:14px}
+#cards.sv .td{padding:4px 0}
+#cards.sv .td input{width:16px;height:16px}
+#cards.sv .z-todo{padding-left:16px}
+#cards.sv .qchips{gap:4px;margin-top:6px}
+#cards.sv .qchip{font-size:11px;padding:3px 8px}
+#cards.sv .ft{margin-top:8px}
+#cards.sv .ft input,#cards.sv .ft button{height:32px;font-size:12.5px}
+.sv-strip{grid-template-columns:repeat(var(--days),minmax(0,1fr))}
+.sv-day{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 6px;min-height:0;padding:5px 8px}
+.sv-dots i{width:5px;height:5px}
+.sv-dots{min-height:0}
+.sv-ev{font-size:11px;padding:0 5px}
+.svchk{margin:0}
+.svchk-h{display:none}
+.svchk-g{display:flex;flex-wrap:wrap;gap:4px}
+.svchk-i{min-height:0;padding:3px 10px 3px 7px;gap:5px;align-items:center;border-radius:999px}
+.svchk-b{width:13px;height:13px;border-radius:50%;margin:0}
+.svchk-b svg{width:8px;height:8px}
+.svchk-t b{font-size:11.5px;font-weight:600}
+.sv-it{padding:8px 10px;gap:8px}
+.sv-ring{width:18px;height:18px}
+.sv-room,.sv-init{font-size:16px}
+.sv-cons{font-size:12px;margin-top:2px}
+.sv-one{font-size:11.5px;line-height:1.35;margin-top:2px}
+.sv-it + .sv-it{margin-top:0}
 @media (max-width:980px){
   #cards.sv{grid-template-columns:minmax(220px,262px) minmax(0,1fr);gap:12px}
   #cards.sv .card{grid-template-columns:1fr;grid-template-areas:"id" "strip" "chk" "todo" "info" "act";padding:16px}
@@ -7319,7 +7359,7 @@ function svStrip(p){
   const logDates = (p.log || []).map(l => l.date).filter(Boolean).sort();
   let days = hd ? hd.num : 1;
   if(!hd && logDates.length){ const n = daysAgo(logDates[0]); if(n !== null && n >= 0) days = n + 1; }
-  const shown = Math.min(days, 10);
+  const shown = Math.min(days, 7);
   const firstOffset = shown - 1;
   const studyDay = (date) => { const n = daysAgo(date); return (n === null || n < 0 || n > firstOffset) ? -1 : n; };
   const echoN = p.echo && p.echo.date ? studyDay(p.echo.date) : -1;
@@ -7351,15 +7391,15 @@ function svStrip(p){
 // Items marked auto light up when the medication text matches; the matched line (with dose) is shown under the item.
 // Tapping an item sets a manual answer for today. Manual answers reset on a new day.
 function svCheckDefs(){ return [
-  { k: 'ac', label: 'On anticoagulation', auto: /apixaban|eliquis|rivaroxaban|xarelto|dabigatran|edoxaban|warfarin|coumadin|heparin|enoxaparin|lovenox|bivalirudin|argatroban/i },
-  { k: 'gdmt', label: 'On GDMT', auto: /sacubitril|entresto|carvedilol|metoprolol succinate|losartan|valsartan|lisinopril|enalapril|spironolactone|eplerenone|dapagliflozin|farxiga|empagliflozin|jardiance/i },
-  { k: 'rate', label: 'On rate control', auto: /metoprolol|diltiazem|amiodarone|digoxin|esmolol|carvedilol/i },
-  { k: 'diur', label: 'Diuretic / volume', auto: /furosemide|lasix|bumetanide|torsemide|chlorthalidone|metolazone/i },
-  { k: 'tele', label: 'Telemetry needed?' },
-  { k: 'labs', label: 'K / Cr / Mg checked' },
-  { k: 'lines', label: 'Lines & drips reviewed' },
-  { k: 'code', label: 'Code status confirmed', auto: p => !!p.code, detailOf: p => p.code },
-  { k: 'cleared', label: 'Cleared' }
+  { k: 'ac', label: 'Anticoag', full: 'On anticoagulation', auto: /apixaban|eliquis|rivaroxaban|xarelto|dabigatran|edoxaban|warfarin|coumadin|heparin|enoxaparin|lovenox|bivalirudin|argatroban/i },
+  { k: 'gdmt', label: 'GDMT', full: 'On guideline-directed therapy', auto: /sacubitril|entresto|carvedilol|metoprolol succinate|losartan|valsartan|lisinopril|enalapril|spironolactone|eplerenone|dapagliflozin|farxiga|empagliflozin|jardiance/i },
+  { k: 'rate', label: 'Rate ctrl', full: 'On rate control', auto: /metoprolol|diltiazem|amiodarone|digoxin|esmolol|carvedilol/i },
+  { k: 'diur', label: 'Diuretic', full: 'Diuretic / volume managed', auto: /furosemide|lasix|bumetanide|torsemide|chlorthalidone|metolazone/i },
+  { k: 'tele', label: 'Tele', full: 'Telemetry still needed?' },
+  { k: 'labs', label: 'K/Cr/Mg', full: 'K / Cr / Mg checked' },
+  { k: 'lines', label: 'Lines/drips', full: 'Lines and drips reviewed' },
+  { k: 'code', label: 'Code', full: 'Code status confirmed', auto: p => !!p.code, detailOf: p => p.code },
+  { k: 'cleared', label: 'Cleared', full: 'Cleared for discharge' }
 ]; }
 function svMedLine(p, re){
   const parts = [p.meds, p.drips ? 'Drips: ' + p.drips : ''].join('\n').split(/\n|[;,]|\s·\s/).map(s => s.trim()).filter(Boolean);
@@ -7373,14 +7413,14 @@ function svCheckState(p){
     if(c.auto instanceof RegExp){ detail = svMedLine(p, c.auto); auto = !!detail; }
     else if(typeof c.auto === 'function'){ auto = !!c.auto(p); detail = c.detailOf ? (c.detailOf(p) || '') : ''; }
     const on = Object.prototype.hasOwnProperty.call(ov, c.k) ? !!ov[c.k] : auto;
-    return { k: c.k, label: c.label, on, detail };
+    return { k: c.k, label: c.label, full: c.full || c.label, on, detail };
   });
 }
 function svChecks(p){
   const el = document.createElement('div');
   el.className = 'svchk';
   el.innerHTML = '<div class="svchk-h">Daily check</div><div class="svchk-g">' + svCheckState(p).map(s =>
-    `<button type="button" class="svchk-i${s.on ? ' on' : ''}" data-svchk="${s.k}" data-id="${esc(p.id)}" aria-pressed="${s.on}" title="${esc(s.detail || s.label)}"><span class="svchk-b">${s.on ? svIcon('check') : ''}</span><span class="svchk-t"><b>${esc(s.label)}</b>${s.detail ? `<i>${esc(s.detail)}</i>` : ''}</span></button>`
+    `<button type="button" class="svchk-i${s.on ? ' on' : ''}" data-svchk="${s.k}" data-id="${esc(p.id)}" aria-pressed="${s.on}" title="${esc(s.full + (s.detail ? ': ' + s.detail : ''))}"><span class="svchk-b">${s.on ? svIcon('check') : ''}</span><span class="svchk-t"><b>${esc(s.label)}</b></span></button>`
   ).join('') + '</div>';
   return el;
 }
