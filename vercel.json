@@ -8,6 +8,9 @@
     },
     "api/models.js": {
       "maxDuration": 30
+    },
+    "api/transcribe.js": {
+      "maxDuration": 60
     }
   }
 }

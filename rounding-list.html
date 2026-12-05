@@ -910,8 +910,10 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 .sv-ev.proc{color:var(--ac);border-color:rgba(122,92,163,.25)}
 .sv-ev.img{color:var(--acc);border-color:rgba(37,99,235,.22)}
 .sv-more{font-size:11px;color:var(--mut)}
-.sv-pill.talk{background:var(--acc);color:#fff;border-color:var(--acc)}
-.sv-pill.talk svg{width:13px;height:13px}
+.sv-talk{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:40px;margin:0 0 10px;border:0;border-radius:var(--r-item);background:var(--acc);color:#fff;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(37,99,235,.25)}
+.sv-talk:hover{background:var(--acc-h,#1D4ED8)}
+.sv-talk svg{width:16px;height:16px}
+.vm-link{border:0;background:none;padding:0;font:inherit;color:var(--acc);text-decoration:underline;cursor:pointer}
 #voiceModal{position:fixed;inset:0;z-index:90;background:rgba(20,20,30,.28);display:flex;align-items:center;justify-content:center;padding:16px}
 #voiceModal[hidden]{display:none}
 .vm-card{width:min(560px,100%);background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(40px) saturate(150%);backdrop-filter:blur(40px) saturate(150%);border:1px solid var(--glass-border);border-radius:var(--r-panel);box-shadow:0 12px 40px rgba(20,20,30,.12);padding:16px;display:flex;flex-direction:column;gap:10px}
@@ -2567,22 +2569,26 @@ function cardEl(p){
     ?kv('echo', `${echoDate} ${edOpen('echo')?echoEdit:edt('echo', echoDisp||'<span class="sn muted">add EF / finding…</span>', '')}`):'';
   const lb={cr:'Cr',tn:'Tn',bnp:'BNP',ekg:'EKG'};
   const nw=s=>`<span style="white-space:nowrap">${s}</span>`;
-  const labKeys=Object.keys(lb).filter(k=>p.labs[k]);
+  const labKeys=['cr','tn','bnp'].filter(k=>p.labs[k]);
   const labDisp=labKeys.map(k=>{
     const txt = `${lb[k]} ${esc(p.labs[k])}${chgSpan('labs.'+k)}`;
     return k==='ekg' ? txt : nw(txt);
   }).join(' · ');
   const labEdit=`<span class="vedt">${Object.keys(lb).map(k=>`<label class="vi${k==='ekg'?' wide':''}"><i>${lb[k]}</i><input class="inline-edt" data-lk="${k}" value="${esc(p.labs[k]||'')}" autocomplete="off"></label>`).join('')}</span>`;
-  const labRow=(labKeys.length||edOpen('labs'))
+  const labRow=(labKeys.length||p.labs.ekg||edOpen('labs'))
     ?kv('labs', edOpen('labs')?labEdit:edt('labs', labDisp||'<span class="muted">add labs…</span>', ''),'vit'):'';
+  const ekgRow=(p.labs.ekg && !edOpen('labs'))
+    ?kv('ekg', edt('labs', `${esc(p.labs.ekg)}${chgSpan('labs.ekg')}`, '')):'';
   const ACAP=/\b(apixaban|rivaroxaban|xarelto|eliquis|edoxaban|savaysa|dabigatran|pradaxa|warfarin|coumadin|heparin|argatroban|bivalirudin|angiomax|clopidogrel|plavix|ticagrelor|brilinta|prasugrel|effient|aspirin|asa\b|ecasa|cilostazol|pletal|vorapaxar|zontivity|dipyridamole|persantine|aggrenox|eptifibatide|integrilin|tirofiban)\b/i;
   const hiMed=t=>{const s=t.trim();return s?(ACAP.test(s)?`<span class="acap">${esc(s)}</span>`:esc(s)):'';};
-  const medsParts=p.meds?p.meds.split('·').map(hiMed).filter(Boolean):[];
+  const NONCARD=/\b(insulin|glargine|lantus|lispro|humalog|aspart|novolog|detemir|degludec|sliding\s*scale|ssi|metformin|glipizide|sitagliptin|pantoprazole|protonix|omeprazole|esomeprazole|famotidine|pepcid|senna|sennosides|docusate|colace|miralax|polyethylene glycol|bisacodyl|lactulose|acetaminophen|tylenol|ondansetron|zofran|melatonin|trazodone|oxycodone|morphine|hydromorphone|tramadol|gabapentin|levothyroxine|synthroid|tamsulosin|flomax|nicotine|thiamine|folic acid|multivitamin|albuterol|ipratropium|duoneb|fluticasone|montelukast|sertraline|escitalopram|quetiapine|haloperidol|lorazepam|alprazolam|buspirone|donepezil|cefepime|ceftriaxone|vancomycin|piperacillin|zosyn|azithromycin|doxycycline|meropenem|levofloxacin|cefazolin|ampicillin)\b/i;
+  const cardOnly = getClinicalSpecialty() === 'cardiology';
+  const medsParts=p.meds?p.meds.split('·').filter(m=>!(cardOnly && NONCARD.test(m))).map(hiMed).filter(Boolean):[];
   if(p.drips) medsParts.push(nw(hiMed('Rx '+p.drips)));
   const medsEdit=[p.meds, p.drips?'Rx '+p.drips:''].filter(Boolean).join(' · ');
   const medsRow=(p.meds||p.drips||edOpen('meds'))
     ?kv('meds', edt('meds', medsParts.join(' · ')||'<span class="muted">add medications…</span>', medsEdit),'meds'):'';
-  const zInfo=[dxHtml,cathRow,echoRow,labRow,medsRow].filter(Boolean).join('');
+  const zInfo=[dxHtml,cathRow,echoRow,labRow,ekgRow,medsRow].filter(Boolean).join('');
 
   // --- zone C: the LOG — one chronological feed of everything done (today first)
   const T0=todayISO();
@@ -7489,7 +7495,6 @@ function svOverview(p){
   const el = document.createElement('div');
   el.className = 'sv-ov';
   el.innerHTML =
-    `<button type="button" class="sv-pill talk" data-svvoice="1" title="Talk or type today's update">${svIcon('mic')}Update</button>` +
     `<button type="button" class="sv-pill" data-act="cycle-team" title="Tap to change owner">${own ? `<i style="background:${esc(own.color)}"></i>${esc(own.name)}` : '<i class="none"></i>Unassigned'}</button>` +
     `<button type="button" class="sv-pill${isSeen ? ' ok' : ''}" data-act="toggleseen" title="Tap to mark seen / not seen">${isSeen ? 'Seen' : 'Not seen'}</button>` +
     `<button type="button" class="sv-pill${isNew ? ' new' : ''}" data-act="togglenew" title="New consult or established">${isNew ? 'New' : 'Established'}</button>` +
@@ -7515,7 +7520,7 @@ function vmEl(){
     <div class="vm-in">
       <div class="vm-microw"><button type="button" class="vm-mic" data-vm="mic" aria-label="Start talking">${svIcon('mic')}</button><span class="vm-hint" id="vm_hint">Tap the mic and say what was done and the plan for today.</span></div>
       <textarea id="vm_txt" class="vm-txt" rows="4" placeholder="e.g. Echo came back EF 50%. Decreased Lasix to 20 IV BID. Started spironolactone. Cleared from cardiology standpoint."></textarea>
-      <div class="vm-note">Speech is turned into text by your browser (Chrome uses Google, iPad uses Apple). Don't say names. The text is scrubbed here before the AI sees it.</div>
+      <div class="vm-note">Say only the clinical update, no names or dates of birth. Speech goes to the speech service (Deepgram, or Google/Apple for browser speech); the text is scrubbed here before the AI sees it. <button type="button" class="vm-link" id="vm_engine" data-vm="engine"></button></div>
       <div class="vm-actions"><button type="button" class="vm-btn" data-vm="close">Cancel</button><button type="button" class="vm-btn pri" data-vm="run">Update card</button></div>
     </div>
     <div class="vm-out" hidden>
@@ -7532,6 +7537,7 @@ function vmEl(){
     else if(a === 'mic') vmToggleMic();
     else if(a === 'run') vmRun();
     else if(a === 'undo') vmUndo();
+    else if(a === 'engine') vmSetDgKey();
   });
   document.addEventListener('keydown', e => { if(e.key === 'Escape' && !m.hidden && !_vmBusy) vmClose(); });
   return m;
@@ -7542,7 +7548,8 @@ function vmOpen(pid){
   _vmPid = pid; _vmSnap = null;
   $('#vm_title').textContent = 'Update ' + p.label + (p.name ? ' · ' + p.name : '');
   $('#vm_txt').value = '';
-  $('#vm_hint').textContent = (window.SpeechRecognition || window.webkitSpeechRecognition) ? 'Tap the mic and say what was done and the plan for today.' : 'Type, or use the keyboard mic to dictate.';
+  $('#vm_hint').textContent = (vmDgKey() || window.SpeechRecognition || window.webkitSpeechRecognition) ? 'Tap the mic and say what was done and the plan for today.' : 'Type, or use the keyboard mic to dictate.';
+  vmEngineLabel();
   m.querySelector('.vm-in').hidden = false;
   m.querySelector('.vm-out').hidden = true;
   m.hidden = false;
@@ -7550,11 +7557,66 @@ function vmOpen(pid){
 }
 function vmClose(){ vmStopMic(); const m = vmEl(); m.hidden = true; _vmPid = ''; }
 function vmStopMic(){ if(_vmRec){ try{ _vmRec.stop(); }catch(_){} } }
+const LS_DG_KEY = 'rl_deepgram_key';
+function vmDgKey(){ try{ return getStore().getItem(LS_DG_KEY) || ''; }catch(_){ return ''; } }
+function vmSetDgKey(){
+  const cur = vmDgKey();
+  const k = window.prompt('Deepgram API key for medical speech (Nova-3 Medical). Leave empty to use the browser\'s speech instead.', cur ? '••••' + cur.slice(-4) : '');
+  if(k === null) return;
+  const v = k.trim();
+  if(v.startsWith('••••')) return;
+  try{ v ? getStore().setItem(LS_DG_KEY, v) : getStore().removeItem(LS_DG_KEY); }catch(_){}
+  vmEngineLabel();
+  toast(v ? 'Medical speech on (Deepgram)' : 'Using browser speech', 'ok');
+}
+function vmEngineLabel(){
+  const el = $('#vm_engine'); if(!el) return;
+  el.textContent = vmDgKey() ? 'Speech: Deepgram medical · change' : 'Speech: browser · use Deepgram medical';
+}
 function vmToggleMic(){
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const mic = vmEl().querySelector('.vm-mic'), ta = $('#vm_txt');
-  if(!SR){ toast('Voice input is not available in this browser. Use the keyboard mic or type.', 'err'); ta.focus(); return; }
   if(_vmRec){ vmStopMic(); return; }
+  if(vmDgKey() && navigator.mediaDevices && window.MediaRecorder) vmStartDeepgram();
+  else vmStartBrowserSpeech();
+}
+function vmMicOn(on, hint){
+  const mic = vmEl().querySelector('.vm-mic');
+  mic.classList.toggle('rec', !!on);
+  mic.setAttribute('aria-label', on ? 'Stop talking' : 'Start talking');
+  if(hint) $('#vm_hint').textContent = hint;
+}
+function vmAppend(text){
+  const ta = $('#vm_txt'); const t = String(text || '').trim(); if(!t) return;
+  ta.value = (ta.value.trim() ? ta.value.trim() + ' ' : '') + t;
+}
+async function vmStartDeepgram(){
+  let stream;
+  try{ stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch(err){ toast('Microphone blocked: ' + (err.message || err.name), 'err'); return; }
+  const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(t => window.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+  const chunks = [];
+  rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop());
+    _vmRec = null;
+    vmMicOn(false, 'Transcribing…');
+    const blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' });
+    try{
+      const r = await fetch('/api/transcribe', { method: 'POST', headers: { 'Content-Type': blob.type, 'x-dg-key': vmDgKey() }, body: blob });
+      const j = await r.json().catch(() => ({}));
+      if(!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+      vmAppend(j.transcript);
+      vmMicOn(false, j.transcript ? 'Check the text, then press Update card. Tap the mic to add more.' : 'Nothing was heard. Try again.');
+    }catch(err){ vmMicOn(false, 'Transcription failed: ' + err.message); }
+  };
+  rec.start();
+  _vmRec = { stop: () => { try{ rec.stop(); }catch(_){} } };
+  vmMicOn(true, 'Listening (Deepgram medical)… tap again to stop.');
+}
+function vmStartBrowserSpeech(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const ta = $('#vm_txt');
+  if(!SR){ toast('Voice input is not available in this browser. Use the keyboard mic, or set a Deepgram key.', 'err'); ta.focus(); return; }
   const r = new SR();
   r.lang = 'en-US'; r.continuous = true; r.interimResults = true;
   _vmBase = ta.value.trim() ? ta.value.trim() + ' ' : '';
@@ -7564,11 +7626,10 @@ function vmToggleMic(){
     ta.value = _vmBase + txt.trim();
   };
   r.onerror = e => { if(e.error && e.error !== 'no-speech' && e.error !== 'aborted') toast('Mic: ' + e.error, 'err'); };
-  r.onend = () => { _vmRec = null; mic.classList.remove('rec'); mic.setAttribute('aria-label', 'Start talking'); $('#vm_hint').textContent = 'Tap the mic to add more, or press Update card.'; };
+  r.onend = () => { _vmRec = null; vmMicOn(false, 'Tap the mic to add more, or press Update card.'); };
   try{ r.start(); }catch(err){ toast('Mic could not start: ' + err.message, 'err'); return; }
   _vmRec = r;
-  mic.classList.add('rec'); mic.setAttribute('aria-label', 'Stop talking');
-  $('#vm_hint').textContent = 'Listening… tap again to stop.';
+  vmMicOn(true, 'Listening… tap again to stop.');
 }
 
 async function vmRun(){
@@ -7615,6 +7676,13 @@ async function vmRun(){
       '- checks: include only what SAID makes clear (on anticoagulation=ac, guideline-directed HF therapy=gdmt, rate control=rate, diuretic/volume handled=diur, telemetry still needed=tele, K/Cr/Mg reviewed=labs, lines and drips reviewed=lines, code status confirmed=code, cleared for discharge=cleared). Omit the rest.\n' +
       '- "done" must not repeat anything planDone already records. Things planned for later go in planAdd.\n' +
       '- signOff true only if SAID says cardiology is signing off.\n' +
+      '- Think like a cardiology fellow and keep the card clinically consistent (AHA/ACC/HFSA 2022 HF, AHA/ACC 2023 AF):\n' +
+      '  * RAAS: ARNI (sacubitril-valsartan, Entresto), ACE inhibitor and ARB never coexist. Starting Entresto means the ACEi/ARB goes in medsStop (ACEi needs a 36 h washout: add that to planAdd).\n' +
+      '  * One beta blocker, one statin, one oral anticoagulant, one SGLT2 inhibitor at a time: a new one replaces the old (medsStop the old). DAPT and loop diuretic plus MRA are normal combinations.\n' +
+      '  * HFrEF GDMT = ARNI/ACEi/ARB + evidence-based beta blocker + MRA + SGLT2i: set checks.gdmt true when SAID adds one of these and the patient has HFrEF.\n' +
+      '  * If a change resolves an openPlan item (plan "Reassess losartan when renal function stabilizes", SAID "started Entresto"), put that item in planDone with the result.\n' +
+      '- Only cardiovascular medications belong on the card. Never add insulin, sliding scale, bowel regimen, PPI, analgesics, sleep aids or antibiotics.\n' +
+      '- SAID comes from speech recognition and may contain misheard words ("and Trusto" = Entresto, "lasik" = Lasix, "Farsiga" = Farxiga). Read it as a cardiologist would.\n' +
       '- Dates that are today: write "TODAY". Keep every [[...]] token verbatim. Ultra-terse clinical shorthand. Omit empty keys.';
     const { content } = await callAIChat({
       messages: [{ role: 'system', content: sys }, { role: 'user', content: 'CARD:\n' + JSON.stringify(card) + '\n\nSAID:\n' + saidOut }],
@@ -7694,12 +7762,13 @@ function vmApply(p, f, openIds){
     const d = drug(s); if(d.length > 3) return pick(all.filter(x => drug(x.m) === d));
     return null;
   };
-  const setLine = (hit, to) => { const old = L[hit.w][hit.i]; if(old.toLowerCase() === to.toLowerCase()) return; L[hit.w][hit.i] = to; out.push((hit.w === 'drips' ? 'Drip: ' : 'Med: ') + old + ' → ' + to); };
+  const touchedLines = [];
+  const setLine = (hit, to) => { const old = L[hit.w][hit.i]; if(old.toLowerCase() === to.toLowerCase()) return; L[hit.w][hit.i] = to; if(hit.w === 'meds') touchedLines.push(to); out.push((hit.w === 'drips' ? 'Drip: ' : 'Med: ') + old + ' → ' + to); };
   arr(f.medsChange).forEach(c => {
     const from = str(c && c.from), to = str(c && c.to); if(!to) return;
     const hit = locate(from || to);
     if(hit === 'ambiguous'){ out.push('Not applied (more than one match, edit by hand): ' + to); return; }
-    if(hit) setLine(hit, to); else { L.meds.push(to); out.push('Started: ' + to); }
+    if(hit) setLine(hit, to); else { L.meds.push(to); touchedLines.push(to); out.push('Started: ' + to); }
   });
   arr(f.medsStop).map(str).filter(Boolean).forEach(s => {
     const hit = locate(s);
@@ -7709,7 +7778,29 @@ function vmApply(p, f, openIds){
   arr(f.medsAdd).map(str).filter(Boolean).forEach(s => {
     const hit = locate(s);
     if(hit === 'ambiguous'){ out.push('Not applied (more than one match, edit by hand): ' + s); return; }
-    if(hit) setLine(hit, s); else { L.meds.push(s); out.push('Started: ' + s); }
+    if(hit) setLine(hit, s); else { L.meds.push(s); touchedLines.push(s); out.push('Started: ' + s); }
+  });
+  // reconcile: a drug started or changed now replaces the other drug of the same class (map from PageMD Eko)
+  const CLASSES = [
+    { k: 'raas', name: 'RAAS', re: /sacubitril|entresto|\b(?:lisinopril|enalapril|ramipril|benazepril|captopril|fosinopril|quinapril|losartan|valsartan|irbesartan|olmesartan|telmisartan|candesartan)\b/i },
+    { k: 'bb', name: 'beta blocker', re: /\b(?:metoprolol|carvedilol|bisoprolol|atenolol|nebivolol|propranolol)\b/i },
+    { k: 'statin', name: 'statin', re: /\b(?:atorvastatin|rosuvastatin|simvastatin|pravastatin|lovastatin|pitavastatin)\b/i },
+    { k: 'oac', name: 'oral anticoagulant', re: /\b(?:warfarin|coumadin|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa)\b/i },
+    { k: 'sglt2', name: 'SGLT2 inhibitor', re: /\b(?:dapagliflozin|farxiga|empagliflozin|jardiance|sotagliflozin)\b/i }
+  ];
+  const isAce = s => /\b(?:lisinopril|enalapril|ramipril|benazepril|captopril|fosinopril|quinapril)\b/i.test(s);
+  touchedLines.forEach(nl => {
+    const c = CLASSES.find(x => x.re.test(nl)); if(!c) return;
+    for(let i = L.meds.length - 1; i >= 0; i--){
+      const m = L.meds[i];
+      if(m === nl || touchedLines.includes(m) || !c.re.test(m)) continue;
+      out.push('Stopped: ' + m + ' (replaced by ' + nl + ')');
+      if(c.k === 'raas' && isAce(m) && /sacubitril|entresto/i.test(nl) && !p.todos.some(t => !t.done && /washout/i.test(t.text))){
+        p.todos.push({ id: uid(), text: '36 h ACEi washout before first Entresto dose', done: false, pending: false });
+        out.push('Plan: 36 h ACEi washout before first Entresto dose');
+      }
+      L.meds.splice(i, 1);
+    }
   });
   const newMeds = L.meds.join(' · '), newDrips = L.drips.join(' · ');
   if(newMeds !== split(p.meds).join(' · ')){ rec('meds', p.meds, newMeds); p.meds = newMeds; }
@@ -7790,6 +7881,8 @@ function renderSplit(cb, ps){
     back.innerHTML = svIcon('back') + 'All patients';
     const card = cardEl(p);
     const zid = card.querySelector('.z-id');
+    const zt = card.querySelector('.z-todo');
+    if(zt) zt.insertAdjacentHTML('afterbegin', `<button type="button" class="sv-talk" data-svvoice="1">${svIcon('mic')}<span>Update by voice</span></button>`);
     if(zid){ zid.appendChild(svOverview(p)); const strip = svStrip(p); zid.insertAdjacentElement('afterend', strip); strip.insertAdjacentElement('afterend', svChecks(p)); }
     detail.append(back, card);
   }
