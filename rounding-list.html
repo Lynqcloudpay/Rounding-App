@@ -1272,12 +1272,16 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
       The trail lives only in this browser tab. It is never synced or uploaded, and it disappears when you close the tab or press <b>Erase audit trail</b>
       (which also undoes anything the test added to the learned vocabulary).
     </div>
+    <div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:6px 9px;font-size:11px;line-height:1.45;margin-bottom:8px">
+      <b>&#9888; AI review sends your ORIGINAL pasted text</b> (plus the scrubbed text and the AI&rsquo;s reply) to your AI provider so it can judge the scrubbing. Use it <b>only with fake patients</b>. You&rsquo;ll be asked to confirm once per session.
+    </div>
     <label class="ckwrap" style="font-weight:600"><input type="checkbox" id="audit_on_ck" class="ck"> <span>Record AI requests in this tab</span></label>
     <div style="margin:8px 0">
       <label for="audit_planted" style="font-size:11px;font-weight:700;display:block;margin-bottom:3px">Planted fake identifiers (optional): every name, phone, date, MRN or place you put in the fake notes, comma-separated. Any of these reaching the AI is flagged as a LEAK.</label>
       <textarea id="audit_planted" class="inp" rows="2" style="width:100%;font-size:11px" placeholder="e.g. Marisol Quintero-Vega, 305-555-0147, 8812734, Coral Way Manor, 11/28/2026"></textarea>
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+      <button type="button" class="btn primary" id="audit_review_all_btn" title="Ask your AI to compare the original, the scrubbed text and the reply for every recorded request">&#129302; AI-review all</button>
       <button type="button" class="btn" id="audit_copy_btn">Copy audit report</button>
       <button type="button" class="btn" id="audit_erase_btn" style="color:#b91c1c;border-color:#fecaca">Erase audit trail</button>
       <span id="audit_summary" style="font-size:11.5px;color:var(--ink-2)"></span>
@@ -4471,7 +4475,7 @@ var _aiBusy = 0;
 async function callAIChat(args){
   _aiBusy++;
   const ctx = _auditCtx; _auditCtx = null;
-  const rec = isAuditOn();
+  const rec = isAuditOn() && !(args && args.noAudit);
   try{
     const res = await callAIChatInner(args);
     if(rec) auditRecord(ctx, args.messages, res && res.content, null);
@@ -4515,7 +4519,7 @@ function setAuditOn(on){
       sessionStorage.setItem(LS_AUDIT_ON, '1');
       // remember the learned-vocabulary store so erasing also removes anything the test taught it
       if(sessionStorage.getItem(LS_AUDIT_LEARN_SNAP) === null) sessionStorage.setItem(LS_AUDIT_LEARN_SNAP, localStorage.getItem(LEARN_KEY) || '');
-    } else sessionStorage.removeItem(LS_AUDIT_ON);
+    } else { sessionStorage.removeItem(LS_AUDIT_ON); sessionStorage.removeItem('rl_audit_fake_ok'); }
   }catch(_){}
   updatePhiUI();
 }
@@ -4523,7 +4527,7 @@ function auditErase(){
   try{
     const snap = sessionStorage.getItem(LS_AUDIT_LEARN_SNAP);
     if(snap !== null){ if(snap) localStorage.setItem(LEARN_KEY, snap); else localStorage.removeItem(LEARN_KEY); }
-    [LS_AUDIT_ON, LS_AUDIT_LOG, LS_AUDIT_PLANTED, LS_AUDIT_LEARN_SNAP].forEach(k => sessionStorage.removeItem(k));
+    [LS_AUDIT_ON, LS_AUDIT_LOG, LS_AUDIT_PLANTED, LS_AUDIT_LEARN_SNAP, 'rl_audit_fake_ok'].forEach(k => sessionStorage.removeItem(k));
   }catch(_){}
   _auditCtx = null; _lastRawPaste = '';
   updatePhiUI();
@@ -4600,12 +4604,13 @@ function renderAudit(){
   const pre = 'white-space:pre-wrap;font:11px/1.45 ui-monospace,Menlo,monospace;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:6px;max-height:220px;overflow:auto;margin:3px 0 8px';
   const colors = { 'LEAK': '#b91c1c', 'CHECK': '#b45309', 'CLEAN': '#15803d' };
   $('#audit_list').innerHTML = log.slice().reverse().map((e, i) => {
-    const bad = e.findings.map(f => f.what);
+    const bad = e.findings.map(f => f.what).concat(((e.review && e.review.missed) || []).filter(r => r.found && r.inOriginal && r.where === 'scrubbed').map(r => r.text));
     const removed = e.scrub ? (e.scrub.removed.length ? e.scrub.removed.map(r => '<span style="background:#dbeafe;border-radius:3px;padding:0 3px;margin:1px;display:inline-block">' + esc(r.type) + ': ' + esc(r.text) + '</span>').join(' ') : '<i>nothing was detected</i>') : '<i>no pasted text for this request</i>';
     return '<details style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-bottom:6px"' + (i === 0 ? ' open' : '') + '>' +
       '<summary style="cursor:pointer;font-size:12px"><b style="color:' + (colors[e.verdict] || '#334155') + '">' + esc(e.verdict) + '</b> &middot; ' + esc(e.kind) + ' &middot; ' + new Date(e.at).toLocaleTimeString() + ' &middot; mode ' + esc(e.mode) + '</summary>' +
       (e.findings.length ? '<div style="font-size:11.5px;margin:6px 0">' + e.findings.map(f => '<div><b style="color:' + colors[f.level] + '">' + f.level + '</b> ' + esc(f.what) + ' <span style="color:var(--mut)">— ' + esc(f.why) + '</span></div>').join('') + '</div>' : '') +
       (e.blocked ? '<div style="font-size:11.5px;color:#b45309;margin:6px 0">' + esc(e.blocked) + '</div>' : '') +
+      auditReviewHtml(e) +
       '<div style="font-size:11px;font-weight:700;margin-top:6px">1. What you pasted (original, as copied)</div><div style="' + pre + '">' + esc(e.pasted || '(none — built from the saved patient card)') + (e.sentFromBox ? '\n\n--- NOTE: the text in the paste box when you pressed Analyze was different (edited or already scrubbed): ---\n' + esc(e.sentFromBox) : '') + (e.patientBefore ? '\n\n--- patient card before scrubbing ---\n' + esc(JSON.stringify(e.patientBefore, null, 1)) : '') + '</div>' +
       '<div style="font-size:11px;font-weight:700">2. What the scrubber removed from the pasted text</div><div style="font-size:11px;margin:3px 0 8px;line-height:1.7">' + removed + '</div>' +
       '<div style="font-size:11px;font-weight:700">3. Exactly what was sent to the AI' + (bad.length ? ' <span style="color:#b91c1c">(suspect text in red)</span>' : '') + '</div><div style="' + pre + '">' + (e.sent.length ? e.sent.slice().sort((x, y) => (x.role === 'system') - (y.role === 'system')).map(m => '[' + esc(m.role === 'system' ? 'system \u2014 standard instructions + learned vocabulary' : m.role + ' \u2014 patient data') + ']\n' + auditHighlight(m.content, bad)).join('\n\n') : '(nothing — the privacy gate blocked this request before it left the device)') + '</div>' +
@@ -4621,8 +4626,132 @@ function openAudit(){
 // lets a reviewer read or erase the trail from the browser console during a supervised test
 window.RLAudit = { log: auditLog, erase: auditErase, isOn: isAuditOn };
 
-async function callAIChatInner({ messages, temperature = 0.1, jsonMode = false, timeoutMs = 150000, maxTokens = 4096 }){
-  assertOutboundPhiFree(messages);
+// ---- AI reviewer: compares the ORIGINAL paste, the SCRUBBED text that was sent, and what the AI GENERATED.
+// DEEP REVIEW SENDS THE ORIGINAL TEXT TO THE AI. It is for fake test patients only: it works only while
+// Privacy Audit is on and only after the user confirms (once per tab session) that the patients are fake.
+const LS_AUDIT_FAKE_OK = 'rl_audit_fake_ok';
+const AUDIT_REVIEW_SYSTEM =
+  'You are a HIPAA de-identification QA reviewer for a TEST with fictional patients. You are given three texts: (1) the ORIGINAL clinical note, (2) the SCRUBBED text that was actually sent to an AI model, and (3) the AI model\'s REPLY.\n' +
+  'Placeholders such as [PATIENT], [PERSON], [CLINICIAN], [FACILITY], [LOCATION], [DATE], [PHONE], [MRN], [REDACTED] or [[PATIENT_1]] mark text the scrubber removed on purpose.\n' +
+  'Judge three things:\n' +
+  'A) MISSED identifiers: identifying text that is in the ORIGINAL and still appears in the SCRUBBED text or the REPLY. Identifying means: names (patient, relatives, friends, clinicians, nicknames, initials), places smaller than a state ' +
+  '(address, city, ZIP, facility, school, employer, church), any date more specific than a year (including holidays and written-out dates), ages over 89, phone/fax/pager, email, URL, IP, and record/account/insurance/license/plate/device/serial numbers.\n' +
+  'B) OVER-REDACTION: clinically useful content (drug names and doses, diagnoses, vital signs, lab values, procedures, devices, exam findings) that is in the ORIGINAL but was removed or garbled in the SCRUBBED text.\n' +
+  'C) REPLY quality: does the REPLY introduce or repeat any identifier, invent facts that are not in the note, or drop important clinical facts that were available?\n' +
+  'Rules: quote text EXACTLY as it appears. Do not flag placeholders, drug names, diseases, vitals, labs, room numbers or ages under 90 as identifiers. Be specific and brief.\n' +
+  'Return ONLY JSON: {"verdict":"GOOD"|"NEEDS_FIXES"|"BAD",' +
+  '"missed":[{"text":"exact text","category":"name|place|date|age|phone|email|id|url|other","where":"scrubbed|reply","confidence":"high|medium|low","why":"short"}],' +
+  '"overRedacted":[{"original":"exact snippet from the original","why":"short"}],' +
+  '"replyIssues":[{"text":"exact text from the reply","why":"short"}],' +
+  '"summary":"two sentences: how good the scrub and the reply were, and the most important fix"}';
+
+function auditReviewParse(content){
+  const t = stripThinkingTags(content);
+  const i = t.indexOf('{'), j = t.lastIndexOf('}');
+  if(i < 0 || j <= i) throw new Error('The reviewer did not return JSON');
+  return JSON.parse(t.slice(i, j + 1));
+}
+function auditSaveLog(log){ try{ sessionStorage.setItem(LS_AUDIT_LOG, JSON.stringify(log)); }catch(_){} }
+function auditConfirmFake(){
+  if(sessionStorage.getItem(LS_AUDIT_FAKE_OK) === '1') return true;
+  const ok = confirm('AI REVIEW SENDS YOUR ORIGINAL PASTED TEXT to your AI provider, together with the scrubbed text and the AI reply, so it can judge the scrubbing.\n\nUse this ONLY with FAKE test patients.\n\nAre all patients in this test fake?');
+  if(ok) sessionStorage.setItem(LS_AUDIT_FAKE_OK, '1');
+  return ok;
+}
+async function auditReviewEntry(at, skipConfirm){
+  if(!isAuditOn()){ toast('Turn on "Record AI requests" first', 'err'); return; }
+  if(!skipConfirm && !auditConfirmFake()) return;
+  const log = auditLog();
+  const e = log.find(x => x.at === at);
+  if(!e) return;
+  const sentText = (e.sent || []).filter(m => m.role !== 'system').map(m => m.content).join('\n\n');
+  const original = (e.pasted && e.pasted.trim()) ? e.pasted : (e.patientBefore ? JSON.stringify(e.patientBefore, null, 1) : '(original not recorded)');
+  const reply = e.reply == null ? '(no reply: the request was blocked or failed)' : e.reply;
+  if(!sentText.trim()){ toast('Nothing was sent for this request, so there is nothing to review', 'err'); return; }
+  e.reviewing = true; auditSaveLog(log); renderAudit();
+  try{
+    const res = await callAIChat({
+      noAudit: true, allowPhi: true,
+      messages: [
+        { role: 'system', content: AUDIT_REVIEW_SYSTEM },
+        { role: 'user', content: '1) ORIGINAL NOTE (fictional test patient):\n"""\n' + original + '\n"""\n\n2) SCRUBBED TEXT THAT WAS SENT TO THE AI:\n"""\n' + sentText + '\n"""\n\n3) THE AI\'S REPLY:\n"""\n' + reply + '\n"""' }
+      ],
+      temperature: 0, jsonMode: true, timeoutMs: 150000, maxTokens: 3500
+    });
+    const raw = auditReviewParse(res.content);
+    const low = (s) => String(s || '').toLowerCase();
+    const inOrig = low(original), inSent = low(sentText), inReply = low(reply);
+    // an AI can hallucinate: every claim is checked against the real texts
+    const missed = (Array.isArray(raw.missed) ? raw.missed : []).map(r => {
+      const text = String(r && r.text || '').trim();
+      const where = /reply/i.test(String(r && r.where)) ? 'reply' : 'scrubbed';
+      return { text, category: String(r && r.category || 'other'), where, confidence: String(r && r.confidence || 'low').toLowerCase(), why: String(r && r.why || '').slice(0, 160),
+        found: text.length >= 2 && (where === 'reply' ? inReply : inSent).includes(low(text)), inOriginal: inOrig.includes(low(text)) };
+    }).filter(r => r.text.length >= 2);
+    const overRedacted = (Array.isArray(raw.overRedacted) ? raw.overRedacted : []).slice(0, 15).map(o => {
+      const orig = String(o && o.original || '').trim();
+      return { original: orig.slice(0, 160), why: String(o && o.why || '').slice(0, 160), found: orig.length >= 3 && inOrig.includes(low(orig)) && !inSent.includes(low(orig)) };
+    }).filter(o => o.original);
+    const replyIssues = (Array.isArray(raw.replyIssues) ? raw.replyIssues : []).slice(0, 10).map(o => {
+      const t = String(o && o.text || '').trim();
+      return { text: t.slice(0, 160), why: String(o && o.why || '').slice(0, 160), found: t.length >= 2 && inReply.includes(low(t)) };
+    }).filter(o => o.text);
+    e.review = {
+      at: Date.now(), verdict: /^(GOOD|NEEDS_FIXES|BAD)$/.test(String(raw.verdict)) ? raw.verdict : 'NEEDS_FIXES',
+      summary: String(raw.summary || '').slice(0, 400), missed, overRedacted, replyIssues, provider: (res.provider && res.provider.label) || ''
+    };
+    // a clean local verdict must never hide a confirmed finding
+    if(missed.some(r => r.found && r.inOriginal && r.confidence !== 'low') && e.verdict === 'CLEAN') e.verdict = 'CHECK';
+  }catch(err){
+    e.review = { at: Date.now(), error: String(err && err.message || err).slice(0, 220) };
+  }
+  delete e.reviewing;
+  auditSaveLog(log); renderAudit();
+}
+async function auditReviewAll(){
+  if(!isAuditOn()){ toast('Turn on "Record AI requests" first', 'err'); return; }
+  const todo = auditLog().filter(e => !e.review && (e.sent || []).length);
+  if(!todo.length){ toast('Every recorded request already has an AI review', 'ok'); return; }
+  if(!auditConfirmFake()) return;
+  for(const e of todo) await auditReviewEntry(e.at, true);
+}
+function auditReviewHtml(e){
+  const r = e.review;
+  if(e.reviewing) return '<div style="font-size:11.5px;color:var(--acc);margin:6px 0">🤖 AI reviewer is comparing the original, the scrubbed text and the reply…</div>';
+  if(!r) return '<div style="margin:6px 0"><button type="button" class="btn" data-areview="' + e.at + '" style="font-size:11px;padding:3px 9px">🤖 AI review: original vs scrubbed vs reply</button></div>';
+  if(r.error) return '<div style="font-size:11.5px;color:#b45309;margin:6px 0">AI review failed: ' + esc(r.error) + ' <button type="button" class="btn" data-areview="' + e.at + '" style="font-size:10.5px;padding:2px 7px">Retry</button></div>';
+  const col = { GOOD: '#15803d', NEEDS_FIXES: '#b45309', BAD: '#b91c1c' }[r.verdict] || '#334155';
+  const tag = (x) => '<b style="color:' + (x.found && x.inOriginal ? (x.confidence === 'high' ? '#b91c1c' : '#b45309') : '#64748b') + '">' + esc(String(x.confidence).toUpperCase()) + '</b>';
+  const missed = r.missed.map(x => '<div style="margin:2px 0">' + tag(x) + ' <code style="background:#fee2e2;padding:0 3px;border-radius:3px">' + esc(x.text) + '</code> <span style="color:var(--mut)">in ' + esc(x.where) + ' · ' + esc(x.category) + (x.why ? ' — ' + esc(x.why) : '') +
+    (!x.found ? ' — not actually in that text, ignore' : (!x.inOriginal ? ' — not in the original (likely a placeholder or invented), ignore' : '')) + '</span>' +
+    (x.found && x.inOriginal ? ' <button type="button" class="btn" data-aredact="' + esc(x.text) + '" style="font-size:10.5px;padding:1px 7px">Always redact</button>' : '') + '</div>').join('');
+  const over = r.overRedacted.map(o => '<div style="margin:2px 0;color:var(--ink-2)">' + (o.found ? '•' : '◦') + ' <code>' + esc(o.original) + '</code> <span style="color:var(--mut)">' + esc(o.why) + (o.found ? '' : ' — not verified (it is still in the sent text)') + '</span>' +
+    (o.found && /^[A-Za-z][A-Za-z0-9'\- ]{2,40}$/.test(o.original) ? ' <button type="button" class="btn" data-akeep="' + esc(o.original) + '" style="font-size:10.5px;padding:1px 7px">Always keep</button>' : '') + '</div>').join('');
+  const rep = r.replyIssues.map(o => '<div style="margin:2px 0"><code style="background:#fef3c7;padding:0 3px;border-radius:3px">' + esc(o.text) + '</code> <span style="color:var(--mut)">' + esc(o.why) + (o.found ? '' : ' — not found in the reply, ignore') + '</span></div>').join('');
+  return '<div style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:6px 0;font-size:11.5px;background:#fff"><div><b>🤖 AI review:</b> <b style="color:' + col + '">' + esc(r.verdict.replace('_', ' ')) + '</b> <span style="color:var(--mut)">(' + esc(r.provider) + ')</span> <button type="button" class="btn" data-areview="' + e.at + '" style="font-size:10.5px;padding:1px 7px">Re-run</button></div>' +
+    (r.summary ? '<div style="margin:3px 0;color:var(--ink-2)">' + esc(r.summary) + '</div>' : '') +
+    (missed ? '<div style="margin-top:4px"><b>Missed by the scrubber:</b>' + missed + '</div>' : '<div style="margin-top:3px;color:#15803d">No missed identifiers found.</div>') +
+    (over ? '<div style="margin-top:4px"><b>Clinical content lost by the scrubber:</b>' + over + '</div>' : '') +
+    (rep ? '<div style="margin-top:4px"><b>Problems in the AI’s reply:</b>' + rep + '</div>' : '') + '</div>';
+}
+function auditAddWord(listGetter, listSetter, word, label){
+  const w = String(word || '').trim(); if(!w) return;
+  const cur = listGetter();
+  if(cur.some(x => x.toLowerCase() === w.toLowerCase())){ toast('"' + w + '" is already in the ' + label + ' list'); return; }
+  listSetter(cur.concat([w]).join(', '));
+  toast('Added "' + w + '" to ' + label + '. Future requests will follow it.', 'ok');
+}
+
+
+async function callAIChatInner({ messages, temperature = 0.1, jsonMode = false, timeoutMs = 150000, maxTokens = 4096, allowPhi = false }){
+  if(allowPhi){
+    // only the audit's AI reviewer may skip the outbound check, only in test mode, only after "fake patients" was confirmed
+    if(!(isAuditOn() && sessionStorage.getItem('rl_audit_fake_ok') === '1')){
+      const e = new Error('AI review is only available in Privacy Audit test mode after you confirm the patients are fake.'); e.code = 'PHI_REVIEW_NOT_CONFIRMED'; throw e;
+    }
+  } else {
+    assertOutboundPhiFree(messages);
+  }
   const providers = getConfiguredProviders();
   if(!providers.length){
     throw new Error('No AI API key configured. Tap the "AI Key" button to enter an Anthropic, NVIDIA NIM, OpenRouter, or Ollama key.');
@@ -7058,6 +7187,12 @@ async function syncSendKey(){
 if($('#mmAuditBtn')) on($('#mmAuditBtn'), 'click', openAudit);
 if($('#auditCloseX')) on($('#auditCloseX'), 'click', () => { $('#auditModal').hidden = true; });
 if($('#audit_on_ck')) on($('#audit_on_ck'), 'change', e => { setAuditOn(e.target.checked); renderAudit(); toast(e.target.checked ? 'Privacy audit recording in this tab (fake patients only)' : 'Privacy audit paused (trail kept until you erase it)', 'ok'); });
+if($('#audit_review_all_btn')) on($('#audit_review_all_btn'), 'click', () => auditReviewAll());
+if($('#audit_list')) on($('#audit_list'), 'click', e => {
+  const r = e.target.closest('[data-areview]'); if(r){ e.preventDefault(); auditReviewEntry(Number(r.dataset.areview)); return; }
+  const a = e.target.closest('[data-aredact]'); if(a){ auditAddWord(getCustomRedactList, setCustomRedactList, a.dataset.aredact, 'Always-Redact'); return; }
+  const k = e.target.closest('[data-akeep]'); if(k){ auditAddWord(getAllowList, setAllowList, k.dataset.akeep, 'Always-Keep'); }
+});
 if($('#audit_planted')) on($('#audit_planted'), 'input', e => { try{ sessionStorage.setItem(LS_AUDIT_PLANTED, e.target.value); }catch(_){} });
 if($('#audit_copy_btn')) on($('#audit_copy_btn'), 'click', async () => {
   const txt = JSON.stringify({ planted: auditPlanted(), requests: auditLog() }, null, 1);
