@@ -7549,7 +7549,7 @@ function vmOpen(pid){
   $('#vm_title').textContent = 'Update ' + p.label + (p.name ? ' · ' + p.name : '');
   $('#vm_txt').value = '';
   $('#vm_hint').textContent = (vmDgKey() || window.SpeechRecognition || window.webkitSpeechRecognition) ? 'Tap the mic and say what was done and the plan for today.' : 'Type, or use the keyboard mic to dictate.';
-  vmEngineLabel();
+  vmEngineLabel(); vmCheckServerDg();
   m.querySelector('.vm-in').hidden = false;
   m.querySelector('.vm-out').hidden = true;
   m.hidden = false;
@@ -7571,11 +7571,20 @@ function vmSetDgKey(){
 }
 function vmEngineLabel(){
   const el = $('#vm_engine'); if(!el) return;
-  el.textContent = vmDgKey() ? 'Speech: Deepgram medical · change' : 'Speech: browser · use Deepgram medical';
+  el.textContent = vmDgKey() ? 'Speech: Deepgram medical (your key) · change' : (_vmServerDg ? 'Speech: Deepgram medical' : 'Speech: browser · use Deepgram medical');
+}
+// whether the app's server holds a Deepgram key (checked once per page load)
+var _vmServerDg = null;
+async function vmCheckServerDg(){
+  if(_vmServerDg !== null) return _vmServerDg;
+  try{ const r = await fetch('/api/transcribe', { cache: 'no-store' }); const j = await r.json(); _vmServerDg = !!(j && j.serverKey); }
+  catch(_){ _vmServerDg = false; }
+  vmEngineLabel();
+  return _vmServerDg;
 }
 function vmToggleMic(){
   if(_vmRec){ vmStopMic(); return; }
-  if(vmDgKey() && navigator.mediaDevices && window.MediaRecorder) vmStartDeepgram();
+  if((vmDgKey() || _vmServerDg) && navigator.mediaDevices && window.MediaRecorder) vmStartDeepgram();
   else vmStartBrowserSpeech();
 }
 function vmMicOn(on, hint){
@@ -7602,7 +7611,8 @@ async function vmStartDeepgram(){
     vmMicOn(false, 'Transcribing…');
     const blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' });
     try{
-      const r = await fetch('/api/transcribe', { method: 'POST', headers: { 'Content-Type': blob.type, 'x-dg-key': vmDgKey() }, body: blob });
+      const hdr = { 'Content-Type': blob.type }; if(vmDgKey()) hdr['x-dg-key'] = vmDgKey();
+      const r = await fetch('/api/transcribe', { method: 'POST', headers: hdr, body: blob });
       const j = await r.json().catch(() => ({}));
       if(!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
       vmAppend(j.transcript);
