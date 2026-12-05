@@ -64,6 +64,13 @@ export async function firestoreStore(env) {
   });
   } catch (e) {
     // diagnostic: shape of the configured credentials only (never their content)
+    let parse = 'ok';
+    try { (await import('node:crypto')).createPrivateKey(normalizePrivateKey(env.FIREBASE_PRIVATE_KEY)); } catch (pe) { parse = String(pe.code || '') + ' ' + String(pe.message || '').slice(0, 160); }
+    const nk = normalizePrivateKey(env.FIREBASE_PRIVATE_KEY);
+    const header = (nk.match(/-----BEGIN ([A-Z ]+)-----/) || [])[1] || '?';
+    const body = nk.replace(/-----[^-]+-----/g, '');
+    const odd = body.replace(/[A-Za-z0-9+\/=\n]/g, '');
+    console.error('[sync] key parse:', parse, '| header:', header, '| unexpected chars:', JSON.stringify([...new Set(odd)].map(c => c.charCodeAt(0))), '| base64 chars:', body.replace(/[^A-Za-z0-9+\/=]/g, '').length);
     console.error('[sync] firebase init failed; key shape', JSON.stringify(shape(env.FIREBASE_PRIVATE_KEY)), 'normalized', JSON.stringify(shape(normalizePrivateKey(env.FIREBASE_PRIVATE_KEY))), 'email', /@.+\.iam\.gserviceaccount\.com$/.test(String(env.FIREBASE_CLIENT_EMAIL || '').trim()), 'project len', String(env.FIREBASE_PROJECT_ID || '').length);
     _store = null;
     throw e;
