@@ -848,7 +848,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 .sv-detail{min-width:0}
 .sv-back{display:none}
 /* the patient card, re-set as one document in the detail pane */
-#cards.sv .card{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.95fr) minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"id id id" "strip strip strip" "chk chk chk" "info todo act";gap:16px 26px;padding:20px 22px 22px;border-radius:var(--r-panel);background:transparent;border:1px solid var(--glass-border);isolation:isolate;position:relative}
+#cards.sv .card{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.95fr);grid-template-rows:auto;grid-template-areas:"id id id" "strip strip strip" "chk chk chk" "info act todo";gap:16px 26px;padding:20px 22px 22px;border-radius:var(--r-panel);background:transparent;border:1px solid var(--glass-border);isolation:isolate;position:relative}
 #cards.sv .card::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 var(--glass-hi);-webkit-backdrop-filter:blur(40px) saturate(150%);backdrop-filter:blur(40px) saturate(150%)}
 #cards.sv .z-id{display:flex;flex-direction:column;gap:8px;padding:0 0 14px;border-bottom:1px solid rgba(0,0,0,.06)}
 #cards.sv .id-top{align-items:center;gap:14px}
@@ -910,6 +910,29 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 .sv-ev.proc{color:var(--ac);border-color:rgba(122,92,163,.25)}
 .sv-ev.img{color:var(--acc);border-color:rgba(37,99,235,.22)}
 .sv-more{font-size:11px;color:var(--mut)}
+.sv-pill.talk{background:var(--acc);color:#fff;border-color:var(--acc)}
+.sv-pill.talk svg{width:13px;height:13px}
+#voiceModal{position:fixed;inset:0;z-index:90;background:rgba(20,20,30,.28);display:flex;align-items:center;justify-content:center;padding:16px}
+#voiceModal[hidden]{display:none}
+.vm-card{width:min(560px,100%);background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(40px) saturate(150%);backdrop-filter:blur(40px) saturate(150%);border:1px solid var(--glass-border);border-radius:var(--r-panel);box-shadow:0 12px 40px rgba(20,20,30,.12);padding:16px;display:flex;flex-direction:column;gap:10px}
+.vm-in,.vm-out{display:flex;flex-direction:column;gap:10px}
+.vm-in[hidden],.vm-out[hidden]{display:none}
+.vm-head{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:15px;color:var(--ink)}
+.vm-x{border:0;background:none;font-size:22px;line-height:1;color:var(--mut);cursor:pointer;width:32px;height:32px}
+.vm-microw{display:flex;align-items:center;gap:12px}
+.vm-mic{width:52px;height:52px;flex:none;border-radius:50%;border:0;background:var(--acc);color:#fff;display:grid;place-items:center;cursor:pointer}
+.vm-mic svg{width:22px;height:22px}
+.vm-mic.rec{background:#C4314B;animation:vmPulse 1.2s ease-in-out infinite}
+@keyframes vmPulse{50%{box-shadow:0 0 0 8px rgba(196,49,75,.18)}}
+@media (prefers-reduced-motion:reduce){.vm-mic.rec{animation:none}}
+.vm-hint{font-size:13px;color:var(--ink-2)}
+.vm-txt{width:100%;min-height:110px;font:inherit;font-size:14px;line-height:1.45;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink);resize:vertical}
+.vm-note{font-size:11.5px;color:var(--mut);line-height:1.4}
+.vm-actions{display:flex;gap:8px;justify-content:flex-end}
+.vm-btn{height:36px;padding:0 14px;border-radius:var(--r-item);border:1px solid var(--line);background:#fff;font:inherit;font-size:13px;font-weight:600;color:var(--ink-2);cursor:pointer}
+.vm-btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.vm-btn:disabled{opacity:.6;cursor:progress}
+.vm-sum ul{margin:0;padding-left:18px;font-size:13px;line-height:1.5;color:var(--ink)}
 #cards.sv .z-act{max-height:68vh;overflow-y:auto;padding-left:16px;border-left:1px solid rgba(0,0,0,.06)}
 #cards.sv .z-act::before{content:"History";display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:2px}
 .sv-pill.signed{background:rgba(0,0,0,.06);color:var(--mut);text-decoration:line-through}
@@ -968,7 +991,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 .sv-one{font-size:11.5px;line-height:1.35;margin-top:2px}
 .sv-it + .sv-it{margin-top:0}
 @media (max-width:1180px){
-  #cards.sv .card{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"id id" "strip strip" "chk chk" "info todo" "act act"}
+  #cards.sv .card{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"id id" "strip strip" "chk chk" "info todo" "act todo"}
   #cards.sv .z-act{border-left:0;padding-left:0;max-height:none;border-top:1px solid rgba(0,0,0,.06);padding-top:10px}
 }
 @media (max-width:980px){
@@ -7362,6 +7385,7 @@ function svIcon(k){ return ({
   list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
   cards: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg>',
   check: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
+  mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
   back: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>'
 })[k]; }
 function getViewMode(){ try{ const v = localStorage.getItem(LS_VIEW_MODE); return v === 'list' || v === 'cards' ? v : 'split'; }catch(_){ return 'split'; } }
@@ -7465,12 +7489,268 @@ function svOverview(p){
   const el = document.createElement('div');
   el.className = 'sv-ov';
   el.innerHTML =
+    `<button type="button" class="sv-pill talk" data-svvoice="1" title="Talk or type today's update">${svIcon('mic')}Update</button>` +
     `<button type="button" class="sv-pill" data-act="cycle-team" title="Tap to change owner">${own ? `<i style="background:${esc(own.color)}"></i>${esc(own.name)}` : '<i class="none"></i>Unassigned'}</button>` +
     `<button type="button" class="sv-pill${isSeen ? ' ok' : ''}" data-act="toggleseen" title="Tap to mark seen / not seen">${isSeen ? 'Seen' : 'Not seen'}</button>` +
     `<button type="button" class="sv-pill${isNew ? ' new' : ''}" data-act="togglenew" title="New consult or established">${isNew ? 'New' : 'Established'}</button>` +
     `<button type="button" class="sv-pill${p.office ? ' off' : ''}" data-svoffice="1" title="Tap: from the office or inpatient">${p.office ? 'Office' : 'Inpatient'}</button>` +
     `<button type="button" class="sv-pill${p.signedOff ? ' signed' : ''}" data-svsign="1" title="${p.signedOff ? 'Tap to undo sign-off' : 'Sign off: moves to the bottom, crossed out'}">${p.signedOff ? 'Signed off ✕' : 'Sign off'}</button>`;
   return el;
+}
+
+// ================= Talk-to-update: speak (or type) today's update for ONE patient =================
+// The card and the spoken text are scrubbed on this device before the AI sees them (dates go as tokens).
+// The AI compares what was said with the card: completed plan items are checked off into today's history
+// with their result, doses change in place, data fields (echo, labs, cath) update, daily checks tick.
+// Changes apply at once; Undo restores the card exactly as it was.
+var _vmRec = null, _vmPid = '', _vmSnap = null, _vmBusy = false, _vmBase = '';
+function vmEl(){
+  let m = document.getElementById('voiceModal');
+  if(m) return m;
+  m = document.createElement('div');
+  m.id = 'voiceModal'; m.hidden = true;
+  m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'vm_title');
+  m.innerHTML = `<div class="vm-card">
+    <div class="vm-head"><span id="vm_title">Update</span><button type="button" class="vm-x" data-vm="close" aria-label="Close">&times;</button></div>
+    <div class="vm-in">
+      <div class="vm-microw"><button type="button" class="vm-mic" data-vm="mic" aria-label="Start talking">${svIcon('mic')}</button><span class="vm-hint" id="vm_hint">Tap the mic and say what was done and the plan for today.</span></div>
+      <textarea id="vm_txt" class="vm-txt" rows="4" placeholder="e.g. Echo came back EF 50%. Decreased Lasix to 20 IV BID. Started spironolactone. Cleared from cardiology standpoint."></textarea>
+      <div class="vm-note">Speech is turned into text by your browser (Chrome uses Google, iPad uses Apple). Don't say names. The text is scrubbed here before the AI sees it.</div>
+      <div class="vm-actions"><button type="button" class="vm-btn" data-vm="close">Cancel</button><button type="button" class="vm-btn pri" data-vm="run">Update card</button></div>
+    </div>
+    <div class="vm-out" hidden>
+      <div class="vm-sum" id="vm_sum"></div>
+      <div class="vm-actions"><button type="button" class="vm-btn" data-vm="undo">Undo</button><button type="button" class="vm-btn pri" data-vm="close">Done</button></div>
+    </div>
+  </div>`;
+  document.body.appendChild(m);
+  m.addEventListener('click', e => {
+    if(e.target === m){ if(!_vmBusy) vmClose(); return; }
+    const b = e.target.closest('[data-vm]'); if(!b) return;
+    const a = b.dataset.vm;
+    if(a === 'close'){ if(!_vmBusy) vmClose(); }
+    else if(a === 'mic') vmToggleMic();
+    else if(a === 'run') vmRun();
+    else if(a === 'undo') vmUndo();
+  });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && !m.hidden && !_vmBusy) vmClose(); });
+  return m;
+}
+function vmOpen(pid){
+  const p = byId(pid); if(!p) return;
+  const m = vmEl();
+  _vmPid = pid; _vmSnap = null;
+  $('#vm_title').textContent = 'Update ' + p.label + (p.name ? ' · ' + p.name : '');
+  $('#vm_txt').value = '';
+  $('#vm_hint').textContent = (window.SpeechRecognition || window.webkitSpeechRecognition) ? 'Tap the mic and say what was done and the plan for today.' : 'Type, or use the keyboard mic to dictate.';
+  m.querySelector('.vm-in').hidden = false;
+  m.querySelector('.vm-out').hidden = true;
+  m.hidden = false;
+  setTimeout(() => $('#vm_txt').focus(), 30);
+}
+function vmClose(){ vmStopMic(); const m = vmEl(); m.hidden = true; _vmPid = ''; }
+function vmStopMic(){ if(_vmRec){ try{ _vmRec.stop(); }catch(_){} } }
+function vmToggleMic(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const mic = vmEl().querySelector('.vm-mic'), ta = $('#vm_txt');
+  if(!SR){ toast('Voice input is not available in this browser. Use the keyboard mic or type.', 'err'); ta.focus(); return; }
+  if(_vmRec){ vmStopMic(); return; }
+  const r = new SR();
+  r.lang = 'en-US'; r.continuous = true; r.interimResults = true;
+  _vmBase = ta.value.trim() ? ta.value.trim() + ' ' : '';
+  r.onresult = e => {
+    let txt = '';
+    for(let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
+    ta.value = _vmBase + txt.trim();
+  };
+  r.onerror = e => { if(e.error && e.error !== 'no-speech' && e.error !== 'aborted') toast('Mic: ' + e.error, 'err'); };
+  r.onend = () => { _vmRec = null; mic.classList.remove('rec'); mic.setAttribute('aria-label', 'Start talking'); $('#vm_hint').textContent = 'Tap the mic to add more, or press Update card.'; };
+  try{ r.start(); }catch(err){ toast('Mic could not start: ' + err.message, 'err'); return; }
+  _vmRec = r;
+  mic.classList.add('rec'); mic.setAttribute('aria-label', 'Stop talking');
+  $('#vm_hint').textContent = 'Listening… tap again to stop.';
+}
+
+async function vmRun(){
+  vmStopMic();
+  const p = byId(_vmPid); if(!p) return;
+  const said = ($('#vm_txt').value || '').trim();
+  if(!said){ toast('Say or type the update first', 'err'); return; }
+  const key = await ensureAIKey();
+  if(!key){ toast('Set up an AI key first', 'err'); return; }
+  const btn = vmEl().querySelector('[data-vm="run"]');
+  _vmBusy = true; btn.disabled = true; btn.textContent = 'Updating…';
+  try{
+    auditSetContext('voice update', said, p, p.name ? [p.name] : []);
+    const phiOn = isPhiScrubberEnabled();
+    const mode = getPhiMode();
+    const vault = phiOn ? createPhiVault() : null;
+    const extraNames = (state.patients || []).map(x => x.name).filter(Boolean);
+    if(vault) extraNames.forEach(nm => vault.registerEntity(nm, 'PATIENT'));
+    const sp = scrubPatientForAI(p, vault, mode);
+    const open = openTodos(p);
+    const openIds = open.map(t => t.id);
+    const scr = s => vault ? vault.process(String(s || ''), { mode, extraNames, customRedact: getCustomRedactList() }).cleaned : String(s || '');
+    const card = {
+      room: sp.room, ageSex: sp.ageSex, consult: sp.consult, oneliner: sp.oneliner,
+      meds: sp.meds, drips: sp.drips, code: sp.code, tele: sp.tele,
+      echo: sp.echo, cath: sp.cath, labs: sp.labs,
+      openPlan: open.map((t, i) => ({ i, text: scr(t.text), pending: !!t.pending })),
+      doneToday: sp.todayLog
+    };
+    const saidOut = scr(said);
+    const specProf = SPECIALTY_PROFILES[getClinicalSpecialty()] || SPECIALTY_PROFILES.cardiology;
+    const sys = specProf.role + '\n' +
+      'You update ONE patient\'s rounding card from the clinician\'s spoken update for today.\n' +
+      'You get CARD (current data; each openPlan item has an index "i") and SAID (the update, informal speech).\n' +
+      'Compare SAID with CARD and return ONLY a JSON object with any of these keys:\n' +
+      '{"planDone":[{"i":0,"result":"short result or empty"}],"done":["done today, not a plan item"],"planAdd":["new plan item"],' +
+      '"medsChange":[{"from":"current line copied exactly from CARD.meds or CARD.drips","to":"same drug with the new dose"}],"medsAdd":["new med"],"medsStop":["current line copied exactly"],' +
+      '"drips":"updated drips text","echo":{"date":"TODAY","ef":"","note":""},"cath":{"date":"TODAY","note":""},"labs":{"cr":"","tn":"","bnp":"","ekg":""},' +
+      '"checks":{"ac":true,"gdmt":true,"rate":true,"diur":true,"tele":true,"labs":true,"lines":true,"code":true,"cleared":true},"code":"new code status","signOff":false}\n' +
+      'Rules:\n' +
+      '- If SAID gives the result or completion of an openPlan item (plan "Pending: TTE", SAID "echo EF 50%"), put its index in planDone with the result AND update the matching data field (echo, labs, cath).\n' +
+      '- A dose change of a current med or drip (diuretic, drip rate) goes in medsChange with "from" copied exactly from CARD.meds or CARD.drips. Never re-list unchanged meds.\n' +
+      '- Never invent doses, values or plans that SAID does not state. A drug started without a dose is just the drug name.\n' +
+      '- checks: include only what SAID makes clear (on anticoagulation=ac, guideline-directed HF therapy=gdmt, rate control=rate, diuretic/volume handled=diur, telemetry still needed=tele, K/Cr/Mg reviewed=labs, lines and drips reviewed=lines, code status confirmed=code, cleared for discharge=cleared). Omit the rest.\n' +
+      '- "done" must not repeat anything planDone already records. Things planned for later go in planAdd.\n' +
+      '- signOff true only if SAID says cardiology is signing off.\n' +
+      '- Dates that are today: write "TODAY". Keep every [[...]] token verbatim. Ultra-terse clinical shorthand. Omit empty keys.';
+    const { content } = await callAIChat({
+      messages: [{ role: 'system', content: sys }, { role: 'user', content: 'CARD:\n' + JSON.stringify(card) + '\n\nSAID:\n' + saidOut }],
+      temperature: 0.1, jsonMode: true, timeoutMs: 90000
+    });
+    let f = parseJsonFromAiResponse(content) || {};
+    if(vault) f = vault.restoreObject(f, ['DATE']);   // exact dates back, never names
+    f = cleanAiStrings(f);
+    const dropped = [];
+    f = vmDropPlaceholders(f, dropped);
+    const snap = JSON.parse(JSON.stringify(p));
+    const lines = vmApply(p, f, openIds);
+    dropped.forEach(d => lines.push('Not applied (has a scrubbed word, enter by hand): ' + d));
+    if(!lines.length){ toast('Nothing to change was found in that update', 'err'); return; }
+    _vmSnap = snap;
+    await save(); render();
+    $('#vm_sum').innerHTML = '<ul>' + lines.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>';
+    vmEl().querySelector('.vm-in').hidden = true;
+    vmEl().querySelector('.vm-out').hidden = false;
+  }catch(err){
+    toast('Update failed: ' + err.message, 'err');
+  }finally{
+    _vmBusy = false; btn.disabled = false; btn.textContent = 'Update card';
+  }
+}
+
+// a string still holding a scrubber label ([REDACTED], [PATIENT], [[TOKEN_1]]) must never reach the card
+function vmScrubbed(s){ return typeof s === 'string' && /\[\[\s*[A-Z][A-Z0-9_]*\s*\]\]|\[(?!PENDING\])[A-Z][A-Z_]*\]/.test(s); }
+function vmDropPlaceholders(v, dropped, key){
+  if(typeof v === 'string'){ if(vmScrubbed(v)){ dropped.push((key ? key + ': ' : '') + v); return undefined; } return v; }
+  if(Array.isArray(v)) return v.map(x => vmDropPlaceholders(x, dropped, key)).filter(x => x !== undefined);
+  if(v && typeof v === 'object'){
+    const o = {};
+    Object.keys(v).forEach(k => { const w = vmDropPlaceholders(v[k], dropped, k); if(w !== undefined) o[k] = w; });
+    return o;
+  }
+  return v;
+}
+function vmApply(p, f, openIds){
+  const T0 = todayISO(), out = [];
+  const str = v => typeof v === 'string' ? v.trim() : '';
+  const arr = v => Array.isArray(v) ? v : [];
+  const day = v => /^today$/i.test(str(v)) ? T0 : str(v);
+  touchPatient(p);
+  p.changes = p.changes || {}; p.todos = p.todos || []; p.log = p.log || [];
+  const rec = (k, o, n) => { if(o && o !== n) p.changes[k] = o; };
+  let tl = todayLog(p);
+  const log = s => { if(!tl){ tl = { id: uid(), date: T0, done: [], plan: [] }; p.log.push(tl); } tl.done.push(formatDoneEntry(s)); };
+  // plan items completed: checked off, result kept, written into today's history
+  arr(f.planDone).forEach(x => {
+    const i = typeof x === 'number' ? x : parseInt(x && x.i, 10);
+    const t = openIds[i] && p.todos.find(y => y.id === openIds[i]);
+    if(!t || t.done) return;
+    const res = str(x && x.result);
+    t.done = true; t.pending = false; if(res) t.res = res;
+    const what = t.text.replace(/^(?:pending:|awaiting)\s*/i, '');
+    log(what + (res ? ' — ' + res : ''));
+    out.push('Done: ' + what + (res ? ' — ' + res : ''));
+  });
+  arr(f.done).map(str).filter(Boolean).forEach(s => { log(s); out.push('Done: ' + s); });
+  arr(f.planAdd).map(str).filter(Boolean).forEach(s => {
+    if(p.todos.some(t => !t.done && t.text.toLowerCase() === s.toLowerCase())) return;
+    p.todos.push({ id: uid(), text: s, done: false, pending: isPendingText(s) });
+    out.push('Plan: ' + s);
+  });
+  // medications and drips: change, stop, add in place. A drug is matched on the meds list and the drips;
+  // when two lines could match (e.g. two insulins) nothing is changed and the summary says so.
+  const split = s => String(s || '').split(/\s*[·;]\s*/).map(x => x.trim()).filter(Boolean);
+  const L = { meds: split(p.meds), drips: split(p.drips) };
+  const drug = s => (s.toLowerCase().match(/[a-z][a-z-]{2,}/) || [''])[0];
+  const locate = s => {
+    const l = s.toLowerCase(), all = [];
+    ['meds', 'drips'].forEach(w => L[w].forEach((m, i) => all.push({ w, i, m: m.toLowerCase() })));
+    const pick = c => c.length === 1 ? c[0] : (c.length > 1 ? 'ambiguous' : null);
+    let r = pick(all.filter(x => x.m === l)); if(r) return r;
+    r = pick(all.filter(x => x.m.includes(l) || (x.m.length > 4 && l.includes(x.m)))); if(r) return r;
+    const d = drug(s); if(d.length > 3) return pick(all.filter(x => drug(x.m) === d));
+    return null;
+  };
+  const setLine = (hit, to) => { const old = L[hit.w][hit.i]; if(old.toLowerCase() === to.toLowerCase()) return; L[hit.w][hit.i] = to; out.push((hit.w === 'drips' ? 'Drip: ' : 'Med: ') + old + ' → ' + to); };
+  arr(f.medsChange).forEach(c => {
+    const from = str(c && c.from), to = str(c && c.to); if(!to) return;
+    const hit = locate(from || to);
+    if(hit === 'ambiguous'){ out.push('Not applied (more than one match, edit by hand): ' + to); return; }
+    if(hit) setLine(hit, to); else { L.meds.push(to); out.push('Started: ' + to); }
+  });
+  arr(f.medsStop).map(str).filter(Boolean).forEach(s => {
+    const hit = locate(s);
+    if(hit === 'ambiguous'){ out.push('Not applied (more than one match, edit by hand): stop ' + s); return; }
+    if(hit){ out.push('Stopped: ' + L[hit.w][hit.i]); L[hit.w].splice(hit.i, 1); }
+  });
+  arr(f.medsAdd).map(str).filter(Boolean).forEach(s => {
+    const hit = locate(s);
+    if(hit === 'ambiguous'){ out.push('Not applied (more than one match, edit by hand): ' + s); return; }
+    if(hit) setLine(hit, s); else { L.meds.push(s); out.push('Started: ' + s); }
+  });
+  const newMeds = L.meds.join(' · '), newDrips = L.drips.join(' · ');
+  if(newMeds !== split(p.meds).join(' · ')){ rec('meds', p.meds, newMeds); p.meds = newMeds; }
+  if(str(f.drips)){ if(str(f.drips) !== p.drips){ rec('drips', p.drips, str(f.drips)); p.drips = str(f.drips); out.push('Drips: ' + p.drips); } }
+  else if(newDrips !== split(p.drips).join(' · ')){ rec('drips', p.drips, newDrips); p.drips = newDrips; }
+  // data fields
+  const setObj = (name, keys, label) => {
+    const src = f[name]; if(!src || typeof src !== 'object') return;
+    const vals = {}; keys.forEach(k => { const v = k === 'date' ? day(src[k]) : str(src[k]); if(v) vals[k] = v; });
+    if(!Object.keys(vals).length) return;
+    p[name] = p[name] || Object.fromEntries(keys.map(k => [k, '']));
+    Object.keys(vals).forEach(k => { rec(name + '.' + k, p[name][k], vals[k]); p[name][k] = vals[k]; });
+    out.push(label + ': ' + keys.filter(k => vals[k] && k !== 'date').map(k => (name === 'labs' ? k.toUpperCase() + ' ' : '') + vals[k]).join(' · '));
+  };
+  setObj('echo', ['date', 'ef', 'note'], 'Echo');
+  setObj('cath', ['date', 'note'], 'Cath');
+  setObj('labs', ['cr', 'tn', 'bnp', 'ekg'], 'Labs');
+  if(str(f.code) && str(f.code) !== p.code){ rec('code', p.code, str(f.code)); p.code = str(f.code); out.push('Code: ' + p.code); }
+  // daily checks
+  if(f.checks && typeof f.checks === 'object'){
+    const defs = svCheckDefs();
+    Object.keys(f.checks).forEach(k => {
+      const d = defs.find(x => x.k === k); if(!d || typeof f.checks[k] !== 'boolean') return;
+      if(p.checksDay !== T0){ p.checks = {}; p.checksDay = T0; }
+      p.checks = p.checks || {};
+      p.checks[k] = f.checks[k];
+      out.push((f.checks[k] ? 'Checked: ' : 'Unchecked: ') + (d.full || d.label));
+    });
+  }
+  if(f.signOff === true && !p.signedOff){ p.signedOff = T0; log('Cardiology signing off'); out.push('Signed off'); }
+  return out;
+}
+function vmUndo(){
+  if(!_vmSnap) return;
+  const i = state.patients.findIndex(x => x.id === _vmSnap.id);
+  if(i < 0) return;
+  state.patients[i] = _vmSnap; _vmSnap = null;
+  touchPatient(state.patients[i]);
+  save(); render();
+  toast('Update undone', 'ok');
+  vmClose();
 }
 
 function renderSplit(cb, ps){
@@ -7531,6 +7811,8 @@ function svSyncHeaderHeight(){ const h = $('#hd'); if(h) document.documentElemen
 
 (function wireSplit(){
   on($('#cards'), 'click', e => {
+    const vv = e.target.closest('[data-svvoice]');
+    if(vv){ e.stopPropagation(); const el = vv.closest('[data-id]'); if(el) vmOpen(el.dataset.id); return; }
     const sg = e.target.closest('[data-svsign]');
     if(sg){ e.stopPropagation(); const el = sg.closest('[data-id]'); const q = el && byId(el.dataset.id); if(q){ if(q.signedOff){ q.signedOff = ''; touchPatient(q); } else { addEntry(q, 'done', 'Cardiology signing off'); q.signedOff = todayISO(); } save(); render(); } return; }
     const of = e.target.closest('[data-svoffice]');
