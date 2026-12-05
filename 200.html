@@ -910,9 +910,16 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 .sv-ev.proc{color:var(--ac);border-color:rgba(122,92,163,.25)}
 .sv-ev.img{color:var(--acc);border-color:rgba(37,99,235,.22)}
 .sv-more{font-size:11px;color:var(--mut)}
-.sv-talk{display:flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;margin:0;padding:0;border:0;border-radius:50%;background:var(--acc);color:#fff;cursor:pointer;box-shadow:0 2px 8px rgba(37,99,235,.25)}
-.sv-talk:hover{background:#1D4ED8}
-.sv-talk svg{width:15px;height:15px}
+#cards.sv .ft button.sv-talk,.sv-talk{display:flex;align-items:center;justify-content:center;flex:none;width:46px;height:46px;min-width:46px;margin:0 0 0 auto;padding:0;border:1px solid var(--acc);border-radius:50%;background:var(--acc);color:#fff;cursor:pointer;box-shadow:0 6px 20px rgba(37,99,235,.38)}
+.sv-talk:hover,#cards.sv .ft button.sv-talk:hover{background:#1D4ED8;color:#fff}
+.sv-talk svg{width:20px;height:20px}
+#vqStatus{position:fixed;right:84px;bottom:30px;z-index:84;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.97);border:1px solid var(--glass-border);box-shadow:0 8px 24px rgba(20,20,30,.14);font-size:13px;font-weight:600;color:var(--ink);max-width:min(440px,calc(100vw - 150px))}
+#vqStatus[hidden]{display:none}
+#vqStatus span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vqStatus i{width:9px;height:9px;border-radius:50%;background:var(--acc);flex:none}
+#vqStatus.rec i{background:#C4314B;animation:vmPulse 1.2s ease-in-out infinite}
+#vqStatus.busy i{background:var(--mut);animation:vmPulse 1.2s ease-in-out infinite}
+#vqStatus.rec{color:#C4314B}
 .sv-talk.rec{background:#C4314B;animation:vmPulse 1.2s ease-in-out infinite}
 .sv-talk.busy{background:var(--mut);cursor:progress;animation:vmPulse 1.2s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.sv-talk.rec,.sv-talk.busy{animation:none}}
@@ -7893,12 +7900,31 @@ function vmUndo(){
 // ================= One-tap voice: tap the mic to listen, tap again to stop =================
 // No window: the speech is transcribed, the card is updated, and a small note lists what changed (with Undo).
 var _vqPid = '', _vqStop = null, _vqState = '';
-function vqSet(st){
+var _vqStage = '';
+function vqStatus(text, kind){
+  let el = document.getElementById('vqStatus');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'vqStatus'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); el.hidden = true;
+    document.body.appendChild(el);
+  }
+  if(!text){ el.hidden = true; el.innerHTML = ''; return; }
+  el.className = kind || '';
+  el.innerHTML = `<i></i><span>${esc(text)}</span>`;
+  el.hidden = false;
+}
+function vqSet(st, stage){
   _vqState = st;
-  const b = document.querySelector('.sv-detail .sv-talk'); if(!b) return;
-  const label = st === 'rec' ? 'Listening, tap to stop' : (st === 'busy' ? 'Updating…' : 'Update by voice');
-  b.classList.toggle('rec', st === 'rec'); b.classList.toggle('busy', st === 'busy');
-  b.disabled = st === 'busy'; b.setAttribute('aria-label', label); b.title = label;
+  const b = document.querySelector('.sv-detail .sv-talk');
+  const label = st === 'rec' ? 'Listening, tap to stop' : (st === 'busy' ? (stage || 'Updating card…') : 'Update by voice');
+  if(b){
+    b.classList.toggle('rec', st === 'rec'); b.classList.toggle('busy', st === 'busy');
+    b.disabled = st === 'busy'; b.setAttribute('aria-label', label); b.title = label;
+    b.innerHTML = st === 'rec' ? '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>' : svIcon('mic');
+  }
+  if(st === 'rec') vqStatus('Listening… tap ■ when done', 'rec');
+  else if(st === 'busy') vqStatus(stage || 'Updating card…', 'busy');
+  else vqStatus('');
 }
 async function vqToggle(pid){
   if(_vqStop){ const stop = _vqStop; _vqStop = null; stop(); return; }
@@ -7921,7 +7947,7 @@ async function vqDeepgram(){
   rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
   rec.onstop = async () => {
     stream.getTracks().forEach(t => t.stop());
-    vqSet('busy');
+    vqSet('busy', 'Transcribing…');
     try{
       const blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' });
       const hdr = { 'Content-Type': blob.type }; if(vmDgKey()) hdr['x-dg-key'] = vmDgKey();
@@ -7933,7 +7959,7 @@ async function vqDeepgram(){
       await vqFinish(t);
     }catch(err){ vqSet(''); toast('Transcription failed: ' + err.message, 'err'); }
   };
-  rec.start();
+  rec.start(1000);   // a chunk every second: the upload starts as soon as you stop
   _vqStop = () => { try{ rec.stop(); }catch(_){} };
   vqSet('rec');
 }
@@ -7941,13 +7967,16 @@ function vqBrowser(SR){
   const r = new SR();
   r.lang = 'en-US'; r.continuous = true; r.interimResults = true;
   let txt = '';
-  r.onresult = e => { txt = ''; for(let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript; };
+  r.onresult = e => {
+    txt = ''; for(let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
+    if(_vqState === 'rec') vqStatus('Listening… ' + (txt.length > 90 ? '…' + txt.slice(-90) : txt), 'rec');
+  };
   r.onerror = e => { if(e.error && e.error !== 'no-speech' && e.error !== 'aborted') toast('Mic: ' + e.error, 'err'); };
   r.onend = () => {
     _vqStop = null;
     const t = txt.trim();
     if(!t){ vqSet(''); toast('Nothing was heard. Try again.', 'err'); return; }
-    vqSet('busy'); vqFinish(t);
+    vqSet('busy', 'Updating card…'); vqFinish(t);
   };
   try{ r.start(); }catch(err){ toast('Mic could not start: ' + err.message, 'err'); return; }
   _vqStop = () => { try{ r.stop(); }catch(_){} };
@@ -7955,7 +7984,12 @@ function vqBrowser(SR){
 }
 async function vqFinish(text){
   const p = byId(_vqPid); if(!p){ vqSet(''); return; }
-  try{ const lines = await vmRunText(p, text); vqSet(''); if(lines) vqShow(p, text, lines); }
+  try{
+    vqSet('busy', 'Asking the AI…');
+    const lines = await vmRunText(p, text);
+    vqSet('');
+    if(lines) vqShow(p, text, lines);
+  }
   catch(err){ vqSet(''); toast('Update failed: ' + err.message, 'err'); }
 }
 function vqShow(p, text, lines){
