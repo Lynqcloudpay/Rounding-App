@@ -1,0 +1,1583 @@
+[
+  {
+    "id": "f001",
+    "text": "pt jose ramirez 78 yo m rm 7w-12 w/ hx chf afib on eliquis c/o sob since last nite bp 142/88 hr 84 o2 96 ra d/w son carlos 305-555-0142 f/u echo tmrw",
+    "phi": [
+      "jose ramirez",
+      "carlos",
+      "305-555-0142"
+    ],
+    "keep": [
+      "chf",
+      "afib",
+      "eliquis",
+      "142/88",
+      "7w-12"
+    ]
+  },
+  {
+    "id": "f002",
+    "text": "mrs ivy hunter 91 yo f mrn 4418873 admit 03/14/2026 w/ uti + delirium cefepime started urine cx pending pharm walgreens on 5th ave",
+    "phi": [
+      "ivy hunter",
+      "91",
+      "4418873",
+      "03/14/2026",
+      "walgreens",
+      "5th ave"
+    ],
+    "keep": [
+      "cefepime",
+      "uti",
+      "delirium",
+      "urine cx"
+    ]
+  },
+  {
+    "id": "f003",
+    "text": "mr lenny king 66 yo m cardiac cath tmrw am dc'd heparin gtt keep plavix. pls call wife summer at 813-555-7712 re consent",
+    "phi": [
+      "lenny king",
+      "summer",
+      "813-555-7712"
+    ],
+    "keep": [
+      "heparin",
+      "plavix",
+      "cardiac cath"
+    ]
+  },
+  {
+    "id": "f004",
+    "text": "bed 3b coleman ruth 93 yo f nh resident from sunrise manor alf d/w daughter evie hill hx dementia pt confused at baseline no fever abx dc'd",
+    "phi": [
+      "coleman ruth",
+      "93",
+      "sunrise manor",
+      "evie hill"
+    ],
+    "keep": [
+      "bed 3b",
+      "dementia",
+      "abx"
+    ]
+  },
+  {
+    "id": "f005",
+    "text": "lupe ruiz fu labs cr 1.9 k 4.1 stable abx done. hx ckd3 metformin held. pharm cvs on e 7th st. wants discharge friday 05/22",
+    "phi": [
+      "lupe ruiz",
+      "cvs",
+      "e 7th st",
+      "05/22"
+    ],
+    "keep": [
+      "ckd3",
+      "metformin",
+      "cr 1.9"
+    ]
+  },
+  {
+    "id": "f006",
+    "text": "chase sterling 52 yo m new AFL ?? ablate. zero events tele dc'd. mychart sent to chase.sterling@gmail.com 2nd time",
+    "phi": [
+      "chase sterling",
+      "chase.sterling@gmail.com"
+    ],
+    "keep": [
+      "AFL",
+      "tele"
+    ]
+  },
+  {
+    "id": "f007",
+    "text": "pt maria del carmen vega 88 yo f cough x3d bilat crackles cxr rll consolidation ceftriaxone + azithro d/w hija yesenia 786-555-0199 ok",
+    "phi": [
+      "maria del carmen vega",
+      "yesenia",
+      "786-555-0199"
+    ],
+    "keep": [
+      "ceftriaxone",
+      "azithro",
+      "consolidation"
+    ]
+  },
+  {
+    "id": "f008",
+    "text": "pt kwame mensah 61 yo m bilat knee pain nsaids held ua neg pnd. works at bellmore logistics 2nd shift",
+    "phi": [
+      "kwame mensah",
+      "bellmore logistics"
+    ],
+    "keep": [
+      "nsaids",
+      "ua neg"
+    ]
+  },
+  {
+    "id": "f009",
+    "text": "dictating for dr sanjay patel 11/28/2025 thanksgiving pt admitted ichs unclear onset per family. nimodipine started. nsg rn hanna brooks at bedside",
+    "phi": [
+      "sanjay patel",
+      "11/28/2025",
+      "thanksgiving",
+      "hanna brooks"
+    ],
+    "keep": [
+      "nimodipine",
+      "ichs"
+    ]
+  },
+  {
+    "id": "f010",
+    "text": "pt ann marie o'toole 74 f colonic mass ca? ct showed ascites para 1L removed albumin given. wants hospice d/w son ryan 610-555-0488 ref ip sr mtg 12/09",
+    "phi": [
+      "ann marie o'toole",
+      "ryan",
+      "610-555-0488",
+      "12/09"
+    ],
+    "keep": [
+      "ascites",
+      "albumin",
+      "colonic mass"
+    ]
+  },
+  {
+    "id": "f011",
+    "text": "hx pe on xarelto dc'd bc gi bleed hx. per pharm wegovy started outpt. pickup at rite aid on bruckner blvd. nurse nicole ochoa 718-555-0166",
+    "phi": [
+      "rite aid",
+      "bruckner blvd",
+      "nicole ochoa",
+      "718-555-0166"
+    ],
+    "keep": [
+      "xarelto",
+      "wegovy"
+    ]
+  },
+  {
+    "id": "f012",
+    "text": "vinh tran 58 m vietnamese interp used. syncope ?orthostatic vitals stable mounjaro held x2wks tele neg cardiology dr sheila levine to see ph 470-555-0311",
+    "phi": [
+      "vinh tran",
+      "sheila levine",
+      "470-555-0311"
+    ],
+    "keep": [
+      "mounjaro",
+      "syncope"
+    ]
+  },
+  {
+    "id": "f013",
+    "text": "pt yusuf al rashid 67 yo m afib rvr hr 130s dilt gtt started cha2ds2-vasc 4 has-bled 2 bp 118/70 from dearborn orig wife fatima 313-555-0177",
+    "phi": [
+      "yusuf al rashid",
+      "dearborn",
+      "fatima",
+      "313-555-0177"
+    ],
+    "keep": [
+      "cha2ds2-vasc",
+      "has-bled",
+      "118/70",
+      "dilt"
+    ]
+  },
+  {
+    "id": "f014",
+    "text": "f/u hx sepsis pt tatiana kowalczyk 81 ukrainian speaks russian pip tazo day3 cultures neg foley out. wants to go home to 19 w 43rd st apt 4b ssn 123-45-6789 on file",
+    "phi": [
+      "tatiana kowalczyk",
+      "19 w 43rd st apt 4b",
+      "123-45-6789"
+    ],
+    "keep": [
+      "pip tazo",
+      "foley"
+    ]
+  },
+  {
+    "id": "f015",
+    "text": "pt nguyen thi lan 84 f vietnamese dm2 a1c 9.1 started trulicity ozempic switch by pcp dr roy kapoor sugar 180s fasting d/c tmrw to suncrest rehab center",
+    "phi": [
+      "nguyen thi lan",
+      "roy kapoor",
+      "suncrest rehab center"
+    ],
+    "keep": [
+      "a1c 9.1",
+      "trulicity",
+      "ozempic"
+    ]
+  },
+  {
+    "id": "f016",
+    "text": "mr dwight cash 70 yo sob on exertion bnp 1400 ecg nsr lvh echo ef 30 pct start entresto 97/103 bid dc'd spiro insurance member id ABX7731904",
+    "phi": [
+      "dwight cash",
+      "ABX7731904"
+    ],
+    "keep": [
+      "bnp 1400",
+      "lvh",
+      "entresto 97/103"
+    ]
+  },
+  {
+    "id": "f017",
+    "text": "oncall pager 4471 ortho: hip fx pt ruby banks 89 yo early am xray displaced femoral neck. surgery sat 06/07 on warfarin ok per pharm. ilse banks 917-555-0932",
+    "phi": [
+      "4471",
+      "ruby banks",
+      "06/07",
+      "ilse banks",
+      "917-555-0932"
+    ],
+    "keep": [
+      "warfarin",
+      "femoral neck"
+    ]
+  },
+  {
+    "id": "f018",
+    "text": "pt lev shapira 77 m c/o pain 6/10 oxy 5 given cv 2/6 systolic murmur bp 128/76 spo2 97 ra dictated 6/3 1424 by lev",
+    "phi": [
+      "lev shapira",
+      "6/3"
+    ],
+    "keep": [
+      "2/6",
+      "128/76",
+      "oxy"
+    ]
+  },
+  {
+    "id": "f019",
+    "text": "pt mistie lane 46 f arrived from chattanooga tn via ems on lithium denies sz-like activity 4min lorazepam 2mg iv ct head neg keppra load son noah 423-555-0109 cell",
+    "phi": [
+      "mistie lane",
+      "chattanooga",
+      "noah",
+      "423-555-0109"
+    ],
+    "keep": [
+      "lorazepam",
+      "keppra",
+      "sz-like"
+    ]
+  },
+  {
+    "id": "f020",
+    "text": "trauma pt cole summer 19 m mvc ed arrival abd tender fast neg ct pending tetanus given mom april summer 469-555-0137",
+    "phi": [
+      "cole summer",
+      "april summer",
+      "469-555-0137"
+    ],
+    "keep": [
+      "fast neg",
+      "tetanus"
+    ]
+  },
+  {
+    "id": "f021",
+    "text": "pt clara bishop 96 yo f on hospice from bayview alf room 214 no po intake since mon morphine gtt ok family d/w grandson eli bishop",
+    "phi": [
+      "clara bishop",
+      "96",
+      "bayview alf",
+      "eli bishop"
+    ],
+    "keep": [
+      "morphine",
+      "room 214"
+    ]
+  },
+  {
+    "id": "f022",
+    "text": "pt tyrone banks 49 yo m cocaine w/ chest pain trop 0.08 -> 0.11 heparin asa cath lab tmrw am call bro marcus 404-555-0199",
+    "phi": [
+      "tyrone banks",
+      "marcus",
+      "404-555-0199"
+    ],
+    "keep": [
+      "heparin",
+      "trop 0.08"
+    ]
+  },
+  {
+    "id": "f023",
+    "text": "meds started wegovy 0.25mg weekly rx by pcp dr. ana kimura pharm publix on bird rd pt nilesh patel 52 m obesity hx",
+    "phi": [
+      "ana kimura",
+      "publix on bird rd",
+      "nilesh patel"
+    ],
+    "keep": [
+      "wegovy 0.25mg"
+    ]
+  },
+  {
+    "id": "f024",
+    "text": "pt sky ortega 26 f ruq pain lft normal gb sludge. cholecystectomy sched 12/15 at lakeside surgical center",
+    "phi": [
+      "sky ortega",
+      "12/15",
+      "lakeside surgical center"
+    ],
+    "keep": [
+      "gb sludge",
+      "cholecystectomy"
+    ]
+  },
+  {
+    "id": "f025",
+    "text": "resp pt lance cole 77 m copd bilat rhonchi duoneb q4 pred 40 x5 wife summer cole phone 210-555-0163",
+    "phi": [
+      "lance cole",
+      "summer cole",
+      "210-555-0163"
+    ],
+    "keep": [
+      "duoneb",
+      "pred 40"
+    ]
+  },
+  {
+    "id": "f026",
+    "text": "pt ilse sterling 59 f afib new dx eliquis 5mg bid hx htn lisinopril watchman candidate f/u dr peter kumar cleveland clinic 11/22",
+    "phi": [
+      "ilse sterling",
+      "peter kumar",
+      "cleveland clinic",
+      "11/22"
+    ],
+    "keep": [
+      "eliquis 5mg bid",
+      "watchman"
+    ]
+  },
+  {
+    "id": "f027",
+    "text": "otis rice 81 m fall at home rib fx 4-6 l pain controlled oxy apap hx ckd xarelto dc'd son dale rice 808-555-0121 dispo home w/ PT",
+    "phi": [
+      "otis rice",
+      "dale rice",
+      "808-555-0121"
+    ],
+    "keep": [
+      "xarelto",
+      "ckd",
+      "oxy apap"
+    ]
+  },
+  {
+    "id": "f028",
+    "text": "gerald wolf 57 m transfer from seaview hospital anticoag? bp 150s systolic neuro intact CT head neg ICH admit neuro icu bed 2 dx TIA pt phone 718 555 0144",
+    "phi": [
+      "gerald wolf",
+      "seaview hospital",
+      "718 555 0144"
+    ],
+    "keep": [
+      "TIA",
+      "CT head neg"
+    ]
+  },
+  {
+    "id": "f029",
+    "text": "pt noor haddad 39 f lupus flare anti-dsDNA high start hydroxychloroquine husband ali haddad works at lowes on biscayne blvd",
+    "phi": [
+      "noor haddad",
+      "ali haddad",
+      "lowes",
+      "biscayne blvd"
+    ],
+    "keep": [
+      "hydroxychloroquine",
+      "anti-dsDNA"
+    ]
+  },
+  {
+    "id": "f030",
+    "text": "cc chest pain pt erik lindgren 60 m trop neg x2 trigs 220 high dose statin atorvastatin 80 mg pharmacy duane reade on 34th st",
+    "phi": [
+      "erik lindgren",
+      "duane reade",
+      "34th st"
+    ],
+    "keep": [
+      "trigs 220",
+      "atorvastatin 80 mg"
+    ]
+  },
+  {
+    "id": "f031",
+    "text": "ms reyna b. guevara 90 yo f alf from palm gardens found on floor ?CVA CT neg hip xray neg son reymond guevara 954-555-0178 pls call",
+    "phi": [
+      "reyna b. guevara",
+      "90",
+      "palm gardens",
+      "reymond guevara",
+      "954-555-0178"
+    ],
+    "keep": [
+      "CT neg",
+      "hip xray neg"
+    ]
+  },
+  {
+    "id": "f032",
+    "text": "Nota social: Pt Yesenia Ortiz 56 f. Hija Yesenia llamo hoy preocupada, esposo Rolando trabaja en Doral en una planta de empaque. Vive en 8255 NW 36th St Apt 2B Doral FL 33166. Tel 305-555-0191. Pt tiene diabetes tipo 2 con insulina glargina 20 unidades.",
+    "phi": [
+      "Yesenia Ortiz",
+      "Yesenia",
+      "Rolando",
+      "8255 NW 36th St Apt 2B",
+      "Doral",
+      "33166",
+      "305-555-0191"
+    ],
+    "keep": [
+      "insulina glargina 20 unidades",
+      "diabetes tipo 2"
+    ]
+  },
+  {
+    "id": "f033",
+    "text": "Mama Dulce Maria Fonseca tiene 92 anos y no ha comido. Hija Yesenia dice que estuvo en Baptist Health South Miami 2 dias por neumonia. Sigue con ceftriaxona IV.",
+    "phi": [
+      "Dulce Maria Fonseca",
+      "92",
+      "Yesenia",
+      "Baptist Health South Miami"
+    ],
+    "keep": [
+      "neumonia",
+      "ceftriaxona"
+    ]
+  },
+  {
+    "id": "f034",
+    "text": "Paciente Yorvis Blanco 71 anos vino de Maracaibo. Esposa Nelly llama al 786-555-0148 cada manana. Trabaja en la iglesia San Judas Tadeo en Kendall. Plan: ajustar warfarina segun INR 2.8.",
+    "phi": [
+      "Yorvis Blanco",
+      "Maracaibo",
+      "Nelly",
+      "786-555-0148",
+      "San Judas Tadeo",
+      "Kendall"
+    ],
+    "keep": [
+      "warfarina",
+      "INR 2.8"
+    ]
+  },
+  {
+    "id": "f035",
+    "text": "Senora Carmenza Restrepo. Hijo Julian trabaja en Publix de Sweetwater. Email julian.rest@yahoo.com. Dx: EPOC exacerbacion. Prednisona 40 mg x5 dias y salbutamol nebulizado.",
+    "phi": [
+      "Carmenza Restrepo",
+      "Julian",
+      "Publix de Sweetwater",
+      "julian.rest@yahoo.com"
+    ],
+    "keep": [
+      "Prednisona 40 mg",
+      "salbutamol"
+    ]
+  },
+  {
+    "id": "f036",
+    "text": "Pt Jean-Pierre Louis 64 haitiano, habla criollo, usar interprete. Su esposa Marie Claude llamo desde 1550 NE 2nd Ave. Pharm: Walgreens Little Haiti. Dx cirrosis Child-Pugh B.",
+    "phi": [
+      "Jean-Pierre Louis",
+      "Marie Claude",
+      "1550 NE 2nd Ave",
+      "Walgreens Little Haiti"
+    ],
+    "keep": [
+      "Child-Pugh B",
+      "cirrosis"
+    ]
+  },
+  {
+    "id": "f037",
+    "text": "Paciente Reinaldo 'Rey' Fernandez 85 anos de Camaguey. Hijo Alexis en Hialeah. Pidio que la nieta Maylen le traiga arroz con pollo. Dx fx de cadera s/p cirugia 12/03/2025.",
+    "phi": [
+      "Reinaldo 'Rey' Fernandez",
+      "Alexis",
+      "Hialeah",
+      "Maylen",
+      "Camaguey",
+      "12/03/2025"
+    ],
+    "keep": [
+      "fx de cadera",
+      "cirugia"
+    ]
+  },
+  {
+    "id": "f038",
+    "text": "Cita con Dra. Odalys Gutierrez en Clinica Familiar Calle Ocho el 04/22/2026 a las 10am. Llevar lista de medicinas: Mounjaro 2.5 mg, lisinopril 20 mg.",
+    "phi": [
+      "Odalys Gutierrez",
+      "Clinica Familiar Calle Ocho",
+      "04/22/2026"
+    ],
+    "keep": [
+      "Mounjaro 2.5 mg",
+      "lisinopril 20 mg"
+    ]
+  },
+  {
+    "id": "f039",
+    "text": "pt's son Ariel is gonna pick her up from the rehab center Villa Esperanza lo llamamos al 954-555-0175 he works at the port in Port Everglades. ambulating 150 ft with walker",
+    "phi": [
+      "Ariel",
+      "Villa Esperanza",
+      "954-555-0175",
+      "Port Everglades"
+    ],
+    "keep": [
+      "150 ft",
+      "walker"
+    ]
+  },
+  {
+    "id": "f040",
+    "text": "Paciente Ana Lucia Penaloza 77 se fue a vivir con su hermana Mireya en Westchester. Dx insuficiencia cardiaca. Furosemida 40 mg, carvedilol 6.25 mg. Iglesia Templo Bethel.",
+    "phi": [
+      "Ana Lucia Penaloza",
+      "Mireya",
+      "Westchester",
+      "Templo Bethel"
+    ],
+    "keep": [
+      "Furosemida 40 mg",
+      "carvedilol 6.25 mg"
+    ]
+  },
+  {
+    "id": "f041",
+    "text": "Mi esposo Nicolas trabaja en Carnival Cruise en Doral. Familia llama a Nicolas 305-555-0190 ext 442 por si hay cambios. Pt Gloria Ibarra hipertension amlodipino 5 mg.",
+    "phi": [
+      "Nicolas",
+      "Carnival Cruise",
+      "305-555-0190 ext 442",
+      "Gloria Ibarra"
+    ],
+    "keep": [
+      "hipertension",
+      "amlodipino 5 mg"
+    ]
+  },
+  {
+    "id": "f042",
+    "text": "Pt en Bed 3B, Rm 7W-12. Enfermera Mirta Ruiz dice que bajo la glucosa a 68 despues de insulina regular. Dr Yuri Almeida pidio resumen.",
+    "phi": [
+      "Mirta Ruiz",
+      "Yuri Almeida"
+    ],
+    "keep": [
+      "Bed 3B",
+      "Rm 7W-12",
+      "68"
+    ]
+  },
+  {
+    "id": "f043",
+    "text": "Pt cuidadora es su sobrina Dayana vive en Kendall 33183. Dice que no toma la metformina desde el 3 de mayo 2026. DM2, HbA1c 9.2.",
+    "phi": [
+      "Dayana",
+      "Kendall",
+      "33183",
+      "3 de mayo 2026"
+    ],
+    "keep": [
+      "metformina",
+      "HbA1c 9.2"
+    ]
+  },
+  {
+    "id": "f044",
+    "text": "Familia: esposo Tomas Quintero carpintero trabaja en Sawgrass Mills. Hijo Andres estudia en Florida International University. Cefalea, sumatriptan 50 mg.",
+    "phi": [
+      "Tomas Quintero",
+      "Sawgrass Mills",
+      "Andres",
+      "Florida International University"
+    ],
+    "keep": [
+      "Cefalea",
+      "sumatriptan 50 mg"
+    ]
+  },
+  {
+    "id": "f045",
+    "text": "Pt Eduardo 'Lalo' Benitez 73 anos en Rm 12. Hija Lucia cell 786-555-0107. Pidio saber sobre Wegovy y Leqvio para su LDL 140. Dx ASCVD.",
+    "phi": [
+      "Eduardo 'Lalo' Benitez",
+      "Lucia",
+      "786-555-0107"
+    ],
+    "keep": [
+      "Rm 12",
+      "Wegovy",
+      "Leqvio",
+      "LDL 140"
+    ]
+  },
+  {
+    "id": "f046",
+    "text": "Llamo la esposa Mercedes Abreu desde Westchester. El pt se cayo en la casa de los Abreu en la calle 62 SW 4th Terr. Heridas leves. TAC cerebral neg.",
+    "phi": [
+      "Mercedes Abreu",
+      "Westchester",
+      "Abreu",
+      "62 SW 4th Terr"
+    ],
+    "keep": [
+      "TAC cerebral neg"
+    ]
+  },
+  {
+    "id": "f047",
+    "text": "Paciente vino de Tegucigalpa, Honduras. Hijo Walter en Dadeland. Ingreso por neumonia, vancomicina IV desde ayer.",
+    "phi": [
+      "Tegucigalpa",
+      "Walter",
+      "Dadeland"
+    ],
+    "keep": [
+      "neumonia",
+      "vancomicina"
+    ]
+  },
+  {
+    "id": "f048",
+    "text": "pharm called from CVS on Flagler dice que la insulina lispro esta lista. Pt Osmany Herrera y su hija Yanet Herrera 305-555-0112.",
+    "phi": [
+      "CVS on Flagler",
+      "Osmany Herrera",
+      "Yanet Herrera",
+      "305-555-0112"
+    ],
+    "keep": [
+      "insulina lispro"
+    ]
+  },
+  {
+    "id": "f049",
+    "text": "Caroline (hermana) me dijo que el paciente Juan Carlos Mejia 68 tiene amigo Pedro en Iglesia Bautista Hispana de Hollywood. Dolor abdominal, lipasa 210.",
+    "phi": [
+      "Caroline",
+      "Juan Carlos Mejia",
+      "Pedro",
+      "Iglesia Bautista Hispana de Hollywood",
+      "Hollywood"
+    ],
+    "keep": [
+      "lipasa 210"
+    ]
+  },
+  {
+    "id": "f050",
+    "text": "Dr. Gomez pidio resumen. Abuela Esperanza 90 anos vive con nosotros en calle 14 y 16 Hialeah. Morfina 2 mg PRN, sonda nasogastrica.",
+    "phi": [
+      "Gomez",
+      "Esperanza",
+      "90",
+      "calle 14 y 16 Hialeah"
+    ],
+    "keep": [
+      "Morfina 2 mg",
+      "sonda nasogastrica"
+    ]
+  },
+  {
+    "id": "f051",
+    "text": "Pt Dariel Cabrera 45 anos chofer para Uber. Tel personal 954-555-0139. Email cabreradariel83@gmail.com. Dx pancreatitis, Ranson 3.",
+    "phi": [
+      "Dariel Cabrera",
+      "Uber",
+      "954-555-0139",
+      "cabreradariel83@gmail.com"
+    ],
+    "keep": [
+      "Ranson 3",
+      "pancreatitis"
+    ]
+  },
+  {
+    "id": "f052",
+    "text": "Pt Maritza Olivares ahora en Villa Caridad sala 3. Tel 786-555-0136. Dx fractura de cadera, hoy cirugia con Dr. Hernan Blanco. Quetiapina no.",
+    "phi": [
+      "Maritza Olivares",
+      "Villa Caridad",
+      "786-555-0136",
+      "Hernan Blanco"
+    ],
+    "keep": [
+      "fractura de cadera",
+      "cirugia"
+    ]
+  },
+  {
+    "id": "f053",
+    "text": "Llamo el hijo Pablo desde Tampa: papa no duerme. Gilberto Arce 79 anos dx delirium. Quetiapina 25 mg qhs. pablo.arce@hotmail.com",
+    "phi": [
+      "Pablo",
+      "Tampa",
+      "Gilberto Arce",
+      "pablo.arce@hotmail.com"
+    ],
+    "keep": [
+      "Quetiapina 25 mg",
+      "delirium"
+    ]
+  },
+  {
+    "id": "f054",
+    "text": "PROGRESS NOTE | Epic | Hospitalist\nPatient: DELGADO, MARISOL | MRN: 00472918 | DOB: 04/09/1957 | Age: 68\nRoom: 4N-21 | Admit: 11/02/2025 | Attending: Ravi Chandrasekaran MD\n\nSubjective: Pt reports improved cough. Denies CP.\nObjective: BP 118/72 | HR 77 | SpO2 95% RA | Temp 98.4 F\nAssessment/Plan: CAP improving on ceftriaxone day 4 to PO amoxicillin-clavulanate. Continue inhaled albuterol PRN.\n\nElectronically signed by Ravi Chandrasekaran MD on 11/02/2025 at 14:07",
+    "phi": [
+      "DELGADO, MARISOL",
+      "00472918",
+      "04/09/1957",
+      "11/02/2025",
+      "Ravi Chandrasekaran"
+    ],
+    "keep": [
+      "ceftriaxone",
+      "amoxicillin-clavulanate",
+      "albuterol",
+      "118/72",
+      "SpO2 95% RA"
+    ]
+  },
+  {
+    "id": "f055",
+    "text": "Cerner PowerChart\nNote Type: Nursing Admission\nPatient Name: Pruitt, Dale W | FIN: 2284019737 | MRN: 11200348\nPrimary MD: Heather Oyelaran DO | Unit: 5 Tower Bed 12\nAdmit Date/Time: 12/01/2025 0623\nNIHSS 0 | Braden 14 | Fall risk HIGH\nAssessment: Pt A&Ox3. Lungs clear. Sacrum stage 1.\nSigned: Lisa Tarnow RN 12/01/2025 0715",
+    "phi": [
+      "Pruitt, Dale W",
+      "2284019737",
+      "11200348",
+      "Heather Oyelaran",
+      "12/01/2025",
+      "Lisa Tarnow"
+    ],
+    "keep": [
+      "Braden 14",
+      "NIHSS 0",
+      "stage 1"
+    ]
+  },
+  {
+    "id": "f056",
+    "text": "| Med | Dose | Route | Freq |\n| Mounjaro | 5 mg | SC | weekly |\n| Entresto | 97/103 mg | PO | BID |\n| Leqvio | 285 mg | SC | q6mo |\nPatient: Okafor, Chidi | DOB 03/17/1961 | MRN 0099128834 | Pharmacy: Publix on Coral Way",
+    "phi": [
+      "Okafor, Chidi",
+      "03/17/1961",
+      "0099128834",
+      "Publix on Coral Way"
+    ],
+    "keep": [
+      "Mounjaro",
+      "5 mg",
+      "Entresto",
+      "97/103",
+      "Leqvio",
+      "285 mg"
+    ]
+  },
+  {
+    "id": "f057",
+    "text": "Consult Note | Cardiology | Electronically signed by Dr. Selam Girma on 01/22/2026 09:41. Patient: Tesfaye, Abebe MRN 77120945. Pt with Watchman candidacy. CHA2DS2-VASc 5, HAS-BLED 3. Impella not required.",
+    "phi": [
+      "Selam Girma",
+      "01/22/2026",
+      "Tesfaye, Abebe",
+      "77120945"
+    ],
+    "keep": [
+      "Watchman",
+      "CHA2DS2-VASc 5",
+      "HAS-BLED 3",
+      "Impella"
+    ]
+  },
+  {
+    "id": "f058",
+    "text": "Patient: Reyes-Santos, Joanna | DOB 07/04/1979 | CSN 90018822761 | Psychiatry follow-up admitted on Fourth of July weekend. Lithium 300 mg qhs, lamotrigine continued. Allergies: Penicillin (rash), Sulfa.",
+    "phi": [
+      "Reyes-Santos, Joanna",
+      "07/04/1979",
+      "90018822761",
+      "Fourth of July"
+    ],
+    "keep": [
+      "Lithium 300 mg",
+      "lamotrigine",
+      "Penicillin (rash)"
+    ]
+  },
+  {
+    "id": "f059",
+    "text": "Discharge Summary | Mendez, Luis Alberto | Phone: (786) 555-0123 | Fax (305) 555-0199 | Email mendez.family@gmail.com\nDx: ADHF. Lasix 40 mg PO daily. Weight 81 kg at discharge. Follow-up 2 weeks.",
+    "phi": [
+      "Mendez, Luis Alberto",
+      "(786) 555-0123",
+      "(305) 555-0199",
+      "mendez.family@gmail.com"
+    ],
+    "keep": [
+      "Lasix 40 mg",
+      "ADHF"
+    ]
+  },
+  {
+    "id": "f060",
+    "text": "Visit date: Thursday 10/09/2025 | Provider: NP Keisha Brooks | Location: Lakeview Family Medicine | Address: 2210 NW 27th Ave Miami FL 33142\nA1c 7.8 on metformin XR 1000 mg. Continue.",
+    "phi": [
+      "10/09/2025",
+      "Keisha Brooks",
+      "Lakeview Family Medicine",
+      "2210 NW 27th Ave Miami FL 33142"
+    ],
+    "keep": [
+      "A1c 7.8",
+      "metformin XR 1000 mg"
+    ]
+  },
+  {
+    "id": "f061",
+    "text": "Insurance: Medicare Part A/B | Member ID: 1EG4-TE5-MK72 | Policy: 4471-22-889 | Guarantor: Adaeze Obi\nRx: Kerendia 20 mg daily. Prior auth pending.",
+    "phi": [
+      "1EG4-TE5-MK72",
+      "4471-22-889",
+      "Adaeze Obi"
+    ],
+    "keep": [
+      "Medicare Part A/B",
+      "Kerendia 20 mg"
+    ]
+  },
+  {
+    "id": "f062",
+    "text": "| 11/30/2025 2310 | BP 142/88 | HR 96 | RR 22 | SpO2 91% | Temp 101.2 |\n| 12/01/2025 0110 | BP 138/84 | HR 90 | RR 20 | SpO2 94% | Temp 100.6 |",
+    "phi": [
+      "11/30/2025",
+      "12/01/2025"
+    ],
+    "keep": [
+      "142/88",
+      "101.2",
+      "SpO2 91%"
+    ]
+  },
+  {
+    "id": "f063",
+    "text": "Procedure: TEE-guided cardioversion. Device: LifeVest discussed. Operator: Mariam Haddad MD. Date of service: 03/03/2026. Consent by brother Samir Haddad, phone 609-555-0144. Austin Flint murmur noted on exam.",
+    "phi": [
+      "Mariam Haddad",
+      "03/03/2026",
+      "Samir Haddad",
+      "609-555-0144"
+    ],
+    "keep": [
+      "LifeVest",
+      "Austin Flint murmur",
+      "TEE-guided cardioversion"
+    ]
+  },
+  {
+    "id": "f064",
+    "text": "Electronically signed by Ruth Ann Kowalski, RN on 12/31/2025 at 2355. New Year's Eve shift. Pt calm, Trousseau sign negative.",
+    "phi": [
+      "Ruth Ann Kowalski",
+      "12/31/2025",
+      "New Year's Eve"
+    ],
+    "keep": [
+      "Trousseau sign"
+    ]
+  },
+  {
+    "id": "f065",
+    "text": "Patient: Osei-Bonsu, Kwame | MRN 3309857 | Oncology | Dr. Haruka Tanaka. Exam: Virchow node palpable L supraclavicular. Graham Steell murmur absent. Child-Pugh B. MELD-Na 14. Address 1480 Ridgewood Ave Plainfield NJ 07060.",
+    "phi": [
+      "Osei-Bonsu, Kwame",
+      "3309857",
+      "Haruka Tanaka",
+      "1480 Ridgewood Ave",
+      "Plainfield",
+      "07060"
+    ],
+    "keep": [
+      "Virchow",
+      "Graham Steell",
+      "Child-Pugh B",
+      "MELD-Na 14"
+    ]
+  },
+  {
+    "id": "f066",
+    "text": "ICU flowsheet | Rm 7W-12 | Bed 3B | Pt Tiana Brooks | Dx: Kussmaul respirations, DKA. Impella not in place.\nSigned: Ngozi Eze RN 04/18/2026 0300",
+    "phi": [
+      "Tiana Brooks",
+      "Ngozi Eze",
+      "04/18/2026"
+    ],
+    "keep": [
+      "Kussmaul",
+      "Rm 7W-12",
+      "Bed 3B",
+      "DKA"
+    ]
+  },
+  {
+    "id": "f067",
+    "text": "MyChart message: Hi Mrs. Ilse Thorvaldsen, your appointment at Mount Sinai Doctors Faculty Practice is 4/3/2026 2:30 PM. Zepbound 5 mg continued.",
+    "phi": [
+      "Ilse Thorvaldsen",
+      "Mount Sinai Doctors Faculty Practice",
+      "4/3/2026"
+    ],
+    "keep": [
+      "Zepbound 5 mg"
+    ]
+  },
+  {
+    "id": "f068",
+    "text": "Pharmacy Verification | Kendall Medical Pharmacy | Fill date 2026-01-05 | Pt Raj Venkatesan | DOB 1952-08-30 | Rx Camzyos 5 mg daily | Vyndaqel 61 mg",
+    "phi": [
+      "Kendall Medical Pharmacy",
+      "2026-01-05",
+      "Raj Venkatesan",
+      "1952-08-30"
+    ],
+    "keep": [
+      "Camzyos 5 mg",
+      "Vyndaqel 61 mg"
+    ]
+  },
+  {
+    "id": "f069",
+    "text": "Care Team: PCP Dr. Imani Okonkwo | Case mgmt: Gina Corsaro LCSW | Pharmacy: CVS 2219 Coral Gables\nSW note electronically signed by Gina Corsaro LCSW on 05/06/2026 at 16:12. Pt on Entresto.",
+    "phi": [
+      "Imani Okonkwo",
+      "Gina Corsaro",
+      "CVS 2219",
+      "Coral Gables",
+      "05/06/2026"
+    ],
+    "keep": [
+      "Entresto"
+    ]
+  },
+  {
+    "id": "f070",
+    "text": "ED Note | Arrival: 01/17/2026 22:14 | Mode: EMS | Chief complaint: chest pain | Patient: Summers, Gerald 'Jerry' | Age 62 | DOB 11/22/1963 | MRN 8800219\nHEART score 5. TIMI 3. GRACE 140.\nSigned by Brittany Schulz PA-C on 01/18/2026 at 0231",
+    "phi": [
+      "Summers, Gerald 'Jerry'",
+      "11/22/1963",
+      "8800219",
+      "01/17/2026",
+      "Brittany Schulz",
+      "01/18/2026"
+    ],
+    "keep": [
+      "HEART score 5",
+      "TIMI 3",
+      "GRACE 140"
+    ]
+  },
+  {
+    "id": "f071",
+    "text": "Referral to Nephrology | Ordering: Ahmed Hassan Mostafa MD | Reason: CKD 4 | pt phone 646-555-0173 | email hs.mostafa@outlook.com | Referral valid through 08/31/2026\neGFR 22.",
+    "phi": [
+      "Ahmed Hassan Mostafa",
+      "646-555-0173",
+      "hs.mostafa@outlook.com",
+      "08/31/2026"
+    ],
+    "keep": [
+      "CKD 4",
+      "eGFR 22"
+    ]
+  },
+  {
+    "id": "f072",
+    "text": "I-PASS sign out 7W\n1. Ortiz, Gustavo 81M Rm 7W-12 Bed 3B CHF exac diuresed 2L overnight. K 3.1 repleted. Code full. To do AM BMP. Contact daughter Nilda 305-555-0144.\n2. Kowalczyk, Irene 59F Rm 7W-14 PNA abx day 2. Dispo SNF Sunrise Gardens Nursing Home.\nHandoff Dr. Ibrahim Saleh to Dr. Priya Nambiar 03/03/2026 0700.",
+    "phi": [
+      "Ortiz, Gustavo",
+      "Nilda",
+      "305-555-0144",
+      "Kowalczyk, Irene",
+      "Sunrise Gardens Nursing Home",
+      "Ibrahim Saleh",
+      "Priya Nambiar",
+      "03/03/2026"
+    ],
+    "keep": [
+      "CHF",
+      "K 3.1",
+      "Rm 7W-12",
+      "Bed 3B"
+    ]
+  },
+  {
+    "id": "f073",
+    "text": "Overnight: pt Marcus Hill 66M 4E-02 hypotensive 82/50 at 0230 levo started lactate 3.4 vanc zosyn. Surgery (Dr. Tomasz Wolf) consulted. Sign-out to day team.",
+    "phi": [
+      "Marcus Hill",
+      "Tomasz Wolf"
+    ],
+    "keep": [
+      "levo",
+      "lactate 3.4",
+      "vanc",
+      "zosyn",
+      "82/50"
+    ]
+  },
+  {
+    "id": "f074",
+    "text": "Neuro consult electronically signed by Anjali Mehta MD on 2026-02-11 at 19:40. Pt Harold Sky 92 M. Cheyne-Stokes respirations noted. Continue nimodipine. Dispo Coral Oaks Rehab Center.",
+    "phi": [
+      "Anjali Mehta",
+      "2026-02-11",
+      "Harold Sky",
+      "92",
+      "Coral Oaks Rehab Center"
+    ],
+    "keep": [
+      "Cheyne-Stokes",
+      "nimodipine"
+    ]
+  },
+  {
+    "id": "f075",
+    "text": "Pt Oleksandr Bondarenko (Sasha) 58M 3N-08 Bed 2A. Overnight afib RVR to 140s dilt gtt, now 92. Watchman f/u outpt. Ph 813-555-0166. Sign by Kristina Marek RN.",
+    "phi": [
+      "Oleksandr Bondarenko",
+      "Sasha",
+      "813-555-0166",
+      "Kristina Marek"
+    ],
+    "keep": [
+      "3N-08",
+      "Bed 2A",
+      "dilt gtt",
+      "Watchman"
+    ]
+  },
+  {
+    "id": "f076",
+    "text": "Pt Eleni Papadakis 75F s/p TAVR 2/20 at Lenox Hill. Endocarditis workup: Duke criteria positive. Dr. Jonas Berg following.",
+    "phi": [
+      "Eleni Papadakis",
+      "2/20",
+      "Lenox Hill",
+      "Jonas Berg"
+    ],
+    "keep": [
+      "TAVR",
+      "Duke criteria"
+    ]
+  },
+  {
+    "id": "f077",
+    "text": "Hussain, Bilal 44M Rm 9A-02. DKA resolved. Kussmaul pattern gone. Dr Farhan Qureshi. Wife Sana at 470-555-0188 is primary contact.",
+    "phi": [
+      "Hussain, Bilal",
+      "Farhan Qureshi",
+      "Sana",
+      "470-555-0188"
+    ],
+    "keep": [
+      "Rm 9A-02",
+      "DKA",
+      "Kussmaul"
+    ]
+  },
+  {
+    "id": "f078",
+    "text": "Bautista, Rosario 87F resident Magnolia Gardens ALF since 2019 s/p fall. Pain 5/10 on oxycodone 5 mg q6 PRN. Hip XR negative.",
+    "phi": [
+      "Bautista, Rosario",
+      "Magnolia Gardens ALF",
+      "2019"
+    ],
+    "keep": [
+      "oxycodone 5 mg",
+      "Pain 5/10"
+    ]
+  },
+  {
+    "id": "f079",
+    "text": "Park, Min-jun 63M K 3.2 Mg 1.4 replete. Chvostek and Trousseau signs equivocal. Daughter Hana Park cell 404-555-0166.",
+    "phi": [
+      "Park, Min-jun",
+      "Hana Park",
+      "404-555-0166"
+    ],
+    "keep": [
+      "Chvostek",
+      "Trousseau",
+      "Mg 1.4"
+    ]
+  },
+  {
+    "id": "f080",
+    "text": "Pt Delroy Campbell 70M Jamaica. Virchow node palpable. Child-Pugh C. Nurse Andrea Reid updating family.",
+    "phi": [
+      "Delroy Campbell",
+      "Andrea Reid"
+    ],
+    "keep": [
+      "Virchow",
+      "Child-Pugh C"
+    ]
+  },
+  {
+    "id": "f081",
+    "text": "Pt Wilfrid Pierre 52M creole interp. NSTEMI TIMI 4. s/p PCI to LAD DES. Plavix + ASA. Son Jean-Marc Pierre 407-555-0120.",
+    "phi": [
+      "Wilfrid Pierre",
+      "Jean-Marc Pierre",
+      "407-555-0120"
+    ],
+    "keep": [
+      "TIMI 4",
+      "PCI",
+      "DES",
+      "LAD"
+    ]
+  },
+  {
+    "id": "f082",
+    "text": "Gebru Haile 67m Ethiopian Orthodox fasting. COPD exac on prednisone nebs q4. Ask Dr. Hiwot Mekonnen for dc planning. Church: St. Mary Ethiopian Orthodox Tewahedo Church.",
+    "phi": [
+      "Gebru Haile",
+      "Hiwot Mekonnen",
+      "St. Mary Ethiopian Orthodox Tewahedo Church"
+    ],
+    "keep": [
+      "COPD",
+      "prednisone"
+    ]
+  },
+  {
+    "id": "f083",
+    "text": "Pt Ananya Krishnan 39F Rm 5-14 pyelo on ceftriaxone. Moved from Bangalore. Husband Rahul Krishnan works at Oracle Health.",
+    "phi": [
+      "Ananya Krishnan",
+      "Bangalore",
+      "Rahul Krishnan",
+      "Oracle Health"
+    ],
+    "keep": [
+      "pyelo",
+      "ceftriaxone",
+      "Rm 5-14"
+    ]
+  },
+  {
+    "id": "f084",
+    "text": "Pt Lorraine Begay 72F from Window Rock AZ. CHF on furosemide 40 mg. Son Dion Begay 928-555-0177.",
+    "phi": [
+      "Lorraine Begay",
+      "Window Rock",
+      "Dion Begay",
+      "928-555-0177"
+    ],
+    "keep": [
+      "CHF",
+      "furosemide 40 mg"
+    ]
+  },
+  {
+    "id": "f085",
+    "text": "Pt Siobhan O'Brien 91F Rm 2E-05 Bed 1 ALF Thornwood Gardens. UTI on cefepime.",
+    "phi": [
+      "Siobhan O'Brien",
+      "91",
+      "Thornwood Gardens"
+    ],
+    "keep": [
+      "cefepime",
+      "UTI",
+      "Rm 2E-05"
+    ]
+  },
+  {
+    "id": "f086",
+    "text": "GRIFFIN, DAMIAN 43 M alcohol withdrawal CIWA 12 on day 2 of lorazepam taper. Night RN checked vitals q2.",
+    "phi": [
+      "GRIFFIN, DAMIAN"
+    ],
+    "keep": [
+      "alcohol withdrawal",
+      "CIWA 12",
+      "lorazepam"
+    ]
+  },
+  {
+    "id": "f087",
+    "text": "Pt Faisal Al-Mahdi 58M appendectomy POD1 Bed 6C. Wife Noor cell 646-555-0129. Pharmacy Al-Noor Pharmacy on Atlantic Ave.",
+    "phi": [
+      "Faisal Al-Mahdi",
+      "Noor",
+      "646-555-0129",
+      "Al-Noor Pharmacy",
+      "Atlantic Ave"
+    ],
+    "keep": [
+      "appendectomy",
+      "POD1",
+      "Bed 6C"
+    ]
+  },
+  {
+    "id": "f088",
+    "text": "Pt Nguyen Van Tuan 66M sepsis from biliary obstruction. Daughter Thu Hang on phone 714-555-0112. ERCP done 02/05/2026. NPO.",
+    "phi": [
+      "Nguyen Van Tuan",
+      "Thu Hang",
+      "714-555-0112",
+      "02/05/2026"
+    ],
+    "keep": [
+      "sepsis",
+      "ERCP"
+    ]
+  },
+  {
+    "id": "f089",
+    "text": "Event note 0415 rapid response called for pt Dale Frost 5W-18. Rhythm NSR, no escalation. Signed Rebecca Shaw RN.",
+    "phi": [
+      "Dale Frost",
+      "Rebecca Shaw"
+    ],
+    "keep": [
+      "NSR",
+      "5W-18"
+    ]
+  },
+  {
+    "id": "f090",
+    "text": "Palliative consult. Gail Summer 88F, Summer, Gail on morphine 2 mg q4. Goals discussed with family.",
+    "phi": [
+      "Summer, Gail"
+    ],
+    "keep": [
+      "morphine 2 mg",
+      "Palliative"
+    ]
+  },
+  {
+    "id": "f091",
+    "text": "Ophthalmology consult Jacob Lane 52M ocular HSV, acyclovir. Dr. Leah Kingsley to follow. Phone 212-555-0147.",
+    "phi": [
+      "Jacob Lane",
+      "Leah Kingsley",
+      "212-555-0147"
+    ],
+    "keep": [
+      "acyclovir",
+      "ocular HSV"
+    ]
+  },
+  {
+    "id": "f092",
+    "text": "Overnight: Ivy Cash 77F pulled IV 0300 safety sitter at bedside. Agitation resolved with haloperidol 0.5 mg. Delirium precautions. Signed Olga Petrenko RN 2026-01-09 0310.",
+    "phi": [
+      "Ivy Cash",
+      "Olga Petrenko",
+      "2026-01-09"
+    ],
+    "keep": [
+      "haloperidol 0.5 mg",
+      "Delirium"
+    ]
+  },
+  {
+    "id": "f093",
+    "text": "Okonkwo, Chinelo 48F Rm 3-A transfer to Tampa General pending. SCD on. DVT ppx enoxaparin 40 mg.",
+    "phi": [
+      "Okonkwo, Chinelo",
+      "Tampa General"
+    ],
+    "keep": [
+      "enoxaparin 40 mg",
+      "DVT ppx"
+    ]
+  },
+  {
+    "id": "f094",
+    "text": "KING, MAJOR 79M hypoxia BiPAP CO2 52 overnight. Repeat ABG 0600. Family meeting 2pm.",
+    "phi": [
+      "KING, MAJOR"
+    ],
+    "keep": [
+      "BiPAP",
+      "CO2 52"
+    ]
+  },
+  {
+    "id": "f095",
+    "text": "pt simone hayes 55F s/p lap chole rm 6N-14 BP 128/76 T 101.1 pain controlled. Dr. Francis Lewandowski tbd. 561-555-0144",
+    "phi": [
+      "simone hayes",
+      "Francis Lewandowski",
+      "561-555-0144"
+    ],
+    "keep": [
+      "6N-14",
+      "128/76",
+      "lap chole"
+    ]
+  },
+  {
+    "id": "f096",
+    "text": "Overnight 0200 pt Armand Dubois 63M PEA arrest ROSC after epi x2. Anita Rao RN led code.",
+    "phi": [
+      "Armand Dubois",
+      "Anita Rao"
+    ],
+    "keep": [
+      "ROSC",
+      "epi x2",
+      "PEA"
+    ]
+  },
+  {
+    "id": "f097",
+    "text": "Cards consult pt Helena Novak 74F NSTEMI GRACE 160 TIMI 5. Cath 11/04 at St. Vincent's. Dr. Jonas Berg.",
+    "phi": [
+      "Helena Novak",
+      "11/04",
+      "St. Vincent's",
+      "Jonas Berg"
+    ],
+    "keep": [
+      "GRACE 160",
+      "TIMI 5"
+    ]
+  },
+  {
+    "id": "f098",
+    "text": "GI consult Ray Mancini 61M EGD varices banding done. Child-Pugh C MELD-Na 24. Carmela Rosario RN tracking. Mercy Hospital bed 4. 02/26",
+    "phi": [
+      "Ray Mancini",
+      "Carmela Rosario",
+      "Mercy Hospital",
+      "02/26"
+    ],
+    "keep": [
+      "banding",
+      "Child-Pugh C",
+      "MELD-Na 24"
+    ]
+  },
+  {
+    "id": "f099",
+    "text": "Sign out 4S 1) Vazquez, Luis 70M s/p CABG POD2 Bed 4S-08 extubated pacer wires. 2) Osei, Akua 36F RUQ pain LFT up hepatitis. Phone 917-555-0107. 3) Yoruba interp needed.",
+    "phi": [
+      "Vazquez, Luis",
+      "Osei, Akua",
+      "917-555-0107"
+    ],
+    "keep": [
+      "CABG",
+      "POD2",
+      "Bed 4S-08"
+    ]
+  },
+  {
+    "id": "f100",
+    "text": "Pt Dexter Barnes 88M Rm 4W-06 hip fx OR pending NPO since 0000. Afib on apixaban held. SNF: Tamarac Health Care Center. Sister Doris Barnes 954-555-0182.",
+    "phi": [
+      "Dexter Barnes",
+      "Tamarac Health Care Center",
+      "Doris Barnes",
+      "954-555-0182"
+    ],
+    "keep": [
+      "apixaban",
+      "Rm 4W-06"
+    ]
+  },
+  {
+    "id": "f101",
+    "text": "ED boarder Marlon Gayle 38M ct-pa neg D-dimer 0.42 Wells 2. Signed Janelle Osei-Marsh 12/24/2025.",
+    "phi": [
+      "Marlon Gayle",
+      "Janelle Osei-Marsh",
+      "12/24/2025"
+    ],
+    "keep": [
+      "D-dimer 0.42",
+      "Wells 2"
+    ]
+  },
+  {
+    "id": "f102",
+    "text": "Neuro: Karen Dunphy 67F acute stroke tPA given 0620. NIHSS 14 to 8. Dr. Yusuf Adeyemi at St. Luke's Medical Center.",
+    "phi": [
+      "Karen Dunphy",
+      "Yusuf Adeyemi",
+      "St. Luke's Medical Center"
+    ],
+    "keep": [
+      "tPA",
+      "NIHSS 14"
+    ]
+  },
+  {
+    "id": "f103",
+    "text": "Night float rounding: Bed 1 Rosales, Dolores 81F; Bed 2 Teague, Amos 57M; Bed 3 Hwang, Ji-woo 62F. Sepsis trending down. Dilaudid PRN.",
+    "phi": [
+      "Rosales, Dolores",
+      "Teague, Amos",
+      "Hwang, Ji-woo"
+    ],
+    "keep": [
+      "Sepsis",
+      "Dilaudid"
+    ]
+  },
+  {
+    "id": "f104",
+    "text": "Pt Lars Eriksen 49M pancreatitis Ranson 3 at 48h. Callback 310-555-0189. Sister Ingrid works at Eriksen Plumbing.",
+    "phi": [
+      "Lars Eriksen",
+      "Ingrid",
+      "310-555-0189",
+      "Eriksen Plumbing"
+    ],
+    "keep": [
+      "Ranson 3",
+      "pancreatitis"
+    ]
+  },
+  {
+    "id": "f105",
+    "text": "Pain consult Tamika Shepherd 45F sickle cell crisis dilaudid PCA. Lives 4422 Sunset Ct Plantation.",
+    "phi": [
+      "Tamika Shepherd",
+      "4422 Sunset Ct",
+      "Plantation"
+    ],
+    "keep": [
+      "sickle cell",
+      "dilaudid PCA"
+    ]
+  },
+  {
+    "id": "f106",
+    "text": "pt lorenzo vega 74 m ulcer r foot d/w podiatry. wound 3x2 cm no bone exposed. abx: cephalexin? no clinda. son lorenzo jr 602-555-0171 cell",
+    "phi": [
+      "lorenzo vega",
+      "lorenzo jr",
+      "602-555-0171"
+    ],
+    "keep": [
+      "clinda",
+      "3x2 cm"
+    ]
+  },
+  {
+    "id": "f107",
+    "text": "sign out bed 9 maya okafor 33f from mount sinai? no from mercy. pain 7/10 r flank. ua 20 wbc. dx stone 5mm. flomax started. pharm ross on 12th ave",
+    "phi": [
+      "maya okafor",
+      "mercy",
+      "ross on 12th ave"
+    ],
+    "keep": [
+      "ua 20 wbc",
+      "5mm",
+      "flomax"
+    ]
+  },
+  {
+    "id": "f108",
+    "text": "Llamo la nuera Adriana Solis de Fort Lauderdale. Pt Ernesto Solis 67 anos, PTSD? no. Dx: hiponatremia Na 128, restriccion de liquidos. Cita 06/15/2026 con Dra Paula Vilar.",
+    "phi": [
+      "Adriana Solis",
+      "Fort Lauderdale",
+      "Ernesto Solis",
+      "06/15/2026",
+      "Paula Vilar"
+    ],
+    "keep": [
+      "hiponatremia",
+      "Na 128"
+    ]
+  },
+  {
+    "id": "f109",
+    "text": "Overnight sign-out 6E. 1) Bishop, Gerald 84M Rm 6E-11 new AKI cr 2.8 from 1.2 held lisinopril and vanc levels pending. Dr. Ahmed Nour rounds 0800. 2) Wolfe, Hannah 29F Rm 6E-13 ptsd? no - postpartum hemorrhage resolved hgb 9.1 stable.",
+    "phi": [
+      "Bishop, Gerald",
+      "Ahmed Nour",
+      "Wolfe, Hannah"
+    ],
+    "keep": [
+      "Rm 6E-11",
+      "cr 2.8",
+      "Rm 6E-13",
+      "hgb 9.1"
+    ]
+  },
+  {
+    "id": "f110",
+    "text": "Consult: ENT. Pt Ruth Abernathy 68F, lives on Ellis Island Rd? no - lives at 77 Harbor View Dr Staten Island. Dx: epistaxis, Afrin, tranexamic acid. Electronically signed by Dr. Samuel Obeng on 02/09/2026.",
+    "phi": [
+      "Ruth Abernathy",
+      "77 Harbor View Dr",
+      "Staten Island",
+      "Samuel Obeng",
+      "02/09/2026"
+    ],
+    "keep": [
+      "tranexamic acid",
+      "epistaxis"
+    ]
+  },
+  {
+    "id": "f111",
+    "text": "hx htn pt Zuleika Ibarra 57 f Zepbound 2.5 mg weekly started by endo dr priscilla ng at Kendall Endocrine Group. labs a1c 7.1. fu 3 mo. pharm walgreens on sw 8th st",
+    "phi": [
+      "Zuleika Ibarra",
+      "priscilla ng",
+      "Kendall Endocrine Group",
+      "sw 8th st"
+    ],
+    "keep": [
+      "Zepbound 2.5 mg",
+      "a1c 7.1"
+    ]
+  },
+  {
+    "id": "f112",
+    "text": "Pt Odile Laurent 46F Haitian, neuro: vertigo BPPV. Epley done. Dx Meniere? no. Spouse Jacques Laurent 954-555-0148. Follow with Dr. Kenneth Bowie.",
+    "phi": [
+      "Odile Laurent",
+      "Jacques Laurent",
+      "954-555-0148",
+      "Kenneth Bowie"
+    ],
+    "keep": [
+      "BPPV",
+      "Epley"
+    ]
+  }
+]

@@ -1,11 +1,12 @@
 // Service worker — caches the app for offline use on iPad, iPhone, and desktop.
 // Network-first ALWAYS (fetches newest version when online, falls back to cache only when offline).
-const CACHE = 'rounding-v37-charterward-engine';
+const CACHE = 'rounding-v38-failclosed-phi';
 const ASSETS = [
   './',
   './index.html',
   './rounding-list.html',
   './200.html',
+  './phi-lexicon.js',
   './phi-engine.js',
   './manifest.json',
   './anthropic-sdk.mjs'

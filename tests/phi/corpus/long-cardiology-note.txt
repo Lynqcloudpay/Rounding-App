@@ -1,0 +1,16 @@
+CARDIOLOGY PROGRESS NOTE
+Subjective: Overnight no events. Pt reports improved dyspnea, slept flat on 2 pillows, denies chest pain, palpitations, presyncope. Ambulated in hallway with PT x2. Tolerating diet. Diuresed well, net negative 2.1 L. Wife at bedside, updated on plan.
+Objective: Tmax 37.2, HR 78 (70-92) in NSR, BP 108/64 (98-122/58-74), RR 16, SpO2 96% on RA. Wt 81.4 kg (admit 85.9 kg).
+Exam: JVP ~8 cm, improved from 14 cm. Bibasilar crackles diminished. RRR, II/VI holosystolic murmur at apex radiating to axilla, no S3. Abdomen soft, nontender. Trace bilateral LE edema, down from 2+. Warm extremities, cap refill <2 sec.
+Labs: Na 134, K 3.9, Cl 98, HCO3 29, BUN 38, Cr 1.42 (baseline 1.1), Mg 2.0, Phos 3.4. NT-proBNP 4,210 (from 9,880). Hs-trop 32 -> 30, flat. Hgb 11.8, WBC 7.2, Plt 214. INR 1.1. TSH 2.3. Ferritin 48, TSAT 14%. A1c 6.9. LDL 92.
+Imaging: TTE: LVEF 25-30%, global hypokinesis, moderate functional MR, RVSP 48, IVC 2.1 cm with <50% collapse. CXR: improved pulmonary vascular congestion, small bilateral effusions.
+Tele: NSR, occasional PVCs, 7-beat run of NSVT at 0312, asymptomatic.
+Meds: furosemide 80 mg IV BID, metoprolol succinate 25 mg daily, sacubitril/valsartan 24/26 mg BID, spironolactone 12.5 mg daily, empagliflozin 10 mg daily, atorvastatin 80 mg, apixaban 5 mg BID, potassium chloride 20 mEq daily, heparin SQ held.
+Assessment/Plan:
+1. Acute on chronic HFrEF (NYHA III, Stage C), ischemic cardiomyopathy: improving with IV diuresis. Transition to torsemide 40 mg PO daily tomorrow if Cr stable. Continue GDMT, uptitrate Entresto to 49/51 as BP allows. Will need IV iron (ferric carboxymaltose) for iron deficiency. Daily weights, strict I/O, 2 g Na restriction, 1.5 L fluid restriction.
+2. NSVT: replete K>4, Mg>2. Continue beta blocker. EP consult re: ICD candidacy once on optimal GDMT 90 days; LifeVest discussed.
+3. Paroxysmal AF, CHA2DS2-VASc 5, HAS-BLED 2: on apixaban. Rate controlled.
+4. CKD 3a with cardiorenal: Cr bump expected, monitor BMP daily.
+5. T2DM: A1c 6.9, continue SGLT2i, SSI.
+6. Functional MR: reassess after decongestion; consider TEER (MitraClip) if persistent severe MR.
+Dispo: telemetry, anticipate discharge in 48-72h to home with HF clinic follow-up within 7 days, cardiac rehab referral. Full code.

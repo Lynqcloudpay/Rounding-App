@@ -1,0 +1,1711 @@
+[
+  {
+    "id": "g001",
+    "text": "Ninety-two year old woman seen for dyspnea. pulses 2/4 at both ankles. DTRs 2/4 symmetric.",
+    "phi": [
+      "Ninety-two"
+    ],
+    "keep": [
+      "dyspnea",
+      "pulses 2/4",
+      "DTRs 2/4 symmetric"
+    ]
+  },
+  {
+    "id": "g002",
+    "text": "a 91-year-old man with COPD, BP 132/78, grip 4/5 on the left.",
+    "phi": [
+      "91"
+    ],
+    "keep": [
+      "COPD",
+      "BP 132/78",
+      "grip 4/5"
+    ]
+  },
+  {
+    "id": "g003",
+    "text": "nonagenarian aged 96 admitted for CHF exacerbation. Entresto 24/26 tabs continued.",
+    "phi": [
+      "96"
+    ],
+    "keep": [
+      "CHF exacerbation",
+      "Entresto 24/26"
+    ]
+  },
+  {
+    "id": "g004",
+    "text": "Age ninety, lives alone, prior MI. Cr 1.1, K 4.0 this morning.",
+    "phi": [
+      "ninety"
+    ],
+    "keep": [
+      "prior MI",
+      "Cr 1.1",
+      "K 4.0"
+    ]
+  },
+  {
+    "id": "g005",
+    "text": "eighty-nine-year-old F with afib, on apixaban 5 mg BID, INR not applicable.",
+    "phi": [],
+    "keep": [
+      "eighty-nine-year-old",
+      "afib",
+      "apixaban 5 mg BID"
+    ]
+  },
+  {
+    "id": "g006",
+    "text": "seventy-eight year old man, 20/40 vision in left eye, pain 6/10 with ambulation.",
+    "phi": [],
+    "keep": [
+      "seventy-eight year old",
+      "20/40 vision",
+      "pain 6/10"
+    ]
+  },
+  {
+    "id": "g007",
+    "text": "58 yo M with ankle sprain, ambulating with crutches, pain 3/10.",
+    "phi": [],
+    "keep": [
+      "58 yo M",
+      "ankle sprain",
+      "pain 3/10"
+    ]
+  },
+  {
+    "id": "g008",
+    "text": "Patient is a ninety-three year old widow from the east side; hx falls, on donepezil 10 mg daily.",
+    "phi": [
+      "ninety-three"
+    ],
+    "keep": [
+      "hx falls",
+      "donepezil 10 mg daily"
+    ]
+  },
+  {
+    "id": "g009",
+    "text": "Aged 94, nursing home resident, UTI symptoms; urine culture sent. Ceftriaxone 1 g IV daily.",
+    "phi": [
+      "94"
+    ],
+    "keep": [
+      "UTI symptoms",
+      "urine culture sent",
+      "Ceftriaxone 1 g IV daily"
+    ]
+  },
+  {
+    "id": "g010",
+    "text": "Pt is 90 years old, sleeps 2/3 nights poorly, lives with daughter.",
+    "phi": [
+      "90"
+    ],
+    "keep": [
+      "sleeps 2/3 nights poorly"
+    ]
+  },
+  {
+    "id": "g011",
+    "text": "Age 89 at last visit, hx CVA with residual L hemiparesis; PT 3x/week.",
+    "phi": [],
+    "keep": [
+      "Age 89",
+      "hx CVA",
+      "residual L hemiparesis"
+    ]
+  },
+  {
+    "id": "g012",
+    "text": "age ninety-five, dementia, comfort care discussed; morphine 2.5 mg SL q4h prn.",
+    "phi": [
+      "ninety-five"
+    ],
+    "keep": [
+      "dementia",
+      "morphine 2.5 mg SL q4h prn"
+    ]
+  },
+  {
+    "id": "g013",
+    "text": "Mr. Vo tolerating diet, incisions clean, ambulating in hall.",
+    "phi": [
+      "Vo"
+    ],
+    "keep": [
+      "incisions clean",
+      "ambulating in hall"
+    ]
+  },
+  {
+    "id": "g014",
+    "text": "Per Ng, the family wants a second opinion before surgery.",
+    "phi": [
+      "Ng"
+    ],
+    "keep": [
+      "second opinion before surgery"
+    ]
+  },
+  {
+    "id": "g015",
+    "text": "Li said pain is 4/10 at rest and worse with cough.",
+    "phi": [
+      "Li"
+    ],
+    "keep": [
+      "pain is 4/10 at rest"
+    ]
+  },
+  {
+    "id": "g016",
+    "text": "pt Do 71M, HFpEF, weight stable, net negative 1.2 L.",
+    "phi": [
+      "Do"
+    ],
+    "keep": [
+      "71M",
+      "HFpEF",
+      "net negative 1.2 L"
+    ]
+  },
+  {
+    "id": "g017",
+    "text": "Spoke with Roe, sister, about discharge planning. Home PT arranged.",
+    "phi": [
+      "Roe"
+    ],
+    "keep": [
+      "Home PT arranged"
+    ]
+  },
+  {
+    "id": "g018",
+    "text": "Fox was agreeable to the echo; EF 55 percent on prior study.",
+    "phi": [
+      "Fox"
+    ],
+    "keep": [
+      "EF 55 percent"
+    ]
+  },
+  {
+    "id": "g019",
+    "text": "Day said the rash began after starting vancomycin; no mucosal involvement.",
+    "phi": [
+      "Day"
+    ],
+    "keep": [
+      "rash began after starting vancomycin",
+      "no mucosal involvement"
+    ]
+  },
+  {
+    "id": "g020",
+    "text": "Dr. Cox reviewed ECG; QTc 440 ms, no acute changes.",
+    "phi": [
+      "Cox"
+    ],
+    "keep": [
+      "QTc 440 ms"
+    ]
+  },
+  {
+    "id": "g021",
+    "text": "Orr, Tamara, RN, charted q2h turns overnight.",
+    "phi": [
+      "Orr",
+      "Tamara"
+    ],
+    "keep": [
+      "q2h turns overnight"
+    ]
+  },
+  {
+    "id": "g022",
+    "text": "Ho reports nausea resolved after ondansetron; tolerating clears.",
+    "phi": [
+      "Ho"
+    ],
+    "keep": [
+      "nausea resolved after ondansetron",
+      "tolerating clears"
+    ]
+  },
+  {
+    "id": "g023",
+    "text": "Lu, Wei, weight 62 kg, BMI 22.4, admitted for hip fracture repair.",
+    "phi": [
+      "Lu",
+      "Wei"
+    ],
+    "keep": [
+      "62 kg",
+      "BMI 22.4",
+      "hip fracture repair"
+    ]
+  },
+  {
+    "id": "g024",
+    "text": "Le covering for Kim this weekend; sign out in AM.",
+    "phi": [
+      "Le",
+      "Kim"
+    ],
+    "keep": [
+      "sign out in AM"
+    ]
+  },
+  {
+    "id": "g025",
+    "text": "Yu RN reports foley out, voiding spontaneously, PVR 40 mL.",
+    "phi": [
+      "Yu"
+    ],
+    "keep": [
+      "foley out",
+      "PVR 40 mL"
+    ]
+  },
+  {
+    "id": "g026",
+    "text": "Ma family asks about hospice options. Ma's daughter visits nightly.",
+    "phi": [
+      "Ma"
+    ],
+    "keep": [
+      "hospice options"
+    ]
+  },
+  {
+    "id": "g027",
+    "text": "Bui noted lactate 1.8 down from 3.1 after fluids.",
+    "phi": [
+      "Bui"
+    ],
+    "keep": [
+      "lactate 1.8 down from 3.1"
+    ]
+  },
+  {
+    "id": "g028",
+    "text": "Ito, Haruki, pharmacy consult: renal dosing on vanc, trough goal 15 to 20.",
+    "phi": [
+      "Ito",
+      "Haruki"
+    ],
+    "keep": [
+      "renal dosing on vanc",
+      "trough goal 15 to 20"
+    ]
+  },
+  {
+    "id": "g029",
+    "text": "Lee's family updated by phone; no change in code status.",
+    "phi": [
+      "Lee"
+    ],
+    "keep": [
+      "no change in code status"
+    ]
+  },
+  {
+    "id": "g030",
+    "text": "Wu appears stable on tele, NSR at 72, no ectopy.",
+    "phi": [
+      "Wu"
+    ],
+    "keep": [
+      "NSR at 72",
+      "no ectopy"
+    ]
+  },
+  {
+    "id": "g031",
+    "text": "April Rivers, 52F, called about her BP log. BP 128/76 and 131/80 home readings.",
+    "phi": [
+      "April Rivers"
+    ],
+    "keep": [
+      "52F",
+      "BP 128/76 and 131/80"
+    ]
+  },
+  {
+    "id": "g032",
+    "text": "Will Parker stated I will call back tomorrow. pt will restart metformin 500 mg BID.",
+    "phi": [
+      "Will Parker"
+    ],
+    "keep": [
+      "I will call back tomorrow",
+      "pt will restart metformin 500 mg BID"
+    ]
+  },
+  {
+    "id": "g033",
+    "text": "Justice Green is the patient's son; hx TIA, on aspirin 81 mg.",
+    "phi": [
+      "Justice Green"
+    ],
+    "keep": [
+      "hx TIA",
+      "aspirin 81 mg"
+    ]
+  },
+  {
+    "id": "g034",
+    "text": "Grace Okonkwo, 67F, presents with syncope; orthostatic drop 22 mmHg.",
+    "phi": [
+      "Grace Okonkwo"
+    ],
+    "keep": [
+      "67F",
+      "syncope",
+      "orthostatic drop 22 mmHg"
+    ]
+  },
+  {
+    "id": "g035",
+    "text": "Rose Tanaka reports improved appetite; weight 58 kg up from 56.",
+    "phi": [
+      "Rose Tanaka"
+    ],
+    "keep": [
+      "weight 58 kg up from 56"
+    ]
+  },
+  {
+    "id": "g036",
+    "text": "Lives in Glasgow with husband; Parkinson disease, on carbidopa-levodopa 25/100 TID.",
+    "phi": [
+      "Glasgow"
+    ],
+    "keep": [
+      "Parkinson disease",
+      "carbidopa-levodopa 25/100 TID"
+    ]
+  },
+  {
+    "id": "g037",
+    "text": "Pt moved from Addison last year; on hydrocortisone 10 mg AM, 5 mg PM.",
+    "phi": [
+      "Addison"
+    ],
+    "keep": [
+      "hydrocortisone 10 mg AM, 5 mg PM"
+    ]
+  },
+  {
+    "id": "g038",
+    "text": "Pt from Cushing, OK, suspected adrenal adenoma; 24-h urine cortisol pending.",
+    "phi": [
+      "Cushing, OK"
+    ],
+    "keep": [
+      "suspected adrenal adenoma",
+      "24-h urine cortisol pending"
+    ]
+  },
+  {
+    "id": "g039",
+    "text": "Lives in Graves county, hx hyperthyroidism, methimazole 10 mg BID.",
+    "phi": [
+      "Graves county"
+    ],
+    "keep": [
+      "hx hyperthyroidism",
+      "methimazole 10 mg BID"
+    ]
+  },
+  {
+    "id": "g040",
+    "text": "Visiting from Parkinson for two weeks; tremor at rest noted on exam.",
+    "phi": [
+      "Parkinson"
+    ],
+    "keep": [
+      "tremor at rest noted on exam"
+    ]
+  },
+  {
+    "id": "g041",
+    "text": "Lives in Paris since 2019. Hx DVT on apixaban 5 mg BID.",
+    "phi": [
+      "Paris"
+    ],
+    "keep": [
+      "Hx DVT",
+      "apixaban 5 mg BID"
+    ]
+  },
+  {
+    "id": "g042",
+    "text": "Pt from Jackson, seizure-free x 2 years on levetiracetam 500 mg BID.",
+    "phi": [
+      "Jackson"
+    ],
+    "keep": [
+      "seizure-free x 2 years",
+      "levetiracetam 500 mg BID"
+    ]
+  },
+  {
+    "id": "g043",
+    "text": "Lives in Marion; ulcerative colitis in remission, mesalamine 800 mg daily.",
+    "phi": [
+      "Marion"
+    ],
+    "keep": [
+      "ulcerative colitis in remission",
+      "mesalamine 800 mg daily"
+    ]
+  },
+  {
+    "id": "g044",
+    "text": "Pt from Mobile, uses CPAP nightly, AHI 22 on last study.",
+    "phi": [
+      "Mobile"
+    ],
+    "keep": [
+      "CPAP nightly",
+      "AHI 22"
+    ]
+  },
+  {
+    "id": "g045",
+    "text": "Lives in Normal IL with wife; gout, flare in left great toe, colchicine.",
+    "phi": [
+      "Normal IL"
+    ],
+    "keep": [
+      "gout",
+      "flare in left great toe"
+    ]
+  },
+  {
+    "id": "g046",
+    "text": "Resides in Hope; hyperuricemia, allopurinol 100 mg daily.",
+    "phi": [
+      "Hope"
+    ],
+    "keep": [
+      "hyperuricemia",
+      "allopurinol 100 mg daily"
+    ]
+  },
+  {
+    "id": "g047",
+    "text": "Admitted from Sunset Manor, Sepsis from UTI, lactate 2.4.",
+    "phi": [
+      "Sunset Manor"
+    ],
+    "keep": [
+      "Sepsis from UTI",
+      "lactate 2.4"
+    ]
+  },
+  {
+    "id": "g048",
+    "text": "transferred from good sam for NSTEMI, troponin peaked 4.2 ng/mL.",
+    "phi": [
+      "good sam"
+    ],
+    "keep": [
+      "NSTEMI",
+      "troponin peaked 4.2 ng/mL"
+    ]
+  },
+  {
+    "id": "g049",
+    "text": "from dearborn, stable angina, EF 50 percent, plan outpatient stress.",
+    "phi": [
+      "dearborn"
+    ],
+    "keep": [
+      "stable angina",
+      "EF 50 percent"
+    ]
+  },
+  {
+    "id": "g050",
+    "text": "cath done at mercy, 2 vessel CAD, PCI to LAD with drug eluting stent.",
+    "phi": [
+      "mercy"
+    ],
+    "keep": [
+      "2 vessel CAD",
+      "PCI to LAD with drug eluting stent"
+    ]
+  },
+  {
+    "id": "g051",
+    "text": "pneumonia, sent over at st joes, ceftriaxone day 3, azithromycin day 3.",
+    "phi": [
+      "st joes"
+    ],
+    "keep": [
+      "pneumonia",
+      "ceftriaxone day 3"
+    ]
+  },
+  {
+    "id": "g052",
+    "text": "lives in kendall, COPD exacerbation, prednisone 40 mg x 5 days.",
+    "phi": [
+      "kendall"
+    ],
+    "keep": [
+      "COPD exacerbation",
+      "prednisone 40 mg x 5 days"
+    ]
+  },
+  {
+    "id": "g053",
+    "text": "Seen 2/4 for chest pain. Murmur 2/6 systolic at apex.",
+    "phi": [
+      "2/4"
+    ],
+    "keep": [
+      "Murmur 2/6 systolic at apex"
+    ]
+  },
+  {
+    "id": "g054",
+    "text": "Insulin 3/4 sliding scale; started on 3/3.",
+    "phi": [
+      "3/3"
+    ],
+    "keep": [
+      "3/4 sliding scale"
+    ]
+  },
+  {
+    "id": "g055",
+    "text": "BCx 2/2 bottles positive for MSSA, repeat cultures pending.",
+    "phi": [],
+    "keep": [
+      "BCx 2/2 bottles positive",
+      "repeat cultures pending"
+    ]
+  },
+  {
+    "id": "g056",
+    "text": "Blood cultures 4/4 bottles grew coag negative staph, likely contaminant.",
+    "phi": [],
+    "keep": [
+      "4/4 bottles",
+      "coag negative staph"
+    ]
+  },
+  {
+    "id": "g057",
+    "text": "Criteria met 2/3 criteria for sepsis; 1/3 sets of cultures positive.",
+    "phi": [],
+    "keep": [
+      "2/3 criteria",
+      "1/3 sets of cultures positive"
+    ]
+  },
+  {
+    "id": "g058",
+    "text": "Lobes involved 5/6 lobes on CT, grip 4/5 bilateral.",
+    "phi": [],
+    "keep": [
+      "5/6 lobes",
+      "grip 4/5 bilateral"
+    ]
+  },
+  {
+    "id": "g059",
+    "text": "Take 1/2 tab at bedtime; Entresto 24/26 mg BID.",
+    "phi": [],
+    "keep": [
+      "1/2 tab at bedtime",
+      "Entresto 24/26 mg BID"
+    ]
+  },
+  {
+    "id": "g060",
+    "text": "Regular insulin 3/4 sliding scale AC; NPH 12 units qHS.",
+    "phi": [],
+    "keep": [
+      "3/4 sliding scale AC",
+      "NPH 12 units qHS"
+    ]
+  },
+  {
+    "id": "g061",
+    "text": "Visit 4/5 with DOB 04/12/1948 reviewed; weight down 2 kg.",
+    "phi": [
+      "4/5",
+      "04/12/1948"
+    ],
+    "keep": [
+      "weight down 2 kg"
+    ]
+  },
+  {
+    "id": "g062",
+    "text": "Admitted Christmas Day after fall with hip pain.",
+    "phi": [
+      "Christmas Day"
+    ],
+    "keep": [
+      "fall with hip pain"
+    ]
+  },
+  {
+    "id": "g063",
+    "text": "Labs drawn March 3, Hgb 11.2, plt 180.",
+    "phi": [
+      "March 3"
+    ],
+    "keep": [
+      "Hgb 11.2",
+      "plt 180"
+    ]
+  },
+  {
+    "id": "g064",
+    "text": "Surgery moved to Jan 5th, pre-op labs normal.",
+    "phi": [
+      "Jan 5th"
+    ],
+    "keep": [
+      "pre-op labs normal"
+    ]
+  },
+  {
+    "id": "g065",
+    "text": "Date of admission: 12-Mar-2026. Dx: community acquired pneumonia.",
+    "phi": [
+      "12-Mar-2026"
+    ],
+    "keep": [
+      "community acquired pneumonia"
+    ]
+  },
+  {
+    "id": "g066",
+    "text": "Follow-up 2026-04-18 with cardiology, EF 35 percent.",
+    "phi": [
+      "2026-04-18"
+    ],
+    "keep": [
+      "EF 35 percent"
+    ]
+  },
+  {
+    "id": "g067",
+    "text": "Admit 2025 for CHF, readmitted 2026 with same, BNP 980.",
+    "phi": [],
+    "keep": [
+      "CHF",
+      "BNP 980"
+    ]
+  },
+  {
+    "id": "g068",
+    "text": "Encounter Date: 03/14/2026\nVisit Provider: Jane Okafor, MD\nReferring: Dr. Luis Ibarra\nAssessment: CAP, improving. Plan: continue ceftriaxone 1 g IV daily.",
+    "phi": [
+      "03/14/2026",
+      "Jane Okafor",
+      "Luis Ibarra"
+    ],
+    "keep": [
+      "CAP, improving",
+      "ceftriaxone 1 g IV daily"
+    ]
+  },
+  {
+    "id": "g069",
+    "text": "Ordering Provider: Priya Raghunathan, NP\nTest: CBC w diff\nResult: WBC 9.1, Hgb 12.4\nComment: no action needed.",
+    "phi": [
+      "Priya Raghunathan"
+    ],
+    "keep": [
+      "WBC 9.1",
+      "Hgb 12.4"
+    ]
+  },
+  {
+    "id": "g070",
+    "text": "| Date | BP | HR | SpO2 |\n| 2026-02-09 | 128/74 | 88 | 96% |\n| 2026-02-10 | 122/70 | 84 | 97% |",
+    "phi": [
+      "2026-02-09",
+      "2026-02-10"
+    ],
+    "keep": [
+      "128/74",
+      "122/70",
+      "96%"
+    ]
+  },
+  {
+    "id": "g071",
+    "text": "PID|1||MRN884213||DOE^JANE||19700522|F|ADT admit to 4W",
+    "phi": [
+      "MRN884213",
+      "DOE^JANE",
+      "19700522"
+    ],
+    "keep": [
+      "ADT",
+      "admit to 4W"
+    ]
+  },
+  {
+    "id": "g072",
+    "text": "Discharge Summary\nDx: hyponatremia, resolved\nDischarge meds: furosemide 20 mg daily, KCl 20 mEq daily\nDischarge to: home with home health",
+    "phi": [],
+    "keep": [
+      "hyponatremia, resolved",
+      "furosemide 20 mg daily",
+      "KCl 20 mEq daily"
+    ]
+  },
+  {
+    "id": "g073",
+    "text": "Med Rec\n| Drug | Dose | Status |\n| metoprolol succinate | 50 mg daily | continue |\n| warfarin | 5 mg daily | held |",
+    "phi": [],
+    "keep": [
+      "metoprolol succinate",
+      "50 mg daily",
+      "warfarin"
+    ]
+  },
+  {
+    "id": "g074",
+    "text": "Patient Instructions: Take 1/2 tab in the morning. Call if weight up 2 lb in one day. Clinic phone 555-0190.",
+    "phi": [
+      "555-0190"
+    ],
+    "keep": [
+      "Take 1/2 tab in the morning",
+      "weight up 2 lb in one day"
+    ]
+  },
+  {
+    "id": "g075",
+    "text": "SmartPhrase: .HPIHF\nPt is a 71 yo F with HFpEF, NYHA class II. Denies orthopnea. Weight 66 kg.",
+    "phi": [],
+    "keep": [
+      "71 yo F",
+      "HFpEF",
+      "NYHA class II",
+      "66 kg"
+    ]
+  },
+  {
+    "id": "g076",
+    "text": "Flowsheet 2026-01-30 0800: pain 6/10, RASS 0, CAM negative. Night shift charted.",
+    "phi": [
+      "2026-01-30"
+    ],
+    "keep": [
+      "pain 6/10",
+      "RASS 0",
+      "CAM negative"
+    ]
+  },
+  {
+    "id": "g077",
+    "text": "Sign-out:\n1. Bed 12 - Mr. Ho, 67M, sepsis, cefepime day 2\n2. Bed 14 - Lu Wei, 80s F, AKI, hold ACEi\n3. Bed 9 - Wu, 45M, PNA resolving",
+    "phi": [
+      "Ho",
+      "Lu Wei",
+      "Wu"
+    ],
+    "keep": [
+      "Bed 12",
+      "67M",
+      "sepsis",
+      "cefepime day 2",
+      "Bed 14",
+      "AKI",
+      "hold ACEi",
+      "Bed 9",
+      "PNA resolving"
+    ]
+  },
+  {
+    "id": "g078",
+    "text": "Sign-out list AM:\nRm 301 Tanaka, Jun: post-op day 1 hip, PT am\nRm 305 Odell, Ruth: 93F, delirium, quetiapine 12.5 mg qHS\nRm 309 Vasquez: DKA resolved, insulin drip off",
+    "phi": [
+      "Tanaka",
+      "Jun",
+      "Odell",
+      "Ruth",
+      "Vasquez"
+    ],
+    "keep": [
+      "Rm 301",
+      "post-op day 1 hip",
+      "PT am",
+      "Rm 305",
+      "93F",
+      "delirium",
+      "quetiapine 12.5 mg qHS",
+      "Rm 309",
+      "DKA resolved",
+      "insulin drip off"
+    ]
+  },
+  {
+    "id": "g079",
+    "text": "Handoff: Bed 4 Mercer, Dale, 54M, cellulitis L leg, vanc trough pending. Bed 6 Quinlan, 88F, hip pain, oxycodone 5 mg q6h prn.",
+    "phi": [
+      "Mercer",
+      "Dale",
+      "Quinlan"
+    ],
+    "keep": [
+      "Bed 4",
+      "54M",
+      "cellulitis L leg",
+      "vanc trough pending",
+      "Bed 6",
+      "88F",
+      "hip pain",
+      "oxycodone 5 mg q6h prn"
+    ]
+  },
+  {
+    "id": "g080",
+    "text": "La hija de la paciente, Marisol Quintero, llamo desde Monterrey el 14 de marzo. Telefono 555-0147. Paciente con diabetes tipo 2, glucosa 212.",
+    "phi": [
+      "Marisol Quintero",
+      "Monterrey",
+      "14 de marzo",
+      "555-0147"
+    ],
+    "keep": [
+      "diabetes tipo 2",
+      "glucosa 212"
+    ]
+  },
+  {
+    "id": "g081",
+    "text": "Familia: el esposo Rogelio Ochoa pregunto por el alta. Paciente de 62 anos, hipertension, PA 146/88.",
+    "phi": [
+      "Rogelio Ochoa"
+    ],
+    "keep": [
+      "62 anos",
+      "hipertension",
+      "PA 146/88"
+    ]
+  },
+  {
+    "id": "g082",
+    "text": "Nota: la paciente vive en Puebla, no tiene seguro, pide ayuda con medicamentos. Dolor 4/10 en rodilla.",
+    "phi": [
+      "Puebla"
+    ],
+    "keep": [
+      "Dolor 4/10 en rodilla"
+    ]
+  },
+  {
+    "id": "g083",
+    "text": "Llamada de Ana Lucia Herrera (nuera) el 3 de enero, pide cita. Dx EPOC, usa tiotropio 18 mcg.",
+    "phi": [
+      "Ana Lucia Herrera",
+      "3 de enero"
+    ],
+    "keep": [
+      "EPOC",
+      "tiotropio 18 mcg"
+    ]
+  },
+  {
+    "id": "g084",
+    "text": "MRN 0047183 transferred. Contact: jrdev.ward@mailbox.example.org, fax 555-0199.",
+    "phi": [
+      "0047183",
+      "jrdev.ward@mailbox.example.org",
+      "555-0199"
+    ],
+    "keep": [
+      "transferred"
+    ]
+  },
+  {
+    "id": "g085",
+    "text": "Portal link https://portal.example-health.org/chart/4417 sent to family. Member ID BX7741209.",
+    "phi": [
+      "https://portal.example-health.org/chart/4417",
+      "BX7741209"
+    ],
+    "keep": [
+      "sent to family"
+    ]
+  },
+  {
+    "id": "g086",
+    "text": "Device check from 10.22.4.187 showed Dexcom G6 sensor working; gluc 140.",
+    "phi": [
+      "10.22.4.187"
+    ],
+    "keep": [
+      "Dexcom G6",
+      "gluc 140"
+    ]
+  },
+  {
+    "id": "g087",
+    "text": "Pt lives at 1420 Harmon Ave, Apt 3B, zip 60614, walks with cane.",
+    "phi": [
+      "1420 Harmon Ave",
+      "Apt 3B",
+      "60614"
+    ],
+    "keep": [
+      "walks with cane"
+    ]
+  },
+  {
+    "id": "g088",
+    "text": "Lives on Mercer Street near the Riverside neighborhood, 2 stories, stairs x 12.",
+    "phi": [
+      "Mercer Street",
+      "Riverside"
+    ],
+    "keep": [
+      "2 stories",
+      "stairs x 12"
+    ]
+  },
+  {
+    "id": "g089",
+    "text": "Address on file: 77 Orchard Lane, Dalton; caregiver lives 4 blocks away.",
+    "phi": [
+      "77 Orchard Lane",
+      "Dalton"
+    ],
+    "keep": [
+      "caregiver lives 4 blocks away"
+    ]
+  },
+  {
+    "id": "g090",
+    "text": "Car plate 7XYZ442 noted in ED triage, pt drove self. Ambulatory, A&Ox3.",
+    "phi": [
+      "7XYZ442"
+    ],
+    "keep": [
+      "Ambulatory",
+      "A&Ox3"
+    ]
+  },
+  {
+    "id": "g091",
+    "text": "Pacemaker serial SN 88-2291-AX checked; device normal, battery 96 percent.",
+    "phi": [
+      "88-2291-AX"
+    ],
+    "keep": [
+      "Pacemaker",
+      "battery 96 percent"
+    ]
+  },
+  {
+    "id": "g092",
+    "text": "Pharmacy: CVS #4471 on Route 9. Refill metoprolol 25 mg BID.",
+    "phi": [
+      "CVS #4471",
+      "Route 9"
+    ],
+    "keep": [
+      "Refill metoprolol 25 mg BID"
+    ]
+  },
+  {
+    "id": "g093",
+    "text": "Works at Acme Tire Co. as a driver; ergonomic claim filed. Lifting restriction 20 lb.",
+    "phi": [
+      "Acme Tire Co."
+    ],
+    "keep": [
+      "ergonomic claim filed",
+      "Lifting restriction 20 lb"
+    ]
+  },
+  {
+    "id": "g094",
+    "text": "Attends Grace Lutheran, church visitors welcome. Prayer list updated.",
+    "phi": [
+      "Grace Lutheran"
+    ],
+    "keep": [
+      "Prayer list updated"
+    ]
+  },
+  {
+    "id": "g095",
+    "text": "Son at Lincoln Elementary, school nurse called re: fever 101.2.",
+    "phi": [
+      "Lincoln Elementary"
+    ],
+    "keep": [
+      "fever 101.2"
+    ]
+  },
+  {
+    "id": "g096",
+    "text": "Pager 5521 for on-call neuro; ext x4471 for bedside RN.",
+    "phi": [
+      "5521",
+      "x4471"
+    ],
+    "keep": [
+      "on-call neuro",
+      "bedside RN"
+    ]
+  },
+  {
+    "id": "g097",
+    "text": "Cell (602) 555-0182 is best to reach daughter; leave voicemail.",
+    "phi": [
+      "(602) 555-0182"
+    ],
+    "keep": [
+      "leave voicemail"
+    ]
+  },
+  {
+    "id": "g098",
+    "text": "Transferred from Mercy General for ICU bed, vent settings unchanged.",
+    "phi": [
+      "Mercy General"
+    ],
+    "keep": [
+      "ICU bed",
+      "vent settings unchanged"
+    ]
+  },
+  {
+    "id": "g099",
+    "text": "Seen previously at St. Lukes Medical Center, outside records reviewed, AFib, on warfarin.",
+    "phi": [
+      "St. Lukes Medical Center"
+    ],
+    "keep": [
+      "AFib",
+      "on warfarin"
+    ]
+  },
+  {
+    "id": "g100",
+    "text": "Referred to Riverside Rehab Clinic for OT, cleared for stairs.",
+    "phi": [
+      "Riverside Rehab Clinic"
+    ],
+    "keep": [
+      "cleared for stairs"
+    ]
+  },
+  {
+    "id": "g101",
+    "text": "Nguyen Thi Hoa, 49F, presents with migraine, no aura. Sumatriptan 50 mg prn.",
+    "phi": [
+      "Nguyen Thi Hoa"
+    ],
+    "keep": [
+      "49F",
+      "migraine, no aura",
+      "Sumatriptan 50 mg prn"
+    ]
+  },
+  {
+    "id": "g102",
+    "text": "Haddad, Samir, 60M, A-fib on rate control, metoprolol 50 mg BID.",
+    "phi": [
+      "Haddad",
+      "Samir"
+    ],
+    "keep": [
+      "60M",
+      "A-fib",
+      "metoprolol 50 mg BID"
+    ]
+  },
+  {
+    "id": "g103",
+    "text": "Ivanova, Olena, 33F, pregnant 18 weeks, prenatal labs normal.",
+    "phi": [
+      "Ivanova",
+      "Olena"
+    ],
+    "keep": [
+      "33F",
+      "pregnant 18 weeks",
+      "prenatal labs normal"
+    ]
+  },
+  {
+    "id": "g104",
+    "text": "Mbeki, Thandiwe, RN charted pain scores, pain 2/10 at 0900.",
+    "phi": [
+      "Mbeki",
+      "Thandiwe"
+    ],
+    "keep": [
+      "pain 2/10 at 0900"
+    ]
+  },
+  {
+    "id": "g105",
+    "text": "Rasmussen, Kjell, 71M, ESRD on HD MWF, K 4.9.",
+    "phi": [
+      "Rasmussen",
+      "Kjell"
+    ],
+    "keep": [
+      "71M",
+      "ESRD on HD MWF",
+      "K 4.9"
+    ]
+  },
+  {
+    "id": "g106",
+    "text": "Dr. Ibarra-Velez reviewed films, no pneumothorax, cardiac silhouette normal.",
+    "phi": [
+      "Ibarra-Velez"
+    ],
+    "keep": [
+      "no pneumothorax",
+      "cardiac silhouette normal"
+    ]
+  },
+  {
+    "id": "g107",
+    "text": "Okonkwo, Chidi, requests translator for consent; spoke in Igbo via phone.",
+    "phi": [
+      "Okonkwo",
+      "Chidi"
+    ],
+    "keep": [
+      "requests translator for consent"
+    ]
+  },
+  {
+    "id": "g108",
+    "text": "Patel, Anjali, MD consulted; hyperglycemia, glucose 298, A1c 8.1.",
+    "phi": [
+      "Patel",
+      "Anjali"
+    ],
+    "keep": [
+      "hyperglycemia",
+      "glucose 298",
+      "A1c 8.1"
+    ]
+  },
+  {
+    "id": "g109",
+    "text": "Kowalski, Brigid, 84F with PE on heparin, anti-Xa 0.6.",
+    "phi": [
+      "Kowalski",
+      "Brigid"
+    ],
+    "keep": [
+      "84F",
+      "PE on heparin",
+      "anti-Xa 0.6"
+    ]
+  },
+  {
+    "id": "g110",
+    "text": "Nurse Ruth Ellery notes JP drain output 40 mL serous.",
+    "phi": [
+      "Ruth Ellery"
+    ],
+    "keep": [
+      "JP drain output 40 mL serous"
+    ]
+  },
+  {
+    "id": "g111",
+    "text": "Mrs. Kessler is a 92 year old retired teacher; grief support offered, sleep 5 hrs.",
+    "phi": [
+      "Kessler",
+      "92"
+    ],
+    "keep": [
+      "retired teacher",
+      "sleep 5 hrs"
+    ]
+  },
+  {
+    "id": "g112",
+    "text": "Gen. Mahmoud, 65, referred by Dr. Quan; TSH 2.1, on levothyroxine 75 mcg.",
+    "phi": [
+      "Mahmoud",
+      "Quan"
+    ],
+    "keep": [
+      "65",
+      "TSH 2.1",
+      "levothyroxine 75 mcg"
+    ]
+  },
+  {
+    "id": "g113",
+    "text": "Seen with daughter Carmen on 7/19; cough dry, SpO2 94 percent on RA.",
+    "phi": [
+      "Carmen",
+      "7/19"
+    ],
+    "keep": [
+      "cough dry",
+      "SpO2 94 percent on RA"
+    ]
+  },
+  {
+    "id": "g114",
+    "text": "Sister Lorna called from Fresno; pt not able to attend.",
+    "phi": [
+      "Lorna",
+      "Fresno"
+    ],
+    "keep": [
+      "pt not able to attend"
+    ]
+  },
+  {
+    "id": "g115",
+    "text": "Friend Tomas Reyes brings meals; pt walks to mailbox daily.",
+    "phi": [
+      "Tomas Reyes"
+    ],
+    "keep": [
+      "walks to mailbox daily"
+    ]
+  },
+  {
+    "id": "g116",
+    "text": "ED arrival 11/02 at 2140 via EMS. 79M found down, CK 1400, rhabdo suspected.",
+    "phi": [
+      "11/02"
+    ],
+    "keep": [
+      "79M",
+      "CK 1400",
+      "rhabdo suspected"
+    ]
+  },
+  {
+    "id": "g117",
+    "text": "Admitted 4/9 with hypoxia, room 7, bed 2. Pneumonia on CXR right lower lobe.",
+    "phi": [
+      "4/9"
+    ],
+    "keep": [
+      "room 7",
+      "bed 2",
+      "Pneumonia on CXR right lower lobe"
+    ]
+  },
+  {
+    "id": "g118",
+    "text": "Brought in by Mobile Med Transport from Oak Grove, STEMI activation called.",
+    "phi": [
+      "Mobile Med Transport",
+      "Oak Grove"
+    ],
+    "keep": [
+      "STEMI activation called"
+    ]
+  },
+  {
+    "id": "g119",
+    "text": "Pt was seen by Dr. Marcus Leone in ED, chest pain resolved after NTG.",
+    "phi": [
+      "Marcus Leone"
+    ],
+    "keep": [
+      "chest pain resolved after NTG"
+    ]
+  },
+  {
+    "id": "g120",
+    "text": "Ordering: Oyelaran, Femi. Pt will return for labs 9/30. Hgb 10.9, MCV 88.",
+    "phi": [
+      "Oyelaran",
+      "Femi",
+      "9/30"
+    ],
+    "keep": [
+      "Hgb 10.9",
+      "MCV 88"
+    ]
+  },
+  {
+    "id": "g121",
+    "text": "Lives in Cordova; uses walker, fall risk noted. Vit D 22 ng/mL, on cholecalciferol 2000 IU.",
+    "phi": [
+      "Cordova"
+    ],
+    "keep": [
+      "uses walker",
+      "fall risk noted",
+      "Vit D 22 ng/mL",
+      "cholecalciferol 2000 IU"
+    ]
+  },
+  {
+    "id": "g122",
+    "text": "Visit by phone with Beth Anne Donnelly, LCSW, re: caregiver stress. PHQ-9 score 6.",
+    "phi": [
+      "Beth Anne Donnelly"
+    ],
+    "keep": [
+      "caregiver stress",
+      "PHQ-9 score 6"
+    ]
+  },
+  {
+    "id": "g123",
+    "text": "Tech note: pulses 2/4 DP, 3/4 PT, cap refill 2 sec. Edema 1+ bilaterally.",
+    "phi": [],
+    "keep": [
+      "pulses 2/4 DP",
+      "3/4 PT",
+      "cap refill 2 sec",
+      "Edema 1+ bilaterally"
+    ]
+  },
+  {
+    "id": "g124",
+    "text": "Lab recheck on 12/25 showed K 3.4, replaced per protocol. Mg 1.9.",
+    "phi": [
+      "12/25"
+    ],
+    "keep": [
+      "K 3.4",
+      "replaced per protocol",
+      "Mg 1.9"
+    ]
+  },
+  {
+    "id": "g125",
+    "text": "Pt Lee, Ming, 46M, HIV on ART, viral load undetectable.",
+    "phi": [
+      "Lee",
+      "Ming"
+    ],
+    "keep": [
+      "46M",
+      "HIV on ART",
+      "viral load undetectable"
+    ]
+  },
+  {
+    "id": "g126",
+    "text": "Dictated by Aisha Bello. Pt is a 57 year old with HTN, LVH on echo, ACEi started.",
+    "phi": [
+      "Aisha Bello"
+    ],
+    "keep": [
+      "57 year old",
+      "HTN",
+      "LVH on echo",
+      "ACEi started"
+    ]
+  },
+  {
+    "id": "g127",
+    "text": "Night RN Jorge Villalobos: 2 PRN doses given, pt settled, Sats 97 percent.",
+    "phi": [
+      "Jorge Villalobos"
+    ],
+    "keep": [
+      "2 PRN doses given",
+      "Sats 97 percent"
+    ]
+  },
+  {
+    "id": "g128",
+    "text": "Pt from Kendall Park, ambulates with cane, pain 4/10 knee; ibuprofen 400 mg prn.",
+    "phi": [
+      "Kendall Park"
+    ],
+    "keep": [
+      "ambulates with cane",
+      "ibuprofen 400 mg prn"
+    ]
+  },
+  {
+    "id": "g129",
+    "text": "pt Ma 63F, metformin 1000 mg BID, eGFR 58, A1c 7.2.",
+    "phi": [
+      "Ma"
+    ],
+    "keep": [
+      "63F",
+      "metformin 1000 mg BID",
+      "eGFR 58",
+      "A1c 7.2"
+    ]
+  },
+  {
+    "id": "g130",
+    "text": "Per Dr. Lu, CT chest negative for PE. D-dimer 0.3.",
+    "phi": [
+      "Lu"
+    ],
+    "keep": [
+      "CT chest negative for PE",
+      "D-dimer 0.3"
+    ]
+  },
+  {
+    "id": "g131",
+    "text": "Yu, 88F, PT eval done, recommends SNF, medicare pending.",
+    "phi": [
+      "Yu"
+    ],
+    "keep": [
+      "88F",
+      "recommends SNF",
+      "medicare pending"
+    ]
+  },
+  {
+    "id": "g132",
+    "text": "Wellness check: Do not use ibuprofen per renal team. Chart note by Nurse Pham.",
+    "phi": [
+      "Pham"
+    ],
+    "keep": [
+      "ibuprofen"
+    ]
+  },
+  {
+    "id": "g133",
+    "text": "Pt Cox 81M in bed 22 with CHF, I will repeat BNP tomorrow.",
+    "phi": [
+      "Cox"
+    ],
+    "keep": [
+      "81M",
+      "bed 22",
+      "CHF",
+      "I will repeat BNP tomorrow"
+    ]
+  },
+  {
+    "id": "g134",
+    "text": "Referring: Dr. Hollis Brandt, phone (503) 555-0134. Reason: new onset AF.",
+    "phi": [
+      "Hollis Brandt",
+      "(503) 555-0134"
+    ],
+    "keep": [
+      "new onset AF"
+    ]
+  },
+  {
+    "id": "g135",
+    "text": "Nursing home Briarwood Terrace notes BP 118/64, HR 70, afebrile.",
+    "phi": [
+      "Briarwood Terrace"
+    ],
+    "keep": [
+      "BP 118/64",
+      "HR 70",
+      "afebrile"
+    ]
+  },
+  {
+    "id": "g136",
+    "text": "Patient Instructions: keep wound dry 48 hrs. Return to clinic 2026-05-02 or call 555-0166.",
+    "phi": [
+      "2026-05-02",
+      "555-0166"
+    ],
+    "keep": [
+      "keep wound dry 48 hrs"
+    ]
+  },
+  {
+    "id": "g137",
+    "text": "Pt Kim, Joon, age ninety, cognitive decline, sitter at bedside.",
+    "phi": [
+      "Kim",
+      "Joon",
+      "ninety"
+    ],
+    "keep": [
+      "cognitive decline",
+      "sitter at bedside"
+    ]
+  },
+  {
+    "id": "g138",
+    "text": "Dorothy Lange, 96, bedbound. Caregiver Nia Brooks reports good intake.",
+    "phi": [
+      "Dorothy Lange",
+      "96",
+      "Nia Brooks"
+    ],
+    "keep": [
+      "bedbound",
+      "good intake"
+    ]
+  },
+  {
+    "id": "g139",
+    "text": "Trouble sleeping per Ito. Melatonin 3 mg qHS, reports 6 hrs sleep.",
+    "phi": [
+      "Ito"
+    ],
+    "keep": [
+      "Melatonin 3 mg qHS",
+      "6 hrs sleep"
+    ]
+  },
+  {
+    "id": "g140",
+    "text": "Patient from Hope Valley Care, RUQ pain, ultrasound with gallstones, no CBD dilation.",
+    "phi": [
+      "Hope Valley Care"
+    ],
+    "keep": [
+      "RUQ pain",
+      "gallstones",
+      "no CBD dilation"
+    ]
+  },
+  {
+    "id": "g141",
+    "text": "Seen on 3/3 for epistaxis, nasal packing removed, no rebleed. Plt 210.",
+    "phi": [
+      "3/3"
+    ],
+    "keep": [
+      "epistaxis",
+      "Plt 210"
+    ]
+  },
+  {
+    "id": "g142",
+    "text": "Lives in Ardmore with son; hx stroke, aphasia improving, speech therapy 2x/week.",
+    "phi": [
+      "Ardmore"
+    ],
+    "keep": [
+      "hx stroke",
+      "aphasia improving",
+      "speech therapy 2x/week"
+    ]
+  },
+  {
+    "id": "g143",
+    "text": "Sign out: Bed 3 Haas, Otto 44M, cholangitis, ERCP done; Bed 5 Perry 79F, delirium resolved.",
+    "phi": [
+      "Haas",
+      "Otto",
+      "Perry"
+    ],
+    "keep": [
+      "Bed 3",
+      "44M",
+      "cholangitis",
+      "ERCP done",
+      "Bed 5",
+      "79F",
+      "delirium resolved"
+    ]
+  },
+  {
+    "id": "g144",
+    "text": "Email from Brianna Scott (brianna.scott77@example.net) requests records. Release on file, Dx gastritis.",
+    "phi": [
+      "Brianna Scott",
+      "brianna.scott77@example.net"
+    ],
+    "keep": [
+      "Dx gastritis"
+    ]
+  },
+  {
+    "id": "g145",
+    "text": "Refill sent to Walgreens #09812 in Lakeview, metoprolol succinate 25 mg.",
+    "phi": [
+      "Walgreens #09812",
+      "Lakeview"
+    ],
+    "keep": [
+      "metoprolol succinate 25 mg"
+    ]
+  },
+  {
+    "id": "g146",
+    "text": "Pt Wei Zhang, 52, from Salem, reports dizziness with standing. BP 104/60 lying, 92/58 standing.",
+    "phi": [
+      "Wei Zhang",
+      "Salem"
+    ],
+    "keep": [
+      "52",
+      "dizziness with standing",
+      "BP 104/60 lying, 92/58 standing"
+    ]
+  },
+  {
+    "id": "g147",
+    "text": "ADT A08 update: PID|1||MRN 556091||GREEN^ALAN||19450311|M. Admit to 3 East.",
+    "phi": [
+      "MRN 556091",
+      "GREEN^ALAN",
+      "19450311"
+    ],
+    "keep": [
+      "A08",
+      "Admit to 3 East"
+    ]
+  },
+  {
+    "id": "g148",
+    "text": "Shift note Dec 4: pt turned q2h, skin intact, Braden 16.",
+    "phi": [
+      "Dec 4"
+    ],
+    "keep": [
+      "turned q2h",
+      "skin intact",
+      "Braden 16"
+    ]
+  },
+  {
+    "id": "g149",
+    "text": "Referred from Sunrise Senior Living for fall. Hip XR no fracture. Calcium 9.4.",
+    "phi": [
+      "Sunrise Senior Living"
+    ],
+    "keep": [
+      "fall",
+      "Hip XR no fracture",
+      "Calcium 9.4"
+    ]
+  },
+  {
+    "id": "g150",
+    "text": "Dr. Alvarez-Mora spoke with pt's husband Ed Pruitt about hospice. Dx metastatic breast ca.",
+    "phi": [
+      "Alvarez-Mora",
+      "Ed Pruitt"
+    ],
+    "keep": [
+      "hospice",
+      "metastatic breast ca"
+    ]
+  }
+]

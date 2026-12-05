@@ -1226,6 +1226,10 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
       <label style="font-size:11px;font-weight:700;color:var(--ink-2);display:block;margin-bottom:3px" for="phi_custom_redact">Custom Always-Redact Words (optional &mdash; comma-separated local hospital, unit, or rare names)</label>
       <input type="text" id="phi_custom_redact" class="inp" style="width:100%;font-size:11px" placeholder="e.g. Baptist Kendall, Dr. Ximenez, Vanderdecken">
     </div>
+    <div style="margin-top:7px">
+      <label style="font-size:11px;font-weight:700;color:var(--ink-2);display:block;margin-bottom:3px" for="phi_allow_words">Always-Keep Words (optional &mdash; clinical words the fail-closed engine masks as [REDACTED]; never put names here)</label>
+      <input type="text" id="phi_allow_words" class="inp" style="width:100%;font-size:11px" placeholder="e.g. Camzyos, Leqvio, ferric carboxymaltose">
+    </div>
     <div style="height:1px;background:var(--line);margin:9px 0"></div>
     <label class="ckwrap" style="padding:3px 0;font-weight:600">
       <input type="checkbox" id="hosp_mode_ck" class="ck">
@@ -1294,6 +1298,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
   <button type="button" class="mm-item" id="mmRefreshBtn" role="menuitem"><span>Refresh &amp; Check Updates</span></button>
 </div>
 
+<script src="phi-lexicon.js"></script>
 <script src="phi-engine.js"></script>
 <script>
 'use strict';
@@ -1424,6 +1429,7 @@ const LS_PHI_SCRUB = 'rl_phi_scrubber';
 const LS_PHI_MODE = 'rl_phi_mode'; // 'strip' (default Zero-PHI) | 'pseudonymize' (Charterward restore)
 const LS_PHI_STRIP_NAME = 'rl_phi_strip_name';
 const LS_PHI_CUSTOM = 'rl_phi_custom_redact';
+const LS_PHI_ALLOW = 'rl_phi_allow_words';
 let _lastScrubSummary = '';
 
 function isHospitalMode(){
@@ -1461,6 +1467,24 @@ function getCustomRedactList(){
 }
 function setCustomRedactList(raw){
   try{ localStorage.setItem(LS_PHI_CUSTOM, String(raw || '').trim()); }catch(_){}
+}
+function getAllowList(){
+  try{
+    const raw = localStorage.getItem(LS_PHI_ALLOW) || '';
+    return raw.split(/[,\n]+/).map(s => s.trim()).filter(Boolean);
+  }catch(_){ return []; }
+}
+function setAllowList(raw){
+  try{ localStorage.setItem(LS_PHI_ALLOW, String(raw || '').trim()); }catch(_){}
+}
+// The PHI engine is fail-closed: if the engine or its word lexicon did not load, nothing may be sent to AI.
+function isPhiEngineReady(){
+  return !!(window.PhiEngine && typeof window.PhiEngine.isReady === 'function' && window.PhiEngine.isReady());
+}
+function phiEngineMissingError(){
+  const e = new Error('Privacy engine did not load (phi-engine.js / phi-lexicon.js). AI is blocked so no patient data leaves this device. Reload the page; if it persists, turn the PHI engine OFF only when using a BAA-covered gateway.');
+  e.code = 'PHI_ENGINE_MISSING';
+  return e;
 }
 function updatePhiUI(){
   const phiOn = isPhiScrubberEnabled();
@@ -1516,26 +1540,24 @@ function yearOnlyDate(str){
 }
 
 function createPhiVault(){
-  if(window.PhiEngine && typeof window.PhiEngine.createVault === 'function'){
-    return window.PhiEngine.createVault();
+  if(isPhiEngineReady()){
+    const v = window.PhiEngine.createVault();
+    const allow = getAllowList();
+    const baseProcess = v.process;
+    v.process = (t, o = {}) => baseProcess(t, Object.assign({ allowList: allow }, o));
+    return v;
   }
-  return {
-    registerEntity: () => '',
-    process: t => ({ cleaned: String(t ?? ''), spans: [], counts: {}, totalRedacted: 0, summary: 'Engine unavailable', htmlHighlights: esc(String(t ?? '')) }),
-    restoreText: s => s,
-    restoreObject: o => o,
-    size: () => 0
-  };
+  // Fail closed: never fall back to sending raw text.
+  throw phiEngineMissingError();
 }
 
 function scrubClinicalText(rawText, extraNames = [], opts = {}){
   const mode = opts.mode || getPhiMode();
   const customRedact = opts.customRedact || getCustomRedactList();
-  if(window.PhiEngine && typeof window.PhiEngine.scrub === 'function'){
-    return window.PhiEngine.scrub(rawText, { mode, extraNames, customRedact });
+  if(isPhiEngineReady()){
+    return window.PhiEngine.scrub(rawText, { mode, extraNames, customRedact, allowList: opts.allowList || getAllowList() });
   }
-  const s = String(rawText ?? '');
-  return { cleaned: s, spans: [], counts: {}, totalRedacted: 0, summary: 'No PHI detected', htmlHighlights: esc(s) };
+  throw phiEngineMissingError();
 }
 
 function scrubPatientForAI(p, vault, mode){
@@ -1555,7 +1577,7 @@ function scrubPatientForAI(p, vault, mode){
   const echoDate = p.echo ? (effectiveMode === 'pseudonymize' && vault ? sc(p.echo.date) : yearOnlyDate(p.echo.date)) : '';
   const cathDate = p.cath ? (effectiveMode === 'pseudonymize' && vault ? sc(p.cath.date) : yearOnlyDate(p.cath.date)) : '';
   return {
-    room: p.label,
+    room: sc(p.label),
     name: (effectiveMode === 'pseudonymize' && vault && p.name) ? vault.registerEntity(p.name, 'PATIENT') : '',
     ageSex: sc(p.ageSex),
     oneliner: sc(p.oneliner),
@@ -1566,10 +1588,12 @@ function scrubPatientForAI(p, vault, mode){
     code: p.code,
     tele: !!p.tele,
     admission: admOut,
-    echo: p.echo ? { date: echoDate, ef: p.echo.ef || '', note: sc(p.echo.note) } : undefined,
+    echo: p.echo ? { date: echoDate, ef: sc(p.echo.ef), note: sc(p.echo.note) } : undefined,
     cath: p.cath ? { date: cathDate, note: sc(p.cath.note) } : undefined,
     labs: p.labs ? { cr: sc(p.labs.cr), tn: sc(p.labs.tn), bnp: sc(p.labs.bnp), ekg: sc(p.labs.ekg) } : undefined,
-    todos: (p.todos || []).map(t => ({ text: sc(t.text), done: !!t.done }))
+    todos: (p.todos || []).map(t => ({ text: sc(t.text), done: !!t.done })),
+    todayLog: (typeof todayLog === 'function' ? (todayLog(p)?.done || []) : []).map(x => sc(typeof x === 'string' ? x : (x && x.text) || '')),
+    activePlan: (typeof openTodos === 'function' ? openTodos(p) : []).map(t => (t.pending ? '[PENDING] ' : '') + sc(t.text))
   };
 }
 
@@ -2790,7 +2814,7 @@ function learnFromSuccess(fields){
   if(Array.isArray(fields.medsAdd)) terms.push(...fields.medsAdd);
   if(fields.drips) terms.push(fields.drips);
   if(fields.oneliner) terms.push(fields.oneliner);
-  if(fields.name) terms.push(fields.name);
+  // Never learn patient names into vocabulary: vocab is injected into every AI system prompt.
   if(fields.echo&&fields.echo.note) terms.push(fields.echo.note);
   if(fields.echo&&fields.echo.ef) terms.push(fields.echo.ef);
   if(fields.cath&&fields.cath.note) terms.push(fields.cath.note);
@@ -2814,10 +2838,24 @@ function learnFromSuccess(fields){
 // --- Build learned context to inject into AI prompt ---
 function buildLearnedContext(){
   const s=initLearn();
+  const phiOn=isPhiScrubberEnabled();
+  if(phiOn && !isPhiEngineReady()) throw phiEngineMissingError();
+  const known=(state && Array.isArray(state.patients) ? state.patients.map(p=>p.name).filter(Boolean) : []);
+  // With the PHI engine on, a learned item is only sent if the engine leaves it completely unchanged:
+  // anything that contained a name, date, ID or unknown word is dropped (never sent half-redacted).
+  const isClean=(txt)=>{
+    if(!phiOn) return true;
+    const t=String(txt||'');
+    if(!t.trim()) return false;
+    const r=window.PhiEngine.scrub(t,{mode:'strip',extraNames:known,customRedact:getCustomRedactList(),allowList:getAllowList()});
+    return r.totalRedacted===0 && r.cleaned===t;
+  };
   const parts=[];
   // 1. Field-level corrections
   if(s.corrections.length){
-    const top=s.corrections.sort((a,b)=>b.score-a.score).slice(0,40);
+    const top=s.corrections.sort((a,b)=>b.score-a.score)
+      .filter(c=>!(phiOn && /^(?:name|room|label)$/i.test(c.field||'')) && isClean(c.raw) && isClean(c.corrected))
+      .slice(0,40);
     if(top.length){
       parts.push('LEARNED CORRECTIONS FROM THIS USER — apply these EVERY time you encounter the raw form:');
       for(const c of top){
@@ -2829,8 +2867,9 @@ function buildLearnedContext(){
   if(Object.keys(s.vocab).length){
     const topTerms=Object.entries(s.vocab)
       .sort((a,b)=>b[1]-a[1])
-      .slice(0,60)
-      .map(([term])=>term);
+      .map(([term])=>term)
+      .filter(isClean)
+      .slice(0,60);
     if(topTerms.length){
       parts.push('\nTHIS USER\'S FREQUENTLY USED TERMS (prefer these exact spellings and abbreviations):');
       parts.push('  '+topTerms.join(' · '));
@@ -4230,7 +4269,35 @@ function extractOpenAIMessageText(data){
 }
 
 // ---- Unified chat request with official Anthropic SDK (Messages API + custom Base URL & headers), NVIDIA NIM, OpenRouter/OpenAI Gateway & Ollama Cloud + automatic fallback ----
+// Last line of defense before anything leaves the device: every AI request passes through callAIChat.
+// Blocks the request if a roster patient's name, a custom-redact word, or a high-confidence identifier
+// (SSN, phone, email, DOB) is still present in ANY outbound message.
+function assertOutboundPhiFree(messages){
+  if(!isPhiScrubberEnabled()) return;
+  if(!isPhiEngineReady()) throw phiEngineMissingError();
+  const E = window.PhiEngine;
+  const all = (messages || []).map(m => typeof m.content === 'string' ? m.content : JSON.stringify(m.content || '')).join('\n');
+  const escRe = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const hasWord = (w) => new RegExp('(^|[^A-Za-z0-9\\u00C0-\\u024F])' + escRe(w) + '(?=$|[^A-Za-z0-9\\u00C0-\\u024F])', 'i').test(all);
+  const problems = [];
+  const names = (state && Array.isArray(state.patients) ? state.patients.map(p => String(p.name || '').trim()).filter(Boolean) : []);
+  names.forEach(full => {
+    const parts = full.split(/[\s,]+/).map(x => x.replace(/^[.'’-]+|[.'’-]+$/g, '')).filter(x => x.length >= 3);
+    if(parts.length >= 2 && hasWord(parts.join(' '))) problems.push('patient full name');
+    parts.forEach(w => { if(!E.isSafeWord(w) && hasWord(w)) problems.push('patient name part'); });
+  });
+  getCustomRedactList().forEach(w => { if(w.length >= 3 && hasWord(w)) problems.push('custom-redact word'); });
+  const structured = E.scan(all, { failClosed: false }).spans.filter(sp => /^(?:SSN|EMAIL|PHONE|DOB)$/.test(sp.type));
+  if(structured.length) problems.push(structured[0].type.toLowerCase());
+  if(problems.length){
+    const e = new Error('Blocked before sending: the outbound AI request still contained ' + [...new Set(problems)].join(', ') + '. Nothing was sent. Add the word to Custom Always-Redact in the 🛡 menu and retry.');
+    e.code = 'PHI_GATE_BLOCKED';
+    throw e;
+  }
+}
+
 async function callAIChat({ messages, temperature = 0.1, jsonMode = false, timeoutMs = 150000, maxTokens = 4096 }){
+  assertOutboundPhiFree(messages);
   const providers = getConfiguredProviders();
   if(!providers.length){
     throw new Error('No AI API key configured. Tap the "AI Key" button to enter an Anthropic, NVIDIA NIM, OpenRouter, or Ollama key.');
@@ -4976,7 +5043,8 @@ function runTextareaScrubPreview(textareaSel, statusSel){
   const raw = ta.value;
   if(!raw.trim()){ toast('Paste text first to scrub', 'err'); ta.focus(); return; }
   const extra = (state.patients || []).map(p => p.name).filter(Boolean);
-  const res = scrubClinicalText(raw, extra);
+  let res;
+  try{ res = scrubClinicalText(raw, extra); }catch(err){ toast(err.message, 'err'); return; }
   ta.value = res.cleaned;
   if(statusSel && $(statusSel)){
     $(statusSel).textContent = 'Scrubbed locally: ' + res.summary;
@@ -5341,7 +5409,8 @@ function runPhiModalTest(){
   const extra = (state.patients || []).map(p => p.name).filter(Boolean);
   const mode = getPhiMode();
   const customRedact = getCustomRedactList();
-  const res = scrubClinicalText(raw, extra, { mode, customRedact });
+  let res;
+  try{ res = scrubClinicalText(raw, extra, { mode, customRedact }); }catch(err){ toast(err.message, 'err'); return; }
   const modeLabel = mode === 'pseudonymize' ? 'Charterward Tokens' : 'Zero-PHI Strip';
   if($('#phi_test_summary')){
     $('#phi_test_summary').textContent = `${modeLabel} — detected ${res.totalRedacted} item${res.totalRedacted===1?'':'s'}: ${res.summary}`;
@@ -5364,6 +5433,7 @@ function openPhiModal(){
   if($('#phi_mode_pseudo')) $('#phi_mode_pseudo').checked = (mode === 'pseudonymize');
   if($('#phi_strip_card_name_ck')) $('#phi_strip_card_name_ck').checked = isStripNameOnFillEnabled();
   if($('#phi_custom_redact')) $('#phi_custom_redact').value = getCustomRedactList().join(', ');
+  if($('#phi_allow_words')) $('#phi_allow_words').value = getAllowList().join(', ');
   if($('#hosp_mode_ck')) $('#hosp_mode_ck').checked = isHospitalMode();
   if($('#phi_test_hl')) $('#phi_test_hl').hidden = true;
   if($('#phi_test_out')) $('#phi_test_out').hidden = true;
@@ -5400,6 +5470,9 @@ if($('#phi_strip_card_name_ck')) on($('#phi_strip_card_name_ck'), 'change', e =>
 });
 if($('#phi_custom_redact')) on($('#phi_custom_redact'), 'input', e => {
   setCustomRedactList(e.target.value);
+});
+if($('#phi_allow_words')) on($('#phi_allow_words'), 'input', e => {
+  setAllowList(e.target.value);
 });
 if($('#hosp_mode_ck')) on($('#hosp_mode_ck'), 'change', e => {
   enableHospitalMode(e.target.checked);

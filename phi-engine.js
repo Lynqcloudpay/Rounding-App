@@ -195,7 +195,7 @@
     const before = text.slice(Math.max(0, start - 26), start);
     const after = text.slice(end, Math.min(text.length, end + 22));
     // Explicit clinical prefixes (BP 118/72, Entresto 49/51, 5/5 strength, 3/6 murmur, 4/10 pain)
-    if (/(?:BP|SBP|DBP|MAP|Entresto|sacubitril|HCTZ|Norco|Percocet|Vicodin|Bactrim|Augmentin|Unasyn|Zosyn|Symbicort|Advair|Trelegy|Dulera|combivent|duoneb|vision|VA|acuity|strength|motor|power|murmur|grade|pain|score|scale|GCS|NIHSS|APGAR|TIMI|CHADS|NYHA|dose|ratio|diluted|fraction|dil|split)\s*:?\s*$/i.test(before)) {
+    if (/(?:BP|SBP|DBP|MAP|Entresto|sacubitril|HCTZ|Norco|Percocet|Vicodin|Bactrim|Augmentin|Unasyn|Zosyn|Symbicort|Advair|Trelegy|Dulera|combivent|duoneb|vision|VA|acuity|strength|motor|power|murmur|grade|pain|score|scale|GCS|NIHSS|APGAR|TIMI|CHADS|NYHA|ratio|diluted|fraction|dil)\s*:?\s*$/i.test(before)) {
       return true;
     }
     if (/^\s*(?:%|mg|mcg|g\b|ml|mL|L\b|mmhg|tab|tabs|tablet|cap|puff|puffs|murmur|strength|motor|pain|vision|grade|score|scale|pts?\b|of\s+\d)/i.test(after)) {
@@ -250,6 +250,615 @@
   function hasSubjectVerbAfter(text, endIdx) {
     const tail = text.slice(endIdx, endIdx + 42);
     return /^\s+(?:is\s+a\s+\d+|was\s+(?:admitted|brought|transferred|found|seen|discharged|evaluated|started|taken|born)|presented|came\s+(?:in|to)|arrived|reports|denies|complains\s+of|states|endorses|lives\s+(?:in|with|at|alone)|resides|works\s+(?:as|at)|underwent|tolerated|remains)\b/i.test(tail);
+  }
+
+
+  // =====================================================================================
+  // PASS 5: FAIL-CLOSED RESIDUAL SWEEP (lexicon-backed)
+  // Every alphabetic token that survived passes 1-4 must PROVE it is safe: it has to be a
+  // known English word, a known clinical/drug term, a short abbreviation, or on the user's
+  // allow-list. Anything else (unknown words, name-lexicon words) is redacted. Words that are
+  // BOTH a common English word and a name ("Rose", "Baker", "smith", "Will") are redacted
+  // only when context says they are a name.
+  // =====================================================================================
+  let LEX = null;
+  function setLexicon(src) {
+    if (!src || !src.en || !src.med) { LEX = null; return false; }
+    LEX = { en: buildSet(src.en), med: buildSet(src.med), enx: buildSet(src.enx || '') };
+    return true;
+  }
+  function getLexicon() {
+    if (LEX) return LEX;
+    const g = (typeof globalThis !== 'undefined') ? globalThis : {};
+    if (g.PhiLexicon) setLexicon(g.PhiLexicon);
+    return LEX;
+  }
+  function isReady() {
+    return !!getLexicon();
+  }
+
+  // Function words / auxiliaries that must never be read as a name even after a family cue
+  // ("daughter will call", "son may visit", "wife is at bedside").
+  const RESIDUAL_STOP = buildSet(`
+    a an the and or but nor so yet if then than that this these those there here
+    is are was were be been being am will would shall should can could may might must do does did done
+    has have had having to too of in on at by for from with without into onto upon about over under
+    not no yes he she they them him her his hers their theirs it its we us our you your i me my
+    who whom whose what which when where why how also just still already again very
+    called says said states stated reports reported wants wanted feels felt is at bedside
+  `);
+
+  // Cues after which a name-like (even dictionary) word is read as a person
+  const RESIDUAL_PERSON_CUES = buildSet(`
+    mr mrs ms miss mx dr doctor prof sr sra srta don dona
+    wife husband spouse partner fiance fiancee daughter son mother mom father dad sister brother
+    niece nephew aunt uncle cousin grandson granddaughter grandmother grandfather grandma grandpa
+    stepson stepdaughter friend neighbor neighbour caregiver roommate boyfriend girlfriend guardian
+    hija hijo esposo esposa madre padre hermana hermano nieta nieto sobrina sobrino tia tio abuela abuelo
+    named called per rn lpn np pa attending fellow resident intern pcp hcp poa nok proxy
+  `);
+  const RESIDUAL_FAMILY_CUES = buildSet(`
+    wife husband spouse partner fiance fiancee daughter son mother mom father dad sister brother
+    niece nephew aunt uncle cousin grandson granddaughter grandmother grandfather grandma grandpa
+    stepson stepdaughter friend neighbor neighbour caregiver roommate boyfriend girlfriend guardian
+    hija hijo esposo esposa madre padre hermana hermano nieta nieto sobrina sobrino tia tio abuela abuelo
+    named mr mrs ms miss dr sra sr pt patient rn np nurse nsg attending md pcp hermana hermano prima primo novia novio
+  `);
+
+  function lexHasWithStems(set, w) {
+    if (!w) return false;
+    if (set.has(w)) return true;
+    const tries = [];
+    const add = (suf, rep, min) => {
+      if (w.length - suf.length >= (min || 3) && w.endsWith(suf)) tries.push(w.slice(0, w.length - suf.length) + rep);
+    };
+    add('ies', 'y'); add('es', ''); add('s', ''); add('ied', 'y'); add('ed', ''); add('ed', 'e');
+    add('ing', ''); add('ing', 'e'); add('ly', ''); add('ily', 'y'); add('er', ''); add('ers', '');
+    add('ation', 'e'); add('ations', 'e'); add('ization', 'ize');
+    // doubled consonant: titrated/uptitrating are covered above; stopped -> stop
+    ['ed', 'ing'].forEach(suf => {
+      if (w.endsWith(suf) && w.length - suf.length >= 4) {
+        const stem = w.slice(0, w.length - suf.length);
+        if (stem[stem.length - 1] === stem[stem.length - 2]) tries.push(stem.slice(0, -1));
+      }
+    });
+    for (let i = 0; i < tries.length; i++) if (set.has(tries[i])) return true;
+    return false;
+  }
+
+  // Medical morphology: suffixes/prefixes that essentially never end/start a person's name
+  const MED_SUFFIX_RE = /(?:itis|osis|oses|emia|emias|ectomy|ectomies|otomy|ostomy|plasty|scopy|scopic|algia|pathy|pathic|kinesis|kinetic|megaly|trophy|penia|cytosis|lysis|lytic|plegia|paresis|rrhea|rrhagia|uria|ectasis|ectasia|sclerosis|stenosis|spasm|genic|ology|ologist|ologic|ological|mab|tinib|zumab|ximab|pril|sartan|olol|statin|azole|cillin|mycin|micin|floxacin|cycline|dipine|parin|xaban|gatran|gliflozin|gliptin|glutide|tidine|prazole|setron|triptan|zepam|zolam|barbital|navir|ciclovir|cyclovir|vudine|thiazide|semide|ectomy|oscopy|ography|ogram|graphy|edema|emesis|esthesia|phagia|phasia|pnea|cardia|cardial|vascular|valvular|ventricular|atrial|renal|hepatic|pulmonary|thoracic|abdominal|cranial|spinal|femoral|basilar|axial|axilla|axillary|ferric|ferrous|maltose|carboxy)$/;
+  const MED_PREFIX_RE = /^(?:cardio|hepato|nephro|neuro|pulmo|gastro|hemato|hemo|haemo|angio|arterio|veno|myo|osteo|arthro|derm|dermato|endo|peri|intra|inter|trans|sub|supra|infra|retro|para|post|pre|anti|non|de|re|un|bi|tri|hypo|hyper|dys|tachy|brady|poly|oligo|hemi|semi|micro|macro|multi|pan|pseudo|neo)(?=[a-z]{4,})/;
+  function medMorphKnown(lex, w) {
+    if (w.length >= 7 && MED_SUFFIX_RE.test(w)) return true;
+    const pm = w.match(MED_PREFIX_RE);
+    if (pm) {
+      const rest = w.slice(pm[0].length);
+      if (lex.med.has(rest) || lexHasWithStems(lex.med, rest) || lexHasWithStems(lex.en, rest)) return true;
+    }
+    return false;
+  }
+
+  function spanishClinicalVariants(w) {
+    const v = new Set();
+    if (w.length < 5) return [];
+    const base = [w];
+    if (/^hiper/.test(w)) base.push('hyper' + w.slice(5));
+    if (/^hipo/.test(w)) base.push('hypo' + w.slice(4));
+    if (/^neum/.test(w)) base.push('pneum' + w.slice(4));
+    base.slice().forEach(b => { if (/f/.test(b)) base.push(b.replace(/f/g, 'ph')); if (/rr/.test(b)) base.push(b.replace(/rr/, 'rrh')); if (/ci/.test(b)) base.push(b.replace(/ci/g, 'cy')); });
+    base.forEach(b => {
+      v.add(b);
+      if (/[ao]$/.test(b)) { v.add(b.slice(0, -1)); v.add(b.slice(0, -1) + 'e'); }
+      if (/ion$/.test(b)) v.add(b.replace(/cion$/, 'tion').replace(/sion$/, 'sion'));
+      if (/ico$|ica$/.test(b)) v.add(b.slice(0, -1));
+      if (/osis$|itis$|emia$/.test(b)) v.add(b);
+    });
+    return [...v];
+  }
+
+  function isNameWord(w) {
+    if (!w) return false;
+    if (RESIDUAL_PERSON_CUES.has(w) || NON_PERSON_DEPT_WORDS.has(w)) return false;
+    if (FIRST_NAMES.has(w) || LAST_NAMES.has(w) || AMBIGUOUS_FIRST_NAMES.has(w)) return true;
+    const noApos = w.replace(/['’]/g, '');
+    if (noApos !== w && (FIRST_NAMES.has(noApos) || LAST_NAMES.has(noApos))) return true;
+    return false;
+  }
+
+  function residualSweep(text, spans, opts) {
+    const lex = getLexicon();
+    if (!lex) {
+      const err = new Error('PHI lexicon not loaded — refusing to scrub (fail-closed)');
+      err.code = 'PHI_LEXICON_MISSING';
+      throw err;
+    }
+    const allow = opts.allowSet || new Set();
+    const out = [];
+    const n = text.length;
+    // mask: 0 = free, 1 = covered by an earlier span or placeholder
+    const mask = new Uint8Array(n + 1);
+    const nameSpanAt = new Uint8Array(n + 1); // 1 where an earlier PERSON-ish span sits
+    spans.forEach(sp => {
+      for (let i = sp.start; i < sp.end; i++) mask[i] = 1;
+      if (/^(?:PATIENT|PERSON|CLINICIAN|CUSTOM|NAME)$/.test(sp.type)) {
+        for (let i = sp.start; i < sp.end; i++) nameSpanAt[i] = 1;
+      }
+    });
+    let pm;
+    const rePlace = /\[\[[A-Z0-9_]+\]\]|\[[A-Z0-9_+]+\]/g;
+    while ((pm = rePlace.exec(text)) !== null) {
+      for (let i = pm.index; i < pm.index + pm[0].length; i++) mask[i] = 1;
+    }
+    const isFree = (s, e) => { for (let i = s; i < e; i++) if (mask[i]) return false; return true; };
+
+    // ---- 5A. Alphanumeric identifiers: plates, member IDs, MBIs, serials, unlabeled long numbers
+    const reAlnumId = /(?<![A-Za-z0-9])[A-Za-z0-9]+(?:[-][A-Za-z0-9]+)*(?![A-Za-z0-9])/g;
+    while ((pm = reAlnumId.exec(text)) !== null) {
+      const tok = pm[0];
+      const s = pm.index, e = s + tok.length;
+      if (!isFree(s, e)) continue;
+      const digits = (tok.match(/\d/g) || []).length;
+      const letters = (tok.match(/[A-Za-z]/g) || []).length;
+      const upper = (tok.match(/[A-Z]/g) || []).length;
+      const lower = letters - upper;
+      let isId = false;
+      if (/^\d+(?:[.,]\d+)?(?:-\d+(?:[.,]\d+)?)?[a-z]{1,5}$/.test(tok)) {
+        // "48-72h", "1000mg", "2-3wk": quantities with unit suffix, never identifiers
+      } else if (letters === 0 && digits >= 7) {
+        // pure number runs (with optional dashes) of 7+ digits: phone/MRN/acct fragments
+        isId = true;
+      } else if (letters > 0 && digits >= 3 && tok.length >= 6 && lower <= 1) {
+        // ABC1234, W123456789, 1EG4-TE5-MK73, SN# XK29384
+        // keep clinical alphanumerics: CHA2DS2, HbA1c (lowercase present), T2DM, 412-B
+        isId = digits >= 4 || (letters >= 2 && /\d[A-Za-z]|[A-Za-z]\d/.test(tok) && tok.replace(/-/g, '').length >= 7);
+      }
+      if (isId && /\b(?:[Rr]oom|ROOM|[Rr]m|RM|[Bb]ed|BED|[Uu]nit|[Ff]loor|[Ss]uite|[Bb]ay|[Pp]od)\.?[ \t#:]*$/.test(text.slice(Math.max(0, s - 10), s)) && digits <= 5 && tok.length <= 8) isId = false;
+      if (isId) {
+        out.push({ start: s, end: e, type: 'MRN', priority: 70, reason: 'residual-alnum-id', text: tok, entityKey: 'MRN:' + tok.toUpperCase() });
+        for (let i = s; i < e; i++) mask[i] = 1;
+      }
+    }
+    // ---- 5B. ZIP after a state abbreviation without comma ("Miami FL 33125")
+    const reStZip = /\b([A-Z]{2})[ \t]+(\d{5}(?:-\d{4})?)\b/g;
+    while ((pm = reStZip.exec(text)) !== null) {
+      if (!US_STATES.has(fold(pm[1]))) continue;
+      const s = pm.index + pm[0].lastIndexOf(pm[2]), e = s + pm[2].length;
+      if (!isFree(s, e)) continue;
+      out.push({ start: s, end: e, type: 'ADDRESS', priority: 70, reason: 'residual-state-zip', text: pm[2], entityKey: 'ADDRESS:' + pm[2] });
+      for (let i = s; i < e; i++) mask[i] = 1;
+    }
+
+    // ---- 5B2. Short labeled numbers: pagers, extensions, callbacks ("pager 2281", "x4521", "Pager A 1177")
+    const reShortNum = /\b(?:pager|pgr|beeper|ext\.?|extension|vocera|spectra|cb|call[ \t]*back|x)[ \t]*[:#]?[ \t]*(?:[A-Za-z][ \t]+)?(\d{3,6})\b/gi;
+    while ((pm = reShortNum.exec(text)) !== null) {
+      const s = pm.index + pm[0].lastIndexOf(pm[1]), e = s + pm[1].length;
+      if (!isFree(s, e)) continue;
+      out.push({ start: s, end: e, type: 'PHONE', priority: 70, reason: 'residual-pager-ext', text: pm[1], entityKey: 'PHONE:' + pm[1] });
+      for (let i = s; i < e; i++) mask[i] = 1;
+    }
+    // ---- 5B2b. Space-separated phones ("813 555 0172") and labeled staff/interpreter/badge IDs
+    const reSpacedPhone = /(?<![\d-])(?:\+?1[ \t]+)?\(?\d{3}\)?[ \t]+\d{3}[ \t]+\d{4}(?![\d-])/g;
+    while ((pm = reSpacedPhone.exec(text)) !== null) {
+      const s = pm.index, e = s + pm[0].length;
+      if (!isFree(s, e)) continue;
+      out.push({ start: s, end: e, type: 'PHONE', priority: 70, reason: 'residual-spaced-phone', text: pm[0], entityKey: 'PHONE:' + pm[0].replace(/\D/g, '') });
+      for (let i = s; i < e; i++) mask[i] = 1;
+    }
+    const reLabeledNum = /\b(?:interpreter|ID|badge|employee|staff|operator|paged|page|beeped|room\s+phone|vocera)[ \t]*(?:ID|#|no\.?|number)?[ \t]*(?:used|is|was)?[ \t]*[:#]?[ \t]*(\d{3,8})\b/gi;
+    while ((pm = reLabeledNum.exec(text)) !== null) {
+      const s = pm.index + pm[0].lastIndexOf(pm[1]), e = s + pm[1].length;
+      if (!isFree(s, e)) continue;
+      out.push({ start: s, end: e, type: 'MRN', priority: 70, reason: 'residual-labeled-number', text: pm[1], entityKey: 'MRN:' + pm[1] });
+      for (let i = s; i < e; i++) mask[i] = 1;
+    }
+    // Ages 90+ in remaining forms: "90 y.o.", "91 yrs", and "Name, 91," right after a name
+    const reAge90b = /\b(9\d|1[01]\d)(?=[ \t]*(?:y\.[ \t]?o\.?|y\/o|yo\b|yrs?\b|years?\b|a[ñn]os\b|yF\b|yM\b))/gi;
+    while ((pm = reAge90b.exec(text)) !== null) {
+      const s = pm.index, e = s + pm[1].length;
+      if (!isFree(s, e)) continue;
+      out.push({ start: s, end: e, type: 'AGE', priority: 70, reason: 'residual-age90', text: pm[1], entityKey: 'AGE:' + pm[1] });
+      for (let i = s; i < e; i++) mask[i] = 1;
+    }
+    const reAgedNum = /\b(?:aged?|edad(?:[ \t]+de)?)[ \t:]*(9\d|1[01]\d)\b/gi;
+    while ((pm = reAgedNum.exec(text)) !== null) {
+      const s = pm.index + pm[0].lastIndexOf(pm[1]), e = s + pm[1].length;
+      if (!isFree(s, e)) continue;
+      out.push({ start: s, end: e, type: 'AGE', priority: 70, reason: 'residual-aged-90', text: pm[1], entityKey: 'AGE:' + pm[1] });
+      for (let i = s; i < e; i++) mask[i] = 1;
+    }
+    const reAgeAfterName = /,[ \t]*(9\d|1[01]\d)(?=[ \t]*(?:,|\)|$|[ \t]+(?:y|yo|M|F|male|female|man|woman|w|with)\b))/gm;
+    while ((pm = reAgeAfterName.exec(text)) !== null) {
+      if (pm.index < 1 || !nameSpanAt[pm.index - 1]) continue;
+      const s = pm.index + pm[0].lastIndexOf(pm[1]), e = s + pm[1].length;
+      if (!isFree(s, e)) continue;
+      out.push({ start: s, end: e, type: 'AGE', priority: 70, reason: 'residual-age90-after-name', text: pm[1], entityKey: 'AGE:' + pm[1] });
+      for (let i = s; i < e; i++) mask[i] = 1;
+    }
+
+    // ---- 5B2c. Dotted initials ("O.V.", "J. R.") — names unless a known dotted abbreviation
+    const reDotInit = /(?<![A-Za-z.])([A-Z])\.[ \t]?([A-Z])\.(?:[ \t]?([A-Z])\.)?(?![A-Za-z])/g;
+    const DOTTED_OK = /^(?:US|UK|AM|PM|MD|DO|NP|PA|RN|OD|OS|OU|PO|IV|IM|DC|NG|ER|ED|OR|BID|TID|QID|QD|QOD|QHS|PRN|NPO|ICU|DNR|DNI|AKA|BKA|EKG|ECG|LV|RV|GI|GU|UA|UTI|CT|VS|ID|IR|ENT|OB|PT|OT|SW|CM|VA|BP|HR|RR|LA|RA|DOB|DOA|ETA|RSVP|USA|NYC|LLC|INC|PC)$/;
+    while ((pm = reDotInit.exec(text)) !== null) {
+      const letters = (pm[1] || '') + (pm[2] || '') + (pm[3] || '');
+      if (DOTTED_OK.test(letters)) continue;
+      const s = pm.index, e = s + pm[0].length;
+      if (!isFree(s, e)) continue;
+      out.push({ start: s, end: e, type: 'NAME', priority: 70, reason: 'residual-dotted-initials', text: pm[0], entityKey: 'NAME:' + letters });
+      for (let i = s; i < e; i++) { mask[i] = 1; nameSpanAt[i] = 1; }
+    }
+
+    // ---- 5B2d. Streets without a house number ("on 5th ave", "e 7th st", "Atlantic Ave", "sw 8th st")
+    const reStreetNoNum = /\b(?:(?:[NSEW]|NE|NW|SE|SW|ne|nw|se|sw|north|south|east|west|North|South|East|West)[ \t]+)?(?:\d{1,3}(?:st|nd|rd|th)|[A-Z][a-z]{2,}(?:[ \t]+[A-Z][a-z]{2,})?)[ \t]+(?:[Ss]t(?:reet)?|[Aa]ve(?:nue)?|[Rr]d|[Rr]oad|[Bb]lvd|[Bb]oulevard|[Dd]r(?:ive)?|[Ll]n|[Ll]ane|[Cc]t|[Cc]ourt|[Pp]kwy|[Pp]arkway|[Hh]wy|[Hh]ighway|[Tt]er(?:race)?|[Cc]ir(?:cle)?|[Pp]l(?:ace)?|[Ww]ay|[Tt]rl|[Tt]rail)\b\.?/g;
+    while ((pm = reStreetNoNum.exec(text)) !== null) {
+      const s = pm.index, e = s + pm[0].length;
+      if (!isFree(s, e)) continue;
+      const words = pm[0].split(/[ \t]+/);
+      // "Dr Smith"/"St Mary" style titles are handled elsewhere; require ordinal or a capitalized non-clinical street word
+      if (!/\d/.test(pm[0])) {
+        const w0 = fold(words[words.length - 2] || '');
+        if (MEDICAL_SAFE_WORDS.has(w0) || COMMON_NON_NAME_CAPS.has(w0) || lex.med.has(w0)) continue;
+        if (/^(?:Dr|St|Ct|Pl)\.?$/i.test(words[words.length - 1]) && !/(?:^|\b)(?:on|at|off|from|near|to)[ \t]+$/i.test(text.slice(Math.max(0, s - 6), s))) continue;
+      }
+      out.push({ start: s, end: e, type: 'ADDRESS', priority: 70, reason: 'residual-street-nonum', text: pm[0], entityKey: 'ADDRESS:' + fold(pm[0]) });
+      for (let i = s; i < e; i++) mask[i] = 1;
+    }
+    // Spanish written dates ("3 de mayo 2026", "el 14 de diciembre")
+    const reEsDate = /\b\d{1,2}[ \t]+de[ \t]+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:[ \t]+(?:de[ \t]+|del[ \t]+)?(?:19|20)\d{2})?\b/gi;
+    while ((pm = reEsDate.exec(text)) !== null) {
+      const s = pm.index, e = s + pm[0].length;
+      if (!isFree(s, e)) continue;
+      out.push({ start: s, end: e, type: 'DATE', priority: 70, reason: 'residual-es-date', text: pm[0], entityKey: 'DATE:' + fold(pm[0]) });
+      for (let i = s; i < e; i++) mask[i] = 1;
+    }
+    // Store numbers of pharmacy/retail chains ("CVS 2219", "Walgreens #4471") and the chain name itself
+    const reChain = /\b(?:CVS|cvs|Walgreens|walgreens|Rite[ \t]+Aid|rite[ \t]+aid|Publix|publix|Walmart|walmart|Winn[ -]Dixie|winn[ -]dixie|Costco|costco|Kroger|kroger|Lowe['’]?s|lowe['’]?s|lowes|Home[ \t]+Depot|home[ \t]+depot|Navarro|navarro|Sedano['’]?s|sedanos)(?:[ \t]*(?:Pharmacy|pharmacy|store|Store))?(?:[ \t]*#?[ \t]*\d{2,6})?\b/g;
+    while ((pm = reChain.exec(text)) !== null) {
+      const s = pm.index, e = s + pm[0].length;
+      if (!isFree(s, e)) continue;
+      out.push({ start: s, end: e, type: 'FACILITY', priority: 70, reason: 'residual-retail-chain', text: pm[0], entityKey: 'FACILITY:' + fold(pm[0]) });
+      for (let i = s; i < e; i++) mask[i] = 1;
+    }
+
+    // Spelled-out ages 90+ ("ninety-two year old", "age ninety", "one hundred years old")
+    const reAgeWords = /\b(ninety(?:[- ](?:one|two|three|four|five|six|seven|eight|nine))?|one[ \t]+hundred(?:[ \t]+(?:and[ \t]+)?(?:one|two|three|four|five|six|seven|eight|nine|ten))?|(?:noventa|cien)(?:[ \t]+y[ \t]+\w+)?)(?=[ \t-]*(?:years?|yrs?|yo|y\/o|a[ñn]os)\b)|\b(?:age[d]?|edad)[ \t:]+(ninety(?:[- ](?:one|two|three|four|five|six|seven|eight|nine))?|one[ \t]+hundred)\b/gi;
+    while ((pm = reAgeWords.exec(text)) !== null) {
+      const val = pm[1] || pm[2];
+      const s = pm.index + pm[0].lastIndexOf(val), e = s + val.length;
+      if (!isFree(s, e)) continue;
+      out.push({ start: s, end: e, type: 'AGE', priority: 70, reason: 'residual-age90-words', text: val, entityKey: 'AGE:' + fold(val) });
+      for (let i = s; i < e; i++) mask[i] = 1;
+    }
+
+    // ---- 5B3. Bare month/day ("11/30", "12/05"): a date unless it is clearly a clinical ratio (5/5, 3/6, BP, Entresto 49/51)
+    const reMD = /(?<![\d\/.])(\d{1,2})\/(\d{1,2})(?![\d\/])/g;
+    while ((pm = reMD.exec(text)) !== null) {
+      const s = pm.index, e = s + pm[0].length;
+      if (!isFree(s, e)) continue;
+      if (!validMonthDay(pm[1], pm[2])) continue;
+      const prevW = (text.slice(Math.max(0, s - 24), s).match(/([A-Za-z\/]+)[ \t:]*$/) || [])[1] || '';
+      const nextW = (text.slice(e, e + 24).match(/^[ \t]*([A-Za-z]+)/) || [])[1] || '';
+      const dateCue = /^(?:on|seen|since|from|admitted|adm|dc|d\/c|discharged|f\/u|fu|scheduled|until|by|last|next|due|through|thru|starting|started|dated|date|visit|appt|appointment|surgery|procedure|cath|echo|tte|tee|ct|mri|cxr|labs?|el|del|desde|hasta|dob|born|died|expired|before|after|of)$/i;
+      if (!dateCue.test(prevW)) {
+        const RATIO_WORDS = /^(?:pulses?|dtrs?|reflexes|bcx|bcxs|cultures?|bottles?|sets?|criteria|sirs|qsofa|meets|met|lobes?|vessels?|views?|strength|grip|motor|power|beats?|positive|negative|pos|neg|bilaterally|bilateral|symmetric|symmetrical|throughout|scale|score)$/i;
+        // only words that take a count ratio ("pulses 2/4", "2/2 bottles", "2/3 criteria"); general clinical words
+        // before a date ("s/p chole 11/30", "ER 12/05") must NOT turn a date into a ratio
+        const clin = (w) => !!w && RATIO_WORDS.test(w);
+        if (clin(prevW) || clin(nextW)) continue;
+      }
+      if (!dateCue.test(prevW) && isClinicalFractionContext(text, s, e)) continue;
+      out.push({ start: s, end: e, type: 'DATE', priority: 70, reason: 'residual-month-day', text: pm[0], entityKey: 'DATE:' + pm[0] });
+      for (let i = s; i < e; i++) mask[i] = 1;
+    }
+
+    // ---- 5C. Word tokens
+    const reTok = /[A-Za-zÀ-ɏḀ-ỿ]+(?:['’][A-Za-zÀ-ɏḀ-ỿ]+)*/g;
+    const toks = [];
+    while ((pm = reTok.exec(text)) !== null) {
+      const s = pm.index, e = s + pm[0].length;
+      toks.push({ s, e, raw: pm[0], free: isFree(s, e), cls: 'keep', why: '' });
+    }
+
+    const sentenceStartAt = (s) => {
+      const before = text.slice(Math.max(0, s - 4), s);
+      return s === 0 || /(?:^|[\r\n]|[.!?:;•|*>\-][ \t]*|\(\s*)$/.test(before) || /[\r\n][ \t]*$/.test(text.slice(Math.max(0, s - 12), s));
+    };
+
+    for (let i = 0; i < toks.length; i++) {
+      const t = toks[i];
+      if (!t.free) continue;
+      const raw = t.raw;
+      const wAp = fold(raw);
+      const base = wAp.replace(/['’]s$/, '');
+      const plain = base.replace(/['’]/g, '');
+      if (allow.has(wAp) || allow.has(base) || allow.has(plain)) continue;
+      const letters = plain.replace(/[^a-z]/g, '').length;
+      if (letters <= 1) continue; // single letters / initials handled in 5D
+      const isAllCaps = raw === raw.toUpperCase() && /[A-Z]/.test(raw);
+      const isCap = /^[A-ZÀ-Þ]/.test(raw);
+      const nameHit = isNameWord(base) || isNameWord(plain);
+      let med = lexHasWithStems(lex.med, plain) || MEDICAL_SAFE_WORDS.has(plain) || EPONYM_PROTECTED_SINGLES.has(plain) || EPONYM_FOLLOW_NOUNS.has(plain);
+      if (!med && !nameHit && plain.length >= 5) med = spanishClinicalVariants(plain).some(x => lex.med.has(x) || lexHasWithStems(lex.med, x));
+      if (!med && !nameHit && plain.length >= 6 && medMorphKnown(lex, plain) && !(isCap && lex.enx.has(plain))) {
+        // capitalized prefix+word compounds ("Overbeck") are only trusted when the remainder is clinical
+        const pmx = plain.match(MED_PREFIX_RE);
+        med = !isCap || MED_SUFFIX_RE.test(plain) || (pmx && (lex.med.has(plain.slice(pmx[0].length)) || lexHasWithStems(lex.med, plain.slice(pmx[0].length))));
+      }
+      const en = lexHasWithStems(lex.en, plain) || COMMON_NON_NAME_CAPS.has(plain);
+      const known = med || en;
+      t.known = known;
+      t.med = med;
+      t.epo = EPONYM_PROTECTED_SINGLES.has(plain);
+
+      if (isAllCaps && plain.length <= 3 && !med) {
+        const prevT = toks[i - 1];
+        if (prevT && /^(?:pt|patient|mr|mrs|ms|miss|mx|dr|rn|np|pa)\.?$/i.test(prevT.raw) && /^\.?[ \t:]{1,3}$/.test(text.slice(prevT.e, t.s))) {
+          t.cls = 'name'; t.why = 'residual-initials'; continue;
+        }
+      }
+      if (isAllCaps && !nameHit) {
+        if (known) continue;
+        // Unknown ALL-CAPS: short tokens are abbreviations (HFrEF, TAVR, CABG); longer ones must be known
+        if (plain.length <= 4) continue;
+        if (plain.length <= 7 && !/[aeiouy]/.test(plain)) continue;
+        t.cls = 'unknown'; t.why = 'residual-unknown-caps';
+        continue;
+      }
+      // Mixed-case abbreviations like HFrEF, BiPAP, NTproBNP: keep if they look like abbreviations, not names
+      if (!isAllCaps && /[A-Z]/.test(raw.slice(1)) && !/['’]/.test(raw) && !/^(?:Mc|Mac|De|Di|La|Le|Van|Von|O)[A-Z]/.test(raw) && !nameHit) {
+        if (known || plain.length <= 6) continue;
+      }
+      if (med && !nameHit) continue;
+      if (nameHit && !known) { t.cls = 'name'; t.why = 'residual-name-lexicon'; continue; }
+      if (isCap && plain.length >= 4 && !med && !nameHit && lex.enx.has(plain) && !RESIDUAL_STOP.has(plain) && !COMMON_NON_NAME_CAPS.has(plain) && !(sentenceStartAt(t.s) && plain.length <= 4)) {
+        // Frequent modern words missing from the core dictionary are mostly proper nouns when capitalized
+        // (Johannesburg, Toronto, Facebook): fail closed.
+        t.cls = 'unknown'; t.why = 'residual-proper-noun'; continue;
+      }
+      if (nameHit && known) { t.cls = 'overlap'; continue; }
+      if (known) continue;
+      // Unknown word (not English, not clinical, not a known name)
+      if (!isCap && plain.length <= 3) continue;   // lowercase shorthand: hx, abx, sx, c/o pieces
+      if (isCap && plain.length <= 2) continue;
+      t.cls = 'unknown'; t.why = 'residual-unknown-word';
+    }
+
+    // Context resolution for overlap tokens (dictionary words that are also names) and initials
+    const gapIsJoin = (a, b) => /^[ \t]*(?:[-–][ \t]*|,[ \t]+|[ \t]+)?$/.test(text.slice(a.e, b.s)) && text.slice(a.e, b.s).length <= 3 && !/[\r\n]/.test(text.slice(a.e, b.s));
+    const isRedactedTok = (t) => !t.free ? (nameSpanAt[t.s] === 1) : (t.cls === 'name' || t.cls === 'unknown' || t.cls === 'ctxname');
+    const isNameTok = (t) => !t.free ? (nameSpanAt[t.s] === 1) : (t.cls === 'name' || t.cls === 'ctxname');
+    const prevWord = (i) => (i > 0 ? toks[i - 1] : null);
+    const cueBefore = (i) => {
+      // up to two words back: "his wife Rose", "spoke w/ daughter maria", "per Dr. White"
+      for (let k = 1; k <= 2; k++) {
+        const p = toks[i - k];
+        if (!p) return null;
+        const gap = text.slice(p.e, (toks[i - k + 1] || toks[i]).s);
+        if (/[\r\n]/.test(gap) || gap.length > 4) return null;
+        const pf = fold(p.raw).replace(/['’]s$/, '');
+        if (RESIDUAL_PERSON_CUES.has(pf)) return pf;
+        if (k === 1 && !/^(?:his|her|their|the|w|our)$/.test(pf)) return null;
+      }
+      return null;
+    };
+    let changed = true, guard = 0;
+    while (changed && guard++ < 6) {
+      changed = false;
+      for (let i = 0; i < toks.length; i++) {
+        const t = toks[i];
+        if (!t.free || t.cls !== 'overlap') continue;
+        const f = fold(t.raw).replace(/['’]s$/, '');
+        const isCap = /^[A-ZÀ-Þ]/.test(t.raw);
+        const prev = toks[i - 1], next = toks[i + 1];
+        let hit = '';
+        const adjOk = (o) => isCap ? isRedactedTok(o) : (isNameTok(o) && !RESIDUAL_STOP.has(f));
+        if (prev && gapIsJoin(prev, t) && adjOk(prev)) hit = 'residual-adjacent-name';
+        else if (next && gapIsJoin(t, next) && adjOk(next)) hit = 'residual-adjacent-name';
+        if (!hit && isCap && !t.med && !t.epo && !sentenceStartAt(t.s) && !AMBIGUOUS_FIRST_NAMES.has(f) && prev && gapIsJoin(prev, t) && /^(?:for|with|w|covering|cc|paged|texted|messaged|emailed|thanks|thank)$/i.test(prev.raw)) hit = 'residual-weak-cue-name';
+        if (!hit) {
+          const cue = cueBefore(i);
+          if (cue && (isCap ? true : (RESIDUAL_FAMILY_CUES.has(cue) && !RESIDUAL_STOP.has(f)))) hit = 'residual-cue-name';
+        }
+        if (!hit && isCap && !sentenceStartAt(t.s) && next && gapIsJoin(t, next) && next.free && next.cls === 'overlap' && /^[A-Z]/.test(next.raw)) {
+          // "Rose Baker" mid-sentence: two capitalized name-lexicon words in a row
+          const nf = fold(next.raw).replace(/['’]s$/, '');
+          if ((FIRST_NAMES.has(f) || AMBIGUOUS_FIRST_NAMES.has(f)) && LAST_NAMES.has(nf) && !isFollowedByEponymNoun(text, next.e)) hit = 'residual-cap-pair';
+        }
+        if (!hit && isCap) {
+          const rawNoPoss = t.raw.replace(/['’]s$/i, '');
+          const afterTok = text.slice(t.e, t.e + 60);
+          if (/['’]s$/i.test(t.raw) && !isFollowedByEponymNoun(text, t.s + rawNoPoss.length) && (!t.epo || /^[ \t]+(?:wife|husband|spouse|partner|son|daughter|mother|mom|father|dad|sister|brother|family|kids|children|grandson|granddaughter|caregiver|friend|number|phone|cell|mobile|pager|clinic|office|house|home|apartment|address|email|car|insurance|pcp|doctor|nurse|boss|work|job|employer)\b/i.test(afterTok))) hit = 'residual-possessive-name';
+          else if (/^[ \t]*(?:\(|,)[ \t]*(?:night[ \t]+|day[ \t]+|charge[ \t]+|primary[ \t]+|bedside[ \t]+)?(?:RN|LPN|NP|PA|CNA|MD|DO|PT|OT|SLP|RT|SW|CM|case[ \t]+m|nurse|attending|resident|fellow|intern|son|daughter|wife|husband|sister|brother|mother|father|friend|neighbou?r|hija|hijo|esposa|esposo|hermana|hermano|madre|padre|mama|papa|nieta|nieto|sobrina|sobrino|tia|tio|abuela|abuelo|prima|primo|vecina|vecino|amiga|amigo)\b/i.test(afterTok)) hit = 'residual-role-name';
+          else if (/^[ \t]+(?:says|said|states|stated|reports|reported|agrees|agreed|wants|wanted|asked|asks|called|calls|confirms|confirmed|declines|declined|refuses|refused|feels|felt|thinks|prefers|requests|requested|understands|notes|noted|has|will[ \t]+(?:call|visit|come|bring|cover|follow)|is[ \t]+(?:aware|here|at[ \t]+(?:the[ \t]+)?bedside|the[ \t]+(?:HCP|POA|proxy|NOK|contact)))\b/.test(afterTok)) hit = 'residual-speaker-name';
+          else if (/^[ \t]+family\b/i.test(afterTok)) hit = 'residual-family-name';
+          else if (!t.med && !t.epo && !AMBIGUOUS_FIRST_NAMES.has(f) && (FIRST_NAMES.has(f) || LAST_NAMES.has(f)) && /^[ \t]+(?:was|is|remains|appears|appeared|seems|denies|denied|endorses|complains|tolerating|tolerated|covering|covers|slept|ate|walked|ambulated|presented|presents|underwent|received|returned|returns|arrived|signed|paged|texted)\b/.test(afterTok)) hit = 'residual-subject-name';
+          else if (/^[ \t]*,?[ \t]+\d{1,3}[ \t]*(?:[MF]|yo|y\/o|yM|yF)\b/.test(afterTok) && !t.med) hit = 'residual-agesex-name';
+          else if (/\([ \t]*$/.test(text.slice(Math.max(0, t.s - 3), t.s)) && /^[ \t]*\)/.test(afterTok)) {
+            // nickname in parentheses right after a name: "Alejandro Ruiz (Ale)"
+            const pIdx = text.lastIndexOf('(', t.s) - 1;
+            let q = pIdx; while (q >= 0 && /[ \t]/.test(text[q])) q--;
+            if (q >= 0 && nameSpanAt[q]) hit = 'residual-nickname';
+          }
+          if (!hit) {
+            const beforeTok = text.slice(Math.max(0, t.s - 24), t.s);
+            if (!t.med && /\b(?:lives?|living|resides?|residing|moved|visiting|born|relocated|vive|reside)[ \t]+(?:in|from|near|en|at)[ \t]+$|\bfrom[ \t]+$/i.test(beforeTok)) hit = 'residual-location-cue';
+          }
+        }
+        if (hit && (t.med || t.epo) && isFollowedByEponymNoun(text, t.s + t.raw.replace(/['’]s$/i, '').length)) hit = '';
+        if (hit) { t.cls = 'ctxname'; t.why = hit; changed = true; if (next && next.free && next.cls === 'overlap' && hit === 'residual-cap-pair') { next.cls = 'ctxname'; next.why = hit; } }
+      }
+    }
+    // ---- 5C1b. Strong patterns that override dictionary words (Titlecase only)
+    const tokAt = new Map(); toks.forEach((t, i) => tokAt.set(t.s, i));
+    const markTok = (s, why) => { const i = tokAt.get(s); if (i === undefined) return; const t = toks[i]; if (t.free && (t.cls === 'keep' || t.cls === 'overlap')) { t.cls = 'ctxname'; t.why = why; } };
+    // "Gerber, Ana 49F" / "Lane, Joy M 71F" sign-out rows
+    const reLastFirstAge = /\b([A-Z][a-z\u00C0-\u024F'’-]+),[ \t]+([A-Z][a-z\u00C0-\u024F'’-]+)(?:[ \t]+([A-Z])\.?)?[ \t]+\d{1,3}[ \t]*(?:[MF]|yo|y\/o)\b/g;
+    while ((pm = reLastFirstAge.exec(text)) !== null) {
+      const f1 = fold(pm[1]), f2 = fold(pm[2]);
+      if ((MEDICAL_SAFE_WORDS.has(f1) || COMMON_NON_NAME_CAPS.has(f1)) && !isNameWord(f1)) continue;
+      if (lex.med.has(f1) && lex.med.has(f2) && !isNameWord(f1) && !isNameWord(f2)) continue;
+      markTok(pm.index, 'residual-last-first-age');
+      markTok(pm.index + pm[0].indexOf(pm[2], pm[1].length), 'residual-last-first-age');
+    }
+    toks.forEach((t, i) => {
+      if (!t.free || !(t.cls === 'keep' || t.cls === 'overlap') || !t.known || !/^[A-Z][a-z\u00C0-\u024F'’]+$/.test(t.raw)) return;
+      const afterTok = text.slice(t.e, t.e + 30);
+      const beforeTok = text.slice(Math.max(0, t.s - 24), t.s);
+      if (/^[ \t]*,?[ \t]+\d{1,3}[ \t]*(?:[MF]|yo|y\/o|yM|yF)\b/.test(afterTok) && !sentenceStartAt(t.s) && i > 0 && toks[i - 1] && isNameTok(toks[i - 1]) && gapIsJoin(toks[i - 1], t)) {
+        t.cls = 'ctxname'; t.why = 'residual-agesex-name';
+      } else if (/\([ \t]*$/.test(beforeTok) && /^[ \t]*\)/.test(afterTok)) {
+        let q = text.lastIndexOf('(', t.s) - 1; while (q >= 0 && /[ \t]/.test(text[q])) q--;
+        if (q >= 0 && nameSpanAt[q]) { t.cls = 'ctxname'; t.why = 'residual-nickname'; }
+      } else if (/\b(?:lives?|living|resides?|residing|moved|visiting|born|relocated|vive|reside|grew[ \t]+up)[ \t]+(?:in|from|near|en|at)[ \t]+$/i.test(beforeTok) || /^[ \t]+(?:county|parish|township|city|town|village)\b/i.test(afterTok)) {
+        // strong place cues win even over clinical-list words ("lives in Glasgow", "moved from Addison", "Graves county")
+        t.cls = 'ctxname'; t.why = 'residual-location-cue';
+      } else if (!t.med && !sentenceStartAt(t.s) && /\b(?:at|from|to|in)[ \t]+$/.test(beforeTok)) {
+        // "s/p CABG at Baptist", "transferred from Mercy", "lives in Buffalo": a capitalized ordinary word
+        // right after a place preposition is a place name (facility/city).
+        const fw = fold(t.raw);
+        if (!COMMON_NON_NAME_CAPS.has(fw) && !NON_PERSON_DEPT_WORDS.has(fw) && !MEDICAL_SAFE_WORDS.has(fw)) { t.cls = 'ctxname'; t.why = 'residual-location-cue'; }
+      }
+    });
+    // City words right before a state abbreviation ("Window Rock AZ", "Coral Gables, FL 33134")
+    const STATE_SAFE_CTX = /^(?:IN|OR|ME|MD|PA|CO|MS|OK|DE|HI|ID|LA|MA|AL|GA|MO|NE|SC|OH|AR|CT|VA|WA)$/; // also clinical abbreviations
+    const reCitySt = /\b((?:[A-Z][a-z\u00C0-\u024F'’]+[ \t]+){0,2}[A-Z][a-z\u00C0-\u024F'’]+),?[ \t]+([A-Z]{2})(?=[ \t]*(?:\d{5}|[.,;)]|$|\[))/gm;
+    while ((pm = reCitySt.exec(text)) !== null) {
+      if (!US_STATES.has(fold(pm[2]))) continue;
+      const zipFollows = /^[ \t]*\d{5}/.test(text.slice(pm.index + pm[0].length, pm.index + pm[0].length + 8)) || /^[ \t]*\[ADDRESS\]/.test(text.slice(pm.index + pm[0].length));
+      if (STATE_SAFE_CTX.test(pm[2]) && !zipFollows && !/,[ \t]+[A-Z]{2}$/.test(pm[0])) continue;
+      const words = pm[1].split(/[ \t]+/);
+      let off = pm.index;
+      words.forEach(w => {
+        const ws = text.indexOf(w, off); off = ws + w.length;
+        const fw = fold(w);
+        if (COMMON_NON_NAME_CAPS.has(fw) || MEDICAL_SAFE_WORDS.has(fw) || lex.med.has(fw)) return;
+        const ti = tokAt.get(ws);
+        if (ti !== undefined && toks[ti].free) { toks[ti].cls = 'ctxname'; toks[ti].why = 'residual-location-cue'; }
+      });
+    }
+    // Capitalized word right after an address span ("Lives [ADDRESS] Plantation") and ZIPs after a place
+    toks.forEach((t, i) => {
+      if (!t.free || !/^[A-Z][a-z]+$/.test(t.raw) || t.med) return;
+      const before = text.slice(Math.max(0, t.s - 4), t.s);
+      let q = t.s - 1; while (q >= 0 && /[ \t,]/.test(text[q])) q--;
+      if (q >= 0 && mask[q] && spans.some(sp => sp.type === 'ADDRESS' && sp.end === q + 1) && /^[ \t,]*$/.test(text.slice(q + 1, t.s)) && before.length) {
+        t.cls = 'ctxname'; t.why = 'residual-location-cue';
+      }
+    });
+    // lowercase dictation "chase sterling 52 yo m", "pt tyrone banks 49 yo"
+    const reLowerNameAge = /(?:^|[.;|\n]\s*|\b(?:pt|patient|mr|mrs|ms)\s+)([a-z]{2,})\s+([a-z]{2,})(?:\s+[a-z]\.?)?\s+\d{1,3}\s*(?:yo|y\/o|y\.o\.|yr|m|f)\b/g;
+    while ((pm = reLowerNameAge.exec(text)) !== null) {
+      const a = pm[1], b = pm[2];
+      if (!(isNameWord(a) || isNameWord(b))) continue;
+      if (lex.med.has(a) || lex.med.has(b) || RESIDUAL_STOP.has(a) || RESIDUAL_STOP.has(b)) continue;
+      const ia = pm.index + pm[0].indexOf(a + ' ' ) ; const ib = text.indexOf(b, ia + a.length);
+      markTok(ia, 'residual-lower-name-age'); markTok(ib, 'residual-lower-name-age');
+    }
+    // ---- 5C2. Residual co-reference: a word once read as a name is a name everywhere in this note
+    const nameForms = new Map();
+    toks.forEach(t => {
+      if (!t.free || !(t.cls === 'name' || t.cls === 'ctxname')) return;
+      const f = fold(t.raw).replace(/['’]s$/, '');
+      const rec = nameForms.get(f) || { cap: false, low: false };
+      if (/^[A-Z\u00C0-\u00DE]/.test(t.raw)) rec.cap = true; else rec.low = true;
+      nameForms.set(f, rec);
+    });
+    if (nameForms.size) {
+      toks.forEach(t => {
+        if (!t.free || !(t.cls === 'overlap' || (t.cls === 'keep' && /^[A-Z]/.test(t.raw)))) return;
+        const f = fold(t.raw).replace(/['’]s$/, '');
+        const rec = nameForms.get(f);
+        if (rec && t.cls === 'keep' && !rec.cap) return;
+        if (!rec) return;
+        const isCapT = /^[A-Z\u00C0-\u00DE]/.test(t.raw);
+        if ((isCapT && (rec.cap || rec.low)) || (!isCapT && rec.low && !RESIDUAL_STOP.has(f))) {
+          if (!((t.med || t.epo) && isFollowedByEponymNoun(text, t.s + t.raw.replace(/['’]s$/i, '').length))) { t.cls = 'ctxname'; t.why = 'residual-coref'; }
+        }
+      });
+    }
+    // ---- 5C3. Named facilities by trailing type word ("Pacific Gardens SNF", "Methodist ED", "Sunrise Manor")
+    const FAC_TAIL_LOWER = /^(?:snf|alf|ltach|manor|gardens|nursing|rehab|hospital|pharmacy|church|iglesia|school|clinic|hospice|village|lodge|estates|terrace)$/;
+    for (let i = 1; i < toks.length; i++) {
+      const tail = toks[i];
+      if (!FAC_TAIL_LOWER.test(tail.raw) || !tail.free) continue;
+      const p1 = toks[i - 1];
+      if (!p1 || !p1.free || !/^[a-z]+$/.test(p1.raw) || !gapIsJoin(p1, tail) || / ,/.test(text.slice(p1.e, tail.s))) continue;
+      const pf = fold(p1.raw);
+      if (RESIDUAL_STOP.has(pf) || NON_PERSON_DEPT_WORDS.has(pf) || MEDICAL_SAFE_WORDS.has(pf) || lex.med.has(pf) || /^(?:nursing|rehab|the|a|an|to|from|at|in|of|home|primary|urgent|surgical|medical|community|general|regional|memorial|children|dialysis|wound|cancer|heart|private|public|local|nearby|her|his|their|our|my|your)$/.test(pf)) continue;
+      let first = i - 1;
+      const p2 = toks[i - 2];
+      if (p2 && p2.free && /^[a-z]+$/.test(p2.raw) && gapIsJoin(p2, p1) && !RESIDUAL_STOP.has(fold(p2.raw)) && !/^(?:from|to|at|in|on|via|per|the|a|an|her|his|their|our)$/.test(p2.raw) && !lex.med.has(fold(p2.raw))) first = i - 2;
+      const s = toks[first].s, e = tail.e;
+      out.push({ start: s, end: e, type: 'FACILITY', priority: 62, reason: 'residual-facility-lower', text: text.slice(s, e), entityKey: 'FACILITY:' + fold(text.slice(s, e)) });
+      for (let k = first; k <= i; k++) toks[k].free = false;
+      for (let k = s; k < e; k++) mask[k] = 1;
+    }
+    const FAC_TAIL = /^(?:SNF|ALF|LTAC|LTACH|IRF|Manor|Gardens?|Village|Pavilion|Nursing|Rehab|Rehabilitation|Hospital|Clinic|Hospice|Center|Centre|ED|ER|Medical|Health|Healthcare|Living|Care|Home|House|Place|Lodge|Terrace|Court|Estates|Pointe|Commons|Towers|Residences?|Pharmacy|Church|School|College|University|Academy|Elementary|Institute)$/;
+    for (let i = 1; i < toks.length; i++) {
+      const tail = toks[i];
+      if (!FAC_TAIL.test(tail.raw)) continue;
+      let j = i - 1, first = -1, qualifies = false;
+      while (j >= 0) {
+        const pj = toks[j];
+        const gap = text.slice(pj.e, toks[j + 1].s);
+        if (/[\r\n]/.test(gap) || gap.length > 3 || !/^[ \t&.'’-]*$/.test(gap)) break;
+        if (!(/^[A-Z][a-z\u00C0-\u024F'’]+$/.test(pj.raw) || /^(?:St|Mt|of|the|de|del|la)$/.test(pj.raw) || FAC_TAIL.test(pj.raw))) break;
+        const pf = fold(pj.raw).replace(/['’]s$/, '');
+        if (j < i - 1 && sentenceStartAt(pj.s) && COMMON_NON_NAME_CAPS.has(pf)) break;
+        if (/^(?:from|to|at|in|on|via|per|transferred|admitted|discharged|seen|the)$/i.test(pj.raw) && j === i - 1) break;
+        if (/^(?:from|to|at|in|on|via|per|transferred|admitted|discharged|seen)$/i.test(pj.raw)) break;
+        if (!FAC_TAIL.test(pj.raw) && !/^(?:St|Mt|of|the|de|del|la)$/.test(pj.raw) && !NON_PERSON_DEPT_WORDS.has(pf) && !MEDICAL_SAFE_WORDS.has(pf) && !COMMON_NON_NAME_CAPS.has(pf) && !lex.med.has(pf)) qualifies = true;
+        first = j;
+        j--;
+      }
+      if (first < 0 || !qualifies) continue;
+      while (first < i && /^(?:of|the|de|del|la)$/.test(toks[first].raw)) first++;
+      const s = toks[first].s, e = tail.e;
+      let blocked = false;
+      for (let k = s; k < e; k++) if (mask[k] && !nameSpanAt[k]) { blocked = true; break; }
+      if (blocked) continue;
+      out.push({ start: s, end: e, type: 'FACILITY', priority: 62, reason: 'residual-facility-tail', text: text.slice(s, e), entityKey: 'FACILITY:' + fold(text.slice(s, e)) });
+      for (let k = first; k <= i; k++) toks[k].free = false;
+      for (let k = s; k < e; k++) mask[k] = 1;
+    }
+
+    // ---- 5D. Initials adjacent to a redacted name ("J. Smith", "Smith, J.", "R Patel")
+    for (let i = 0; i < toks.length; i++) {
+      const t = toks[i];
+      if (!t.free || t.cls !== 'keep' || !/^[A-Z]$/.test(t.raw)) continue;
+      if (t.s > 0 && /[0-9]/.test(text[t.s - 1])) continue; // "67M", "2L", "4F" are age/sex or units, never initials
+      const prev = toks[i - 1], next = toks[i + 1];
+      const nearNext = next && /^\.?[ \t]+$/.test(text.slice(t.e, next.s)) && isRedactedTok(next);
+      const nearPrev = prev && /^,?[ \t]+$/.test(text.slice(prev.e, t.s)) && isRedactedTok(prev);
+      if (nearNext || nearPrev) {
+        t.cls = 'ctxname'; t.why = 'residual-initial';
+        if (text[t.e] === '.') t.e += 1;
+      }
+    }
+
+    toks.forEach(t => {
+      if (!t.free) return;
+      if (t.cls === 'ctxname' && t.why === 'residual-location-cue') {
+        out.push({ start: t.s, end: t.e, type: 'LOCATION', priority: 60, reason: t.why, text: text.slice(t.s, t.e), entityKey: 'LOCATION:' + fold(text.slice(t.s, t.e)) });
+      } else if (t.cls === 'name' || t.cls === 'ctxname') {
+        out.push({ start: t.s, end: t.e, type: 'NAME', priority: 60, reason: t.why, text: text.slice(t.s, t.e), entityKey: 'NAME:' + fold(text.slice(t.s, t.e)).replace(/['’]s$/, '') });
+      } else if (t.cls === 'unknown') {
+        out.push({ start: t.s, end: t.e, type: 'REDACTED', priority: 60, reason: t.why, text: text.slice(t.s, t.e), entityKey: 'REDACTED:' + fold(text.slice(t.s, t.e)).replace(/['’]s$/, '') });
+      }
+    });
+    // 5-digit ZIP immediately after a place we just redacted ("vive en Kendall 33183")
+    const placeEnds = new Set(out.filter(o => o.type === 'LOCATION' || o.type === 'ADDRESS' || o.type === 'FACILITY' || o.type === 'NAME' || o.type === 'REDACTED').map(o => o.end));
+    spans.forEach(sp => { if (sp.type === 'LOCATION' || sp.type === 'ADDRESS') placeEnds.add(sp.end); });
+    const reZip5 = /(?<![\d-])\d{5}(?:-\d{4})?(?![\d-])/g;
+    while ((pm = reZip5.exec(text)) !== null) {
+      const s = pm.index, e = s + pm[0].length;
+      if (!isFree(s, e)) continue;
+      let q = s - 1; while (q >= 0 && /[ \t,]/.test(text[q])) q--;
+      if (q < 0 || !placeEnds.has(q + 1)) continue;
+      out.push({ start: s, end: e, type: 'ADDRESS', priority: 70, reason: 'residual-zip-after-place', text: pm[0], entityKey: 'ADDRESS:' + pm[0] });
+    }
+    if (opts.debug) opts.debug.tokens = toks.map(t => ({ raw: t.raw, cls: t.cls, why: t.why, free: t.free }));
+    return out;
   }
 
   // ---------------- Multi-Pass Deterministic PHI Scanner ----------------
@@ -344,7 +953,7 @@
       const val = m[2];
       // Do not scrub clinical words that accidentally follow "Visit" or "Group" unless they contain digits or look like an ID
       const lblLower = m[1].toLowerCase();
-      if (/^(?:visit|group|account|chart|episode|serial)/.test(lblLower) && !/\d/.test(val)) continue;
+      if (!/\d/.test(val)) continue; // a real identifier value always carries digits ("License plate", "Medicaid pending" are not IDs)
       if (/^(?:mrn|fin|csn|har|npi|dea|vin|udi|s\/n)$/i.test(lblLower) && !/\d/.test(val) && val.length < 5) continue;
       const valStart = m.index + m[0].lastIndexOf(val);
       pushSpan(valStart, valStart + val.length, 'MRN', 95, 'id-labeled:' + m[1].trim());
@@ -562,6 +1171,12 @@
       pushSpan(valStart, valEnd, 'DATE', 86, 'date-short-delim', 'DATE:' + m[1]);
     }
 
+    // 3F. Holidays used as dates ("on Thanksgiving", "Christmas Eve", "Nochebuena")
+    const reHoliday = /\b(?:Christmas(?:[ \t]+(?:Eve|Day))?|Xmas|Thanksgiving(?:[ \t]+Day)?|Easter(?:[ \t]+Sunday)?|Good[ \t]+Friday|Halloween|New[ \t]+Year['’]?s(?:[ \t]+(?:Eve|Day))?|Independence[ \t]+Day|July[ \t]+4(?:th)?|Fourth[ \t]+of[ \t]+July|Memorial[ \t]+Day|Labor[ \t]+Day|Veterans['’]?[ \t]+Day|Valentine['’]?s(?:[ \t]+Day)?|Mother['’]?s[ \t]+Day|Father['’]?s[ \t]+Day|(?:Martin[ \t]+Luther[ \t]+King|MLK)(?:[ \t]+Jr\.?)?[ \t]+Day|Presidents['’]?[ \t]+Day|Columbus[ \t]+Day|Juneteenth|Hanukkah|Chanukah|Rosh[ \t]+Hashanah|Yom[ \t]+Kippur|Passover|Ramadan|Eid(?:[ \t]+al-[A-Za-z]+)?|Diwali|Kwanzaa|Nochebuena|Navidad|A[ñn]o[ \t]+Nuevo|D[ií]a[ \t]+de[ \t]+(?:los[ \t]+)?(?:Reyes|Muertos|Acci[oó]n[ \t]+de[ \t]+Gracias))\b/gi;
+    while ((m = reHoliday.exec(text)) !== null) {
+      pushSpan(m.index, m.index + m[0].length, 'DATE', 96, 'holiday-date', 'DATE:' + fold(m[0]));
+    }
+
     // ========== PASS 4: PERSON NAMES (PATIENT, FAMILY/PROXY, CLINICIAN) ==========
     const detectedNameParts = []; // For Pass 4F co-reference propagation: { part, type, entityKey }
 
@@ -710,11 +1325,18 @@
       'g'
     );
     while ((m = reDrName.exec(text)) !== null) {
-      const inner = m[1].trim();
+      let inner = m[1].trim();
+      const cutDr = inner.match(/^(.*?[A-Za-z\u00C0-\u024F]{2,})\.[ \t]+\S/);
+      let drEnd = m.index + m[0].length;
+      if (cutDr) {
+        inner = cutDr[1];
+        drEnd = m.index + m[0].indexOf(m[1]) + inner.length;
+        reDrName.lastIndex = drEnd;
+      }
       const firstWord = fold(inner.split(/[ \t]+/)[0]);
       if (MEDICAL_SAFE_WORDS.has(firstWord) && !FIRST_NAMES.has(firstWord) && !LAST_NAMES.has(firstWord)) continue;
       const eKey = 'CLINICIAN:' + fold(inner);
-      pushSpan(m.index, m.index + m[0].length, 'CLINICIAN', 92, 'clinician-dr-title', eKey);
+      pushSpan(m.index, drEnd, 'CLINICIAN', 92, 'clinician-dr-title', eKey);
       registerNameForCoref(inner, 'CLINICIAN', eKey, false, true);
     }
     // Credential-suffixed clinician: "Sarah Jenkins, MD" / "R. Patel, NP"
@@ -915,7 +1537,11 @@
         const isPossessive = /^['’]s\b/i.test(text.slice(end, end + 4));
         const afterCommaAgeSex = /^[ \t]*,[ \t]*\d{1,3}[ \t]*[MF]\b/i.test(text.slice(end, end + 15));
 
-        if (firstIsUnambig && (hasSubjectAfter || hasCtxBefore || isPossessive || afterCommaAgeSex || (!atSentenceStart && subTokens[0].length >= 4))) {
+        const lexM = getLexicon();
+        const medEpo = !!(lexM && lexM.med.has(firstF)) && !hasCtxBefore && !afterCommaAgeSex;
+        if (medEpo) {
+          // clinical eponym used alone ("Murphy's neg", "Graves") — residual sweep decides with context
+        } else if (firstIsUnambig && (hasSubjectAfter || hasCtxBefore || isPossessive || afterCommaAgeSex || (!atSentenceStart && subTokens[0].length >= 4))) {
           const eKey = 'PATIENT:' + firstF;
           pushSpan(start, end, 'PATIENT', (hasSubjectAfter || hasCtxBefore) ? 88 : 82, 'gazetteer-single-first', eKey);
           registerNameForCoref(subTokens[0], 'PATIENT', eKey, true, false);
@@ -953,6 +1579,10 @@
         if (!seenParts.has(item.foldTok)) seenParts.set(item.foldTok, item);
       });
       seenParts.forEach(item => {
+        // never propagate clinical abbreviations/terms that slipped into a name span ("repeat BMP")
+        if (/^[A-Z0-9]{2,5}$/.test(item.token)) return;
+        const lexG = getLexicon();
+        if (lexG && lexG.med.has(item.foldTok) && !FIRST_NAMES.has(item.foldTok) && !LAST_NAMES.has(item.foldTok)) return;
         const allowLower = FIRST_NAMES.has(item.foldTok) && !LAST_NAMES.has(item.foldTok) && !AMBIGUOUS_FIRST_NAMES.has(item.foldTok) && item.token.length >= 4;
         const toTitle = w => w.split('-').map(p => p ? (p[0].toUpperCase() + p.slice(1).toLowerCase()) : '').join('-');
         const variants = [...new Set([item.token, toTitle(item.token), item.token.toUpperCase()])].map(escapeRegex);
@@ -967,7 +1597,10 @@
       });
     }
 
-    const spans = resolveSpans(candidates);
+    const firstPass = resolveSpans(candidates);
+    if (opts.failClosed === false) return { text, spans: firstPass };
+    const residual = residualSweep(text, firstPass, { allowSet: allowList, debug: opts.debug });
+    const spans = resolveSpans(firstPass.concat(residual));
     return { text, spans };
   }
 
@@ -1015,6 +1648,10 @@
         return '[PERSON]';
       case 'CLINICIAN':
         return '[CLINICIAN]';
+      case 'NAME':
+        return '[NAME]';
+      case 'REDACTED':
+        return '[REDACTED]';
       case 'FACILITY':
         return '[FACILITY]';
       case 'MRN':
@@ -1058,11 +1695,13 @@
     if (counts.contact) parts.push(counts.contact + ' contact');
     if (counts.address) parts.push(counts.address + ' address/location');
     if (counts.date) parts.push(counts.date + ' date' + (counts.date === 1 ? '' : 's'));
+    if (counts.other) parts.push(counts.other + ' unrecognized word' + (counts.other === 1 ? '' : 's'));
     return parts.length ? parts.join(', ') : 'No PHI detected';
   }
 
   function bumpCount(counts, type) {
-    if (type === 'PATIENT' || type === 'PERSON' || type === 'CUSTOM') counts.name++;
+    if (type === 'PATIENT' || type === 'PERSON' || type === 'CUSTOM' || type === 'NAME') counts.name++;
+    else if (type === 'REDACTED') counts.other++;
     else if (type === 'CLINICIAN') counts.clinician++;
     else if (type === 'FACILITY') counts.facility++;
     else if (type === 'MRN' || type === 'SSN') counts.id++;
@@ -1149,7 +1788,7 @@
         customRedact: o.customRedact,
         allowList: o.allowList
       });
-      const counts = { name: 0, clinician: 0, facility: 0, id: 0, dob: 0, age90: 0, contact: 0, address: 0, date: 0 };
+      const counts = { name: 0, clinician: 0, facility: 0, id: 0, dob: 0, age90: 0, contact: 0, address: 0, date: 0, other: 0 };
 
       if (!spans.length) {
         return {
@@ -1226,8 +1865,15 @@
   }
 
   return {
-    version: '1.0.0-charterward-engine',
+    version: '2.0.0-failclosed',
+    isSafeWord: function (w) {
+      const lex = getLexicon(); if (!lex) return false;
+      const f = fold(String(w || '')).replace(/['’]s$/, '');
+      return lexHasWithStems(lex.en, f) || lexHasWithStems(lex.med, f) || MEDICAL_SAFE_WORDS.has(f);
+    },
     scan,
+    setLexicon,
+    isReady,
     createVault,
     scrub,
     yearOnlyDate,
