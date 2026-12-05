@@ -910,9 +910,9 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 .sv-ev.proc{color:var(--ac);border-color:rgba(122,92,163,.25)}
 .sv-ev.img{color:var(--acc);border-color:rgba(37,99,235,.22)}
 .sv-more{font-size:11px;color:var(--mut)}
-.sv-talk{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:40px;margin:0 0 10px;border:0;border-radius:var(--r-item);background:var(--acc);color:#fff;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(37,99,235,.25)}
-.sv-talk:hover{background:var(--acc-h,#1D4ED8)}
-.sv-talk svg{width:16px;height:16px}
+.sv-talk{display:flex;align-items:center;justify-content:center;float:right;width:28px;height:28px;margin:-2px 0 6px 10px;padding:0;border:0;border-radius:50%;background:var(--acc);color:#fff;cursor:pointer;box-shadow:0 2px 8px rgba(37,99,235,.25)}
+.sv-talk:hover{background:#1D4ED8}
+.sv-talk svg{width:14px;height:14px}
 .vm-link{border:0;background:none;padding:0;font:inherit;color:var(--acc);text-decoration:underline;cursor:pointer}
 #voiceModal{position:fixed;inset:0;z-index:90;background:rgba(20,20,30,.28);display:flex;align-items:center;justify-content:center;padding:16px}
 #voiceModal[hidden]{display:none}
@@ -7892,7 +7892,7 @@ function renderSplit(cb, ps){
     const card = cardEl(p);
     const zid = card.querySelector('.z-id');
     const zt = card.querySelector('.z-todo');
-    if(zt) zt.insertAdjacentHTML('afterbegin', `<button type="button" class="sv-talk" data-svvoice="1">${svIcon('mic')}<span>Update by voice</span></button>`);
+    if(zt) zt.insertAdjacentHTML('afterbegin', `<button type="button" class="sv-talk" data-svvoice="1" aria-label="Update by voice" title="Update by voice">${svIcon('mic')}</button>`);
     if(zid){ zid.appendChild(svOverview(p)); const strip = svStrip(p); zid.insertAdjacentElement('afterend', strip); strip.insertAdjacentElement('afterend', svChecks(p)); }
     detail.append(back, card);
   }
