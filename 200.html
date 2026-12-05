@@ -7461,6 +7461,7 @@ function svStrip(p){
 // Tapping an item sets a manual answer for today. Manual answers reset on a new day.
 function svCheckDefs(){ return [
   { k: 'ac', label: 'Anticoag', full: 'On anticoagulation', auto: /apixaban|eliquis|rivaroxaban|xarelto|dabigatran|edoxaban|warfarin|coumadin|heparin|enoxaparin|lovenox|bivalirudin|argatroban/i },
+  { k: 'dapt', label: 'DAPT', full: 'On dual antiplatelet therapy (DAPT)', auto: /clopidogrel|plavix|ticagrelor|brilinta|prasugrel|effient/i },
   { k: 'gdmt', label: 'GDMT', full: 'On guideline-directed therapy', auto: /sacubitril|entresto|carvedilol|metoprolol succinate|losartan|valsartan|lisinopril|enalapril|spironolactone|eplerenone|dapagliflozin|farxiga|empagliflozin|jardiance/i },
   { k: 'rate', label: 'Rate ctrl', full: 'On rate control', auto: /metoprolol|diltiazem|amiodarone|digoxin|esmolol|carvedilol/i },
   { k: 'diur', label: 'Diuretic', full: 'Diuretic / volume managed', auto: /furosemide|lasix|bumetanide|torsemide|chlorthalidone|metolazone/i },
@@ -7707,12 +7708,12 @@ async function vmRunText(p, said){
     '{"planDone":[{"i":0,"result":"short result or empty"}],"planReplace":[{"i":0,"text":"updated wording"}],"planRemove":[0],"done":["done today, not a plan item"],"planAdd":["new plan item"],' +
     '"medsChange":[{"from":"current line copied exactly from CARD.meds or CARD.drips","to":"same drug with the new dose"}],"medsAdd":["new med"],"medsStop":["current line copied exactly"],' +
     '"drips":"updated drips text","echo":{"date":"TODAY","ef":"","note":""},"cath":{"date":"TODAY","note":""},"labs":{"cr":"","tn":"","bnp":"","ekg":""},' +
-    '"checks":{"ac":true,"gdmt":true,"rate":true,"diur":true,"tele":true,"labs":true,"lines":true,"code":true,"cleared":true},"code":"new code status","signOff":false}\n' +
+    '"checks":{"ac":true,"dapt":true,"gdmt":true,"rate":true,"diur":true,"tele":true,"labs":true,"lines":true,"code":true,"cleared":true},"code":"new code status","signOff":false}\n' +
     'Rules:\n' +
     '- If SAID gives the result or completion of an openPlan item (plan "Pending: TTE", SAID "echo EF 50%"), put its index in planDone with the result AND update the matching data field (echo, labs, cath).\n' +
     '- A dose change of a current med or drip (diuretic, drip rate) goes in medsChange with "from" copied exactly from CARD.meds or CARD.drips. Never re-list unchanged meds.\n' +
     '- Never invent doses, values or plans that SAID does not state. A drug started without a dose is just the drug name.\n' +
-    '- checks: include only what SAID makes clear (on anticoagulation=ac, guideline-directed HF therapy=gdmt, rate control=rate, diuretic/volume handled=diur, telemetry still needed=tele, K/Cr/Mg reviewed=labs, lines and drips reviewed=lines, code status confirmed=code, cleared for discharge=cleared). Omit the rest.\n' +
+    '- checks: include only what SAID makes clear (on anticoagulation=ac, on DAPT / P2Y12 inhibitor=dapt, guideline-directed HF therapy=gdmt, rate control=rate, diuretic/volume handled=diur, telemetry still needed=tele, K/Cr/Mg reviewed=labs, lines and drips reviewed=lines, code status confirmed=code, cleared for discharge=cleared). Omit the rest.\n' +
     '- "done" must not repeat anything planDone already records. Things planned for later go in planAdd.\n' +
     '- The plan is a living list. If SAID changes an existing openPlan item (new target or dose: plan "1500 mL fluid restriction", SAID "increase fluid restriction to 2 L"), use planReplace on that index with the new wording. Never leave two items on the same topic. If SAID cancels an item, planRemove its index.\n' +
     '- planAdd only for genuinely new items, written specifically. No vague items like "Initiate GDMT optimization" when SAID names the drugs.\n' +
