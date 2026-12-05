@@ -1,5 +1,5 @@
 /**
- * Charterward-Style Local Deterministic PHI Engine (Zero AI / 100% Browser-Local)
+ * Local Deterministic PHI Engine (Zero AI / 100% Browser-Local)
  * UMD module: exposes window.PhiEngine in browsers and module.exports in Node.js.
  *
  * Architecture:
@@ -7,7 +7,7 @@
  *  - Collects non-mutating candidate spans against original text, resolves overlaps cleanly
  *  - Document-level co-reference propagation for detected names (guarded against clinical words)
  *  - Reversible in-memory Session Vault ([[PATIENT_1]], [[FACILITY_1]], [[DATE_1]], ...)
- *    supporting both Zero-PHI Permanent Strip mode and Charterward Pseudonymize & Restore mode
+ *    supporting both Zero-PHI Permanent Strip mode and Token Mode (Pseudonymize & Restore)
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
@@ -1733,7 +1733,7 @@
     return out;
   }
 
-  // ---------------- Reversible Session Vault (Charterward Mode) ----------------
+  // ---------------- Reversible Session Vault (Token Mode) ----------------
   function createVault() {
     const exactForward = new Map(); // (baseTok + '::' + originalText) -> token
     const groupForward = new Map(); // normKey -> baseTok

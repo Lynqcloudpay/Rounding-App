@@ -1,6 +1,6 @@
 // Service worker — caches the app for offline use on iPad, iPhone, and desktop.
 // Network-first ALWAYS (fetches newest version when online, falls back to cache only when offline).
-const CACHE = 'rounding-v38-failclosed-phi';
+const CACHE = 'rounding-v39-encrypted-sync';
 const ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const ASSETS = [
   './200.html',
   './phi-lexicon.js',
   './phi-engine.js',
+  './sync-core.js',
   './manifest.json',
   './anthropic-sdk.mjs'
 ];

@@ -34,6 +34,7 @@ cp "rounding-list.html" "$DEPLOY_DIR/200.html"
 cp "sw.js" "$DEPLOY_DIR/" 2>/dev/null
 cp "manifest.json" "$DEPLOY_DIR/" 2>/dev/null
 cp "anthropic-sdk.mjs" "$DEPLOY_DIR/" 2>/dev/null
+cp "phi-lexicon.js" "phi-engine.js" "sync-core.js" "$DEPLOY_DIR/"
 
 echo "Deploying to $URL..."
 echo

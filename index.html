@@ -597,7 +597,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
   box-shadow:0 12px 30px rgba(15,23,42,.15);padding:5px;
   display:flex;flex-direction:column;gap:2px;
 }
-#batchModal,#archiveModal,#phiModal{
+#batchModal,#archiveModal,#phiModal,#syncModal{
   position:fixed;inset:0;background:rgba(15,23,42,.48);
   backdrop-filter:blur(3px);z-index:74;display:flex;align-items:flex-start;justify-content:center;padding-top:4vh;
 }
@@ -669,7 +669,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 
 /* ---------- print: condensed paper rounding sheet ---------- */
 @media print{
-  #hd,#demoBar,#toast,#modal,#empty,#fabAdd,.tools,.ft,.dayx,.undo,.btn-back-plan,.btn-back-arrow,.more,.pmadd,.seen-btn,.qchips,.td-pend,.stale-badge,#phiPill,#wipePcBtn,#phiModal,#copyMenuDrop,#batchModal,#archiveModal,#pastemodal,#aiKeyModal,#teamModal,#kbdModal,#presentModal,#teamFilterModal,#moreMenuBtn,#moreMenuDrop{display:none!important}
+  #hd,#demoBar,#toast,#modal,#empty,#fabAdd,.tools,.ft,.dayx,.undo,.btn-back-plan,.btn-back-arrow,.more,.pmadd,.seen-btn,.qchips,.td-pend,.stale-badge,#phiPill,#syncPill,#wipePcBtn,#phiModal,#syncModal,#copyMenuDrop,#batchModal,#archiveModal,#pastemodal,#aiKeyModal,#teamModal,#kbdModal,#presentModal,#teamFilterModal,#moreMenuBtn,#moreMenuDrop{display:none!important}
   body{background:#fff;font-size:8.5pt}
   #cards{gap:4pt;padding:0;max-width:none}
   .card{grid-template-columns:100pt minmax(0,1.3fr) minmax(0,1fr) 130pt;grid-template-areas:"id info act todo";gap:2pt 10pt;border:.75pt solid #999;border-radius:0;box-shadow:none;page-break-inside:avoid;padding:4pt 6pt}
@@ -694,6 +694,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
     <span class="brand"><span class="brand-dot" aria-hidden="true"></span>Rounding List<span id="today"></span></span>
     <span id="count"></span>
     <button type="button" id="phiPill" class="phi-pill" title="Local Browser PHI Scrubber &amp; Privacy Settings">&#128737; Scrubber ON</button>
+    <button type="button" id="syncPill" class="phi-pill off" title="Encrypted sync between your iPad and other devices">&#10227; Sync off</button>
     <button type="button" id="wipePcBtn" class="wipe-btn" hidden title="Hospital PC Mode active — wipe all patient data from this computer now">Lock &amp; Wipe PC</button>
     <span class="sp"></span>
     <input id="q" type="search" placeholder="Search room, name, meds…" autocomplete="off" aria-label="Search patients">
@@ -1188,11 +1189,59 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
   </div>
 </div>
 
-<!-- ================= LOCAL CHARTERWARD ENGINE & HOSPITAL PRIVACY MODAL ================= -->
+<!-- ================= LOCAL PHI ENGINE & HOSPITAL PRIVACY MODAL ================= -->
+<div id="syncModal" hidden>
+  <div class="m-card" style="width:min(520px,95vw)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <h3 style="margin:0;color:var(--acc)">&#10227; Encrypted Sync</h3>
+      <button id="syncCloseX" type="button" style="border:none;background:none;font-size:18px;cursor:pointer;color:var(--mut)">&times;</button>
+    </div>
+    <div style="font-size:11px;color:var(--mut);margin-bottom:10px;line-height:1.5">
+      Your list is locked on this device with a key only your linked devices have. The sync server stores scrambled data it cannot read. Changes on any linked device appear on the others within seconds.
+    </div>
+    <div id="sync_off_view">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button type="button" class="btn primary" id="sync_start_btn">Start sync on this device</button>
+        <div style="font-size:10.5px;color:var(--mut);margin-top:-4px">Do this once, on the device that keeps your list (your iPad).</div>
+        <button type="button" class="btn" id="sync_link_btn">Link this device to my iPad</button>
+        <label class="ckwrap" style="font-size:11px"><input type="checkbox" id="sync_shared_ck" class="ck" checked> <span>This is a shared/hospital computer &mdash; forget the list and the key when this browser tab closes</span></label>
+      </div>
+    </div>
+    <div id="sync_wait_view" hidden style="text-align:center">
+      <div style="font-size:12px;margin-bottom:6px">On your iPad open <b>Tools &rarr; Sync iPad &harr; Computer &rarr; Link another device</b> and enter:</div>
+      <div id="sync_code" style="font:700 34px/1.2 ui-monospace,Menlo,monospace;letter-spacing:6px;margin:6px 0 4px"></div>
+      <div style="font-size:11px;color:var(--mut)">Security check: the iPad will show <b id="sync_fp"></b>. If it shows anything else, cancel.</div>
+      <div id="sync_wait_status" style="font-size:11px;color:var(--mut);margin-top:8px">Waiting for your iPad&hellip;</div>
+      <button type="button" class="btn" id="sync_cancel_btn" style="margin-top:10px">Cancel</button>
+    </div>
+    <div id="sync_on_view" hidden>
+      <div id="sync_status_line" style="font-size:12px;margin-bottom:8px"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+        <button type="button" class="btn primary" id="sync_now_btn">Sync now</button>
+        <button type="button" class="btn" id="sync_off_btn">Turn off sync on this device</button>
+      </div>
+      <div style="height:1px;background:var(--line);margin:6px 0 10px"></div>
+      <div style="font-size:12px;font-weight:700;margin-bottom:4px">Link another device</div>
+      <div style="font-size:10.5px;color:var(--mut);margin-bottom:6px">On the other computer open Tools &rarr; Sync &rarr; <i>Link this device to my iPad</i>. Type the 6-character code it shows:</div>
+      <div style="display:flex;gap:6px">
+        <input type="text" id="sync_code_in" class="inp" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. K7F29Q" style="font:600 15px ui-monospace,Menlo,monospace;letter-spacing:3px;width:150px;text-transform:uppercase">
+        <button type="button" class="btn" id="sync_find_btn">Find device</button>
+      </div>
+      <div id="sync_confirm_row" hidden style="margin-top:8px;font-size:12px">
+        Does the other screen show <b id="sync_fp_check" style="font-family:ui-monospace,Menlo,monospace"></b>?
+        <div style="display:flex;gap:6px;margin-top:6px">
+          <button type="button" class="btn primary" id="sync_send_btn">Yes, it matches &mdash; link it</button>
+          <button type="button" class="btn" id="sync_nomatch_btn">No &mdash; cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="phiModal" hidden>
   <div class="m-card" style="width:min(640px,95vw)">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-      <h3 style="margin:0;color:var(--acc)">&#128737; Charterward Local Engine (Zero-AI PHI Scrubber)</h3>
+      <h3 style="margin:0;color:var(--acc)">&#128737; Local PHI Engine (Zero-AI PHI Scrubber)</h3>
       <button id="phiCloseX" type="button" style="border:none;background:none;font-size:18px;cursor:pointer;color:var(--mut)">&times;</button>
     </div>
     <div style="font-size:11px;color:var(--mut);margin-bottom:8px;line-height:1.45">
@@ -1213,7 +1262,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
       <label class="phi-mode-card">
         <input type="radio" name="phi_mode" id="phi_mode_pseudo" value="pseudonymize" style="margin-top:2px;accent-color:var(--acc)">
         <div>
-          <b>Charterward Mode (Pseudonymize &amp; Restore)</b>
+          <b>Token Mode (Pseudonymize &amp; Restore)</b>
           <span style="color:var(--mut)">Replaces PHI with tokens (<code>[[PATIENT_1]]</code>) before AI sees it, then restores real details locally on your screen.</span>
         </div>
       </label>
@@ -1282,6 +1331,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
   <button type="button" class="mm-item" id="mmCopyAllBtn" role="menuitem"><span>Copy Full List Sign-Out</span><span class="mm-badge">I-PASS</span></button>
   <button type="button" class="mm-item" id="mmArchiveBtn" role="menuitem"><span>7-Day Archive</span><span id="mmArchiveBadge" class="mm-badge">0</span></button>
   <div class="mm-sep"></div>
+  <button type="button" class="mm-item" id="mmSyncBtn" role="menuitem"><span>Sync iPad &harr; Computer</span><span id="mmSyncBadge" class="mm-badge">OFF</span></button>
   <button type="button" class="mm-item" id="mmPhiBtn" role="menuitem"><span>Local PHI Scrubber</span><span id="mmPhiBadge" class="mm-badge ready">ON</span></button>
   <button type="button" class="mm-item" id="mmHospBtn" role="menuitem"><span>Hospital PC Mode</span><span id="mmHospBadge" class="mm-badge">OFF</span></button>
   <button type="button" class="mm-item" id="mmSpecBtn" role="menuitem"><span>Specialty Focus</span><span id="mmSpecBadge" class="mm-badge">Cardiology</span></button>
@@ -1300,6 +1350,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 
 <script src="phi-lexicon.js"></script>
 <script src="phi-engine.js"></script>
+<script src="sync-core.js"></script>
 <script>
 'use strict';
 // ================= utilities =================
@@ -1423,10 +1474,10 @@ function normalizeLoadedState(obj){
   state.patients.forEach(p=>migrate(p));
 }
 
-// ================= Hospital PC Mode + Charterward Local PHI Engine (Zero-AI) =================
+// ================= Hospital PC Mode + Local PHI Engine (Zero-AI) =================
 const LS_HOSP_MODE = 'rl_hospital_pc_mode';
 const LS_PHI_SCRUB = 'rl_phi_scrubber';
-const LS_PHI_MODE = 'rl_phi_mode'; // 'strip' (default Zero-PHI) | 'pseudonymize' (Charterward restore)
+const LS_PHI_MODE = 'rl_phi_mode'; // 'strip' (default Zero-PHI) | 'pseudonymize' (Token Mode restore)
 const LS_PHI_STRIP_NAME = 'rl_phi_strip_name';
 const LS_PHI_CUSTOM = 'rl_phi_custom_redact';
 const LS_PHI_ALLOW = 'rl_phi_allow_words';
@@ -1494,7 +1545,7 @@ function updatePhiUI(){
   if(pill){
     pill.textContent = !phiOn
       ? '🛡 PHI Engine OFF'
-      : (phiMode === 'pseudonymize' ? '🛡 Charterward ON' : '🛡 Zero-PHI ON');
+      : (phiMode === 'pseudonymize' ? '🛡 Token Mode ON' : '🛡 Zero-PHI ON');
     pill.classList.toggle('off', !phiOn);
   }
   const wipe = $('#wipePcBtn');
@@ -1511,12 +1562,12 @@ function updatePhiUI(){
     if(txt) txt.textContent = !phiOn
       ? '⚠ Local PHI Engine OFF (use only with BAA gateway)'
       : (phiMode === 'pseudonymize'
-        ? '🛡 Charterward Engine ON — tokenizes locally & restores names on your screen'
+        ? '🛡 Token Mode ON — tokenizes locally & restores names on your screen'
         : '🛡 Zero-PHI Engine ON — strips names, MRN, DOB, hospitals & dates locally');
   });
 
   if($('#mmPhiBadge')){
-    $('#mmPhiBadge').textContent = !phiOn ? 'OFF' : (phiMode === 'pseudonymize' ? 'CW' : 'ON');
+    $('#mmPhiBadge').textContent = !phiOn ? 'OFF' : (phiMode === 'pseudonymize' ? 'TOK' : 'ON');
     $('#mmPhiBadge').className = 'mm-badge' + (phiOn ? ' ready' : '');
   }
   if($('#mmHospBadge')){
@@ -1605,6 +1656,7 @@ function enableHospitalMode(on){
       sessionStorage.setItem(LS_DATA, json);
       sessionStorage.setItem(LS_BACKUP, json);
       sessionStorage.setItem(LS_COUNT, String(state.patients.length));
+      ['rl_sync_key', 'rl_sync_meta'].forEach(k => { const v = localStorage.getItem(k); if(v !== null){ sessionStorage.setItem(k, v); localStorage.removeItem(k); } });
       localStorage.removeItem(LS_DATA);
       localStorage.removeItem(LS_BACKUP);
       localStorage.removeItem(LS_COUNT);
@@ -1617,6 +1669,7 @@ function enableHospitalMode(on){
       sessionStorage.removeItem(LS_DATA);
       sessionStorage.removeItem(LS_BACKUP);
       sessionStorage.removeItem(LS_COUNT);
+      ['rl_sync_key', 'rl_sync_meta'].forEach(k => { const v = sessionStorage.getItem(k); if(v !== null){ localStorage.setItem(k, v); sessionStorage.removeItem(k); } });
       save(true);
     }catch(_){}
     updatePhiUI();
@@ -1625,7 +1678,8 @@ function enableHospitalMode(on){
 }
 
 function lockAndWipePC(){
-  if(!confirm('Lock & Wipe PC?\n\nThis immediately deletes all patient cards and archived patients from this computer.')) return;
+  if(!confirm('Lock & Wipe PC?\n\nThis immediately deletes all patient cards and archived patients from this computer. Your iPad and other linked devices keep their copy.')) return;
+  if(typeof syncForgetThisDevice === 'function') syncForgetThisDevice();
   state.patients = [];
   state.archive = [];
   state.lastRollover = '';
@@ -1668,6 +1722,7 @@ function save(force){
     store.setItem(LS_DATA, json);
     store.setItem(LS_BACKUP, json);
     store.setItem(LS_COUNT, String(state.patients.length));
+    if(typeof scheduleSync === 'function' && !_syncApplying) scheduleSync(2000);
   }
   catch(e){ storageOK=false; console.error(e); toast('Could not save — storage is blocked or full','err'); }
 }
@@ -4296,7 +4351,12 @@ function assertOutboundPhiFree(messages){
   }
 }
 
-async function callAIChat({ messages, temperature = 0.1, jsonMode = false, timeoutMs = 150000, maxTokens = 4096 }){
+var _aiBusy = 0;
+async function callAIChat(args){
+  _aiBusy++;
+  try{ return await callAIChatInner(args); } finally { _aiBusy--; }
+}
+async function callAIChatInner({ messages, temperature = 0.1, jsonMode = false, timeoutMs = 150000, maxTokens = 4096 }){
   assertOutboundPhiFree(messages);
   const providers = getConfiguredProviders();
   if(!providers.length){
@@ -5395,7 +5455,7 @@ if($('#batch_apply_btn')) on($('#batch_apply_btn'), 'click', async () => {
   toast(`Updated ${applied} patient${applied===1?'':'s'} from Batch AI`, 'ok');
 });
 
-// ================= Local Charterward PHI Engine & Hospital PC Mode Modal =================
+// ================= Local PHI Engine & Hospital PC Mode Modal =================
 const PHI_SAMPLE_NOTE = `Patient Name: Morales-Delgado, Carmen Lucia | DOB: 05/19/1932 | MRN: 88420911
 Admitted 03/14/2026 from Memorial Regional Hospital with NSTEMI and HFrEF (EF 30-35%).
 Carmen Lucia Morales-Delgado came in with her son Carlos Morales-Delgado (Phone: 786-555-0144).
@@ -5411,7 +5471,7 @@ function runPhiModalTest(){
   const customRedact = getCustomRedactList();
   let res;
   try{ res = scrubClinicalText(raw, extra, { mode, customRedact }); }catch(err){ toast(err.message, 'err'); return; }
-  const modeLabel = mode === 'pseudonymize' ? 'Charterward Tokens' : 'Zero-PHI Strip';
+  const modeLabel = mode === 'pseudonymize' ? 'Token Mode' : 'Zero-PHI Strip';
   if($('#phi_test_summary')){
     $('#phi_test_summary').textContent = `${modeLabel} — detected ${res.totalRedacted} item${res.totalRedacted===1?'':'s'}: ${res.summary}`;
     $('#phi_test_summary').style.color = 'var(--ok)';
@@ -5421,7 +5481,7 @@ function runPhiModalTest(){
     $('#phi_test_hl').hidden = false;
   }
   if($('#phi_test_out')){
-    $('#phi_test_out').textContent = (mode === 'pseudonymize' ? 'Sent to AI (Charterward Tokens — restored locally on return):\n' : 'Sent to AI (Zero-PHI Stripped):\n') + res.cleaned;
+    $('#phi_test_out').textContent = (mode === 'pseudonymize' ? 'Sent to AI (Token Mode — restored locally on return):\n' : 'Sent to AI (Zero-PHI Stripped):\n') + res.cleaned;
     $('#phi_test_out').hidden = false;
   }
 }
@@ -5463,7 +5523,7 @@ if($('#phi_mode_pseudo')) on($('#phi_mode_pseudo'), 'change', e => {
   setStripNameOnFillEnabled(false);
   if($('#phi_strip_card_name_ck')) $('#phi_strip_card_name_ck').checked = false;
   if(($('#phi_test_in')?.value || '').trim() && !$('#phi_test_out')?.hidden) runPhiModalTest();
-  toast('Charterward Mode active (pseudonymizes outbound & restores locally)', 'ok');
+  toast('Token Mode active (pseudonymizes outbound & restores locally)', 'ok');
 });
 if($('#phi_strip_card_name_ck')) on($('#phi_strip_card_name_ck'), 'change', e => {
   setStripNameOnFillEnabled(e.target.checked);
@@ -6329,6 +6389,226 @@ if('serviceWorker' in navigator){
     }).catch(()=>{});
   });
 }
+
+// ================= Encrypted iPad <-> computer sync (see docs/superpowers/specs/2026-12-04-encrypted-sync-design.md) =================
+// `var` on purpose: save() can run during load(), before this block executes.
+var _syncApplying = false;
+var _syncTimer = null;
+var _syncPairAbort = null;
+var _syncFound = null;
+var _syncLast = { state: 'off' };
+const LS_SYNC_KEY = 'rl_sync_key';
+const LS_SYNC_META = 'rl_sync_meta';
+const SYNC_ENDPOINT = (/\.vercel\.app$/.test(location.hostname) || /^(?:localhost|127\.0\.0\.1)$/.test(location.hostname))
+  ? '/api/sync'
+  : 'https://rounding-list-app.vercel.app/api/sync';
+
+function getSyncKey(){ try{ return getStore().getItem(LS_SYNC_KEY) || ''; }catch(_){ return ''; } }
+function setSyncKey(k, join){
+  try{
+    getStore().setItem(LS_SYNC_KEY, k);
+    if(join) getStore().setItem(LS_SYNC_META, JSON.stringify(RLSync.emptyMeta({ join: true })));
+    else getStore().removeItem(LS_SYNC_META);
+  }catch(_){}
+}
+function syncForgetThisDevice(){
+  if(_syncTimer){ clearTimeout(_syncTimer); _syncTimer = null; }
+  if(_syncPairAbort) _syncPairAbort.abort = true;
+  [localStorage, sessionStorage].forEach(st => { try{ st.removeItem(LS_SYNC_KEY); st.removeItem(LS_SYNC_META); }catch(_){} });
+  _syncLast = { state: 'off' };
+  updateSyncUI();
+}
+async function syncApi(body){
+  const r = await fetch(SYNC_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
+  let json = {};
+  try{ json = await r.json(); }catch(_){}
+  return { status: r.status, json };
+}
+const syncClient = (window.RLSync && window.crypto && window.crypto.subtle) ? window.RLSync.createClient({
+  api: syncApi,
+  getState: () => state,
+  applyState: (s) => {
+    normalizeLoadedState(s);
+    _syncApplying = true;
+    try{ save(true); } finally { _syncApplying = false; }
+    render();
+  },
+  // never swap data under an open inline edit or the patient form
+  canApply: () => !edit && !_aiBusy
+    && ['#modal', '#batchModal', '#pastemodal'].every(sel => !$(sel) || $(sel).hidden),
+  confirmMassDelete: async (n) => confirm('This device is missing ' + n + ' patients that your other devices still have.\n\nThis usually means this browser lost its saved data.\n\nOK = DELETE these ' + n + ' patients on ALL devices\nCancel = restore them here (recommended)'),
+  loadMeta: () => { try{ return JSON.parse(getStore().getItem(LS_SYNC_META) || 'null'); }catch(_){ return null; } },
+  saveMeta: (m) => { try{ getStore().setItem(LS_SYNC_META, JSON.stringify(m)); }catch(_){} },
+  getKey: getSyncKey,
+  onStatus: (st) => {
+    _syncLast = st; updateSyncUI();
+    if(st.state === 'deferred') scheduleSync(3000);
+    if(st.result && st.result.conflicts) toast(st.result.conflicts + ' field' + (st.result.conflicts === 1 ? ' was' : 's were') + ' edited on two devices at once; kept the most recent edit.', 'err');
+  }
+}) : null;
+
+function scheduleSync(delay){
+  if(!syncClient || !getSyncKey()) return;
+  if(_syncTimer) clearTimeout(_syncTimer);
+  _syncTimer = setTimeout(() => { _syncTimer = null; runSync(); }, delay || 0);
+}
+function runSync(){
+  if(!syncClient || !getSyncKey()) return Promise.resolve();
+  return syncClient.sync().catch(e => console.warn('[Sync]', e.message));
+}
+function syncAgo(ts){
+  if(!ts) return '';
+  const s = Math.round((Date.now() - ts) / 1000);
+  if(s < 60) return 'just now';
+  if(s < 3600) return Math.round(s / 60) + ' min ago';
+  return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+function updateSyncUI(){
+  const on = !!getSyncKey();
+  const st = on ? _syncLast : { state: 'off' };
+  const pill = $('#syncPill'), badge = $('#mmSyncBadge');
+  let label = '⟳ Sync off', cls = 'off', title = 'Encrypted sync is off on this device';
+  if(on){
+    if(st.state === 'syncing'){ label = '⟳ Syncing…'; cls = ''; title = 'Syncing'; }
+    else if(st.state === 'error'){ label = '⚠ Sync paused'; cls = 'off'; title = 'Will retry automatically: ' + (st.error || ''); }
+    else if(st.state === 'deferred'){ label = '⟳ Sync waiting'; cls = ''; title = 'Waiting for you to finish editing'; }
+    else if(st.state === 'ok'){ label = '⟳ Synced ' + syncAgo(st.at); cls = ''; title = 'Encrypted sync on'; }
+    else { label = '⟳ Sync on'; cls = ''; }
+  }
+  if(pill){ pill.textContent = label; pill.title = title; pill.classList.toggle('off', cls === 'off'); }
+  if(badge){ badge.textContent = on ? 'ON' : 'OFF'; badge.className = 'mm-badge' + (on ? ' ready' : ''); }
+  if($('#sync_off_view')){
+    const waiting = !$('#sync_wait_view').hidden;
+    $('#sync_off_view').hidden = on || waiting;
+    $('#sync_on_view').hidden = !on;
+    if($('#sync_status_line')) $('#sync_status_line').textContent = on
+      ? ((st.state === 'error' ? 'Sync paused (' + (st.error || 'offline') + ') — retrying automatically. ' : (st.at ? 'Last synced ' + syncAgo(st.at) + '. ' : '')) + (isHospitalMode() ? 'Shared-computer mode: everything is forgotten when this tab closes.' : 'This device keeps its copy.'))
+      : '';
+  }
+}
+function openSyncModal(){
+  if(typeof closeMoreMenu === 'function') closeMoreMenu();
+  if(!syncClient){ toast('This browser cannot do encrypted sync (needs a secure https page)', 'err'); return; }
+  $('#sync_shared_ck').checked = isHospitalMode() || !(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  $('#sync_confirm_row').hidden = true;
+  $('#syncModal').hidden = false;
+  updateSyncUI();
+}
+async function syncStartHere(){
+  if(getSyncKey()) return;
+  setSyncKey(RLSync.newVaultKey());
+  updateSyncUI();
+  try{ await syncClient.sync(); toast('Sync is on. Now link your other device.', 'ok'); }
+  catch(e){ toast('Sync is on but the first upload failed: ' + e.message + ' (will retry)', 'err'); }
+}
+async function syncLinkThisDevice(){
+  if(getSyncKey()) return;
+  if($('#sync_shared_ck').checked && !isHospitalMode()) enableHospitalMode(true);
+  const offer = await RLSync.newEcdh();
+  let code = '', ok = false;
+  for(let i = 0; i < 4 && !ok; i++){
+    code = RLSync.pairCode();
+    const r = await syncApi({ op: 'pair-offer', code, pub: offer.pub }).catch(() => ({ status: 0 }));
+    ok = r.status === 200;
+    if(r.status === 0){ toast('Cannot reach the sync server. Check the connection.', 'err'); return; }
+  }
+  if(!ok){ toast('Could not create a pairing code, try again', 'err'); return; }
+  $('#sync_code').textContent = code.slice(0, 3) + ' ' + code.slice(3);
+  $('#sync_fp').textContent = await RLSync.fingerprint(offer.pub);
+  $('#sync_wait_status').textContent = 'Waiting for your iPad… (code expires in 10 minutes)';
+  $('#sync_off_view').hidden = true;
+  $('#sync_wait_view').hidden = false;
+  const ctl = { abort: false };
+  _syncPairAbort = ctl;
+  const until = Date.now() + 10 * 60 * 1000;
+  while(!ctl.abort && Date.now() < until){
+    await new Promise(r => setTimeout(r, 2000));
+    if(ctl.abort) break;
+    const r = await syncApi({ op: 'pair-poll', code }).catch(() => null);
+    if(!r || r.status !== 200 || r.json.pending) continue;
+    try{
+      const key = await RLSync.finishPairing(offer, r.json);
+      setSyncKey(key, true);
+      $('#sync_wait_view').hidden = true;
+      updateSyncUI();
+      await syncClient.sync();
+      toast('Linked. Your list is here and will stay in sync.', 'ok');
+    }catch(e){
+      $('#sync_wait_status').textContent = 'Linking failed: ' + e.message;
+    }
+    return;
+  }
+  $('#sync_wait_view').hidden = true;
+  updateSyncUI();
+  if(!ctl.abort) toast('Pairing code expired. Start again.', 'err');
+}
+async function syncFindDevice(){
+  const code = ($('#sync_code_in').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)){ toast('Enter the 6-character code shown on the other device', 'err'); return; }
+  const r = await syncApi({ op: 'pair-get', code }).catch(() => ({ status: 0 }));
+  if(r.status !== 200){ toast(r.status === 404 ? 'No device is waiting with that code (expired?)' : 'Cannot reach the sync server', 'err'); return; }
+  _syncFound = { code, pub: r.json.pub };
+  $('#sync_fp_check').textContent = await RLSync.fingerprint(r.json.pub);
+  $('#sync_confirm_row').hidden = false;
+}
+async function syncSendKey(){
+  if(!_syncFound || !getSyncKey()) return;
+  const ans = await RLSync.answerPairing(_syncFound.pub, getSyncKey());
+  const r = await syncApi(Object.assign({ op: 'pair-answer', code: _syncFound.code }, ans)).catch(() => ({ status: 0 }));
+  _syncFound = null;
+  $('#sync_confirm_row').hidden = true;
+  $('#sync_code_in').value = '';
+  if(r.status === 200) toast('Device linked. It will show your list in a few seconds.', 'ok');
+  else toast('Linking failed (' + (r.json && r.json.error || r.status) + ')', 'err');
+}
+
+if($('#syncPill')) on($('#syncPill'), 'click', openSyncModal);
+if($('#mmSyncBtn')) on($('#mmSyncBtn'), 'click', openSyncModal);
+if($('#syncCloseX')) on($('#syncCloseX'), 'click', () => { $('#syncModal').hidden = true; });
+if($('#sync_start_btn')) on($('#sync_start_btn'), 'click', syncStartHere);
+if($('#sync_link_btn')) on($('#sync_link_btn'), 'click', syncLinkThisDevice);
+if($('#sync_cancel_btn')) on($('#sync_cancel_btn'), 'click', () => { if(_syncPairAbort) _syncPairAbort.abort = true; $('#sync_wait_view').hidden = true; updateSyncUI(); });
+if($('#sync_now_btn')) on($('#sync_now_btn'), 'click', () => runSync());
+if($('#sync_find_btn')) on($('#sync_find_btn'), 'click', syncFindDevice);
+if($('#sync_send_btn')) on($('#sync_send_btn'), 'click', syncSendKey);
+if($('#sync_nomatch_btn')) on($('#sync_nomatch_btn'), 'click', () => { _syncFound = null; $('#sync_confirm_row').hidden = true; toast('Cancelled. Nothing was sent.'); });
+if($('#sync_off_btn')) on($('#sync_off_btn'), 'click', () => {
+  if(!confirm('Turn off sync on this device?\n\nThis device keeps its current list but stops receiving changes. Other devices are not affected.')) return;
+  syncForgetThisDevice();
+  toast('Sync turned off on this device');
+});
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') scheduleSync(300); });
+window.addEventListener('online', () => scheduleSync(500));
+setInterval(() => { if(document.visibilityState === 'visible') runSync(); else updateSyncUI(); }, 45000);
+setInterval(updateSyncUI, 30000);
+// ---- Shared/hospital computer protections ----
+// Browsers can bring a closed tab back with its session data ("Reopen closed tab", crash restore).
+// On a shared PC a restored tab must not show the list: clear it and require linking again.
+function wipeSharedPcSilently(reason){
+  syncForgetThisDevice();
+  state.patients = []; state.archive = []; state.lastRollover = '';
+  [localStorage, sessionStorage].forEach(st => { try{ st.removeItem(LS_DATA); st.removeItem(LS_BACKUP); st.removeItem(LS_COUNT); }catch(_){} });
+  render();
+  toast(reason, 'err');
+}
+(function sharedPcGuards(){
+  // only when synced: then the iPad still holds everything, so clearing here loses nothing
+  if(!isHospitalMode() || !getSyncKey()) return;
+  const nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || null;
+  if(nav && nav.type === 'back_forward'){
+    wipeSharedPcSilently('This tab was restored, so the list was cleared for privacy. Link again from your iPad.');
+  }
+})();
+var _lastActivity = Date.now();
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => { _lastActivity = Date.now(); }, { passive: true }));
+setInterval(() => {
+  if(isHospitalMode() && getSyncKey() && Date.now() - _lastActivity > 30 * 60 * 1000){
+    wipeSharedPcSilently('No activity for 30 minutes on a shared computer: the list was cleared. Link again from your iPad.');
+  }
+}, 60000);
+
+updateSyncUI();
+scheduleSync(800);
 </script>
 </body>
 </html>
