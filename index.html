@@ -848,7 +848,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 .sv-detail{min-width:0}
 .sv-back{display:none}
 /* the patient card, re-set as one document in the detail pane */
-#cards.sv .card{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"id id" "strip strip" "chk chk" "info todo" "act todo";gap:16px 26px;padding:20px 22px 22px;border-radius:var(--r-panel);background:transparent;border:1px solid var(--glass-border);isolation:isolate;position:relative}
+#cards.sv .card{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.95fr) minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"id id id" "strip strip strip" "chk chk chk" "info todo act";gap:16px 26px;padding:20px 22px 22px;border-radius:var(--r-panel);background:transparent;border:1px solid var(--glass-border);isolation:isolate;position:relative}
 #cards.sv .card::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 var(--glass-hi);-webkit-backdrop-filter:blur(40px) saturate(150%);backdrop-filter:blur(40px) saturate(150%)}
 #cards.sv .z-id{display:flex;flex-direction:column;gap:8px;padding:0 0 14px;border-bottom:1px solid rgba(0,0,0,.06)}
 #cards.sv .id-top{align-items:center;gap:14px}
@@ -910,6 +910,13 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 .sv-ev.proc{color:var(--ac);border-color:rgba(122,92,163,.25)}
 .sv-ev.img{color:var(--acc);border-color:rgba(37,99,235,.22)}
 .sv-more{font-size:11px;color:var(--mut)}
+#cards.sv .z-act{max-height:68vh;overflow-y:auto;padding-left:16px;border-left:1px solid rgba(0,0,0,.06)}
+#cards.sv .z-act::before{content:"History";display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:2px}
+.sv-pill.signed{background:rgba(0,0,0,.06);color:var(--mut);text-decoration:line-through}
+.sv-it.signed .sv-room,.sv-it.signed .sv-init,.sv-it.signed .sv-cons,.sv-it.signed .sv-one{text-decoration:line-through}
+.sv-it.signed{opacity:.55}
+.crow.signed .r-room,.crow.signed .r-name,.crow.signed .r-one{text-decoration:line-through}
+.crow.signed,.card.signed{opacity:.6}
 .sv-ov{display:flex;flex-wrap:wrap;gap:4px}
 .sv-pill{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.8);color:var(--ink-2);cursor:pointer}
 .sv-pill i{width:8px;height:8px;border-radius:50%;flex:none}
@@ -960,6 +967,10 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 .sv-cons{font-size:12px;margin-top:2px}
 .sv-one{font-size:11.5px;line-height:1.35;margin-top:2px}
 .sv-it + .sv-it{margin-top:0}
+@media (max-width:1180px){
+  #cards.sv .card{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"id id" "strip strip" "chk chk" "info todo" "act act"}
+  #cards.sv .z-act{border-left:0;padding-left:0;max-height:none;border-top:1px solid rgba(0,0,0,.06);padding-top:10px}
+}
 @media (max-width:980px){
   #cards.sv{grid-template-columns:minmax(220px,262px) minmax(0,1fr);gap:12px}
   #cards.sv .card{grid-template-columns:1fr;grid-template-areas:"id" "strip" "chk" "todo" "info" "act";padding:16px}
@@ -2443,7 +2454,8 @@ function visible(){
   else if(sortMode==='new') ps.sort((a,b)=>b.created-a.created);
   else if(sortMode==='cath') ps.sort((a,b)=>(a.cath.date||'9999').localeCompare(b.cath.date||'9999'));
   else if(sortMode==='echo') ps.sort((a,b)=>(a.echo.date||'9999').localeCompare(b.echo.date||'9999'));
-  return ps;
+  // signed-off patients sink to the bottom, order otherwise unchanged
+  return ps.filter(p => !p.signedOff).concat(ps.filter(p => p.signedOff));
 }
 
 // ================= rendering =================
@@ -2452,7 +2464,7 @@ function cardEl(p){
   const isNew=isNewConsult(p);
   const isSeen=p.seenDate===todayISO();
   const isStale=isStalePatient(p);
-  div.className=`card${isNew?' new-consult':''}${isSeen?' is-seen':''}`;
+  div.className=`card${isNew?' new-consult':''}${isSeen?' is-seen':''}${p.signedOff?' signed':''}`;
   div.dataset.id=p.id;
   const tl=todayLog(p);
   const kv=(k,v,cls)=>`<div class="kv${cls?' '+cls:''}"><span class="k">${k}</span><span class="v">${v}</span></div>`;
@@ -2551,8 +2563,8 @@ function cardEl(p){
 
   // --- zone C: the LOG — one chronological feed of everything done (today first)
   const T0=todayISO();
-  const logDays=[...p.log].sort((a,b)=>b.date.localeCompare(a.date));
-  const shownDays=histAll.has(p.id)?logDays:logDays.slice(0,4);
+  const logDays=[...p.log].sort((a,b)=>a.date.localeCompare(b.date)); // oldest first, today last
+  const shownDays=histAll.has(p.id)?logDays:logDays.slice(-5);
   const ARROW_SVG='<svg viewBox="0 0 24 24" width="8.5" height="8.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>';
   const logHtml=shownDays.map(l=>{
     const isT=l.date===T0;
@@ -2573,7 +2585,7 @@ function cardEl(p){
   }).join('');
   const moreN=logDays.length-shownDays.length;
   const moreHtml=moreN>0?`<div class="more"><button data-act="histmore" title="Show older days">+ ${moreN} older day${moreN===1?'':'s'}</button></div>`:'';
-  const zAct=[(logHtml||moreHtml)?`<div class="histgrp" style="border-top:none;margin-top:0;padding-top:0">${logHtml}${moreHtml}</div>`:''].join('');
+  const zAct=[(logHtml||moreHtml)?`<div class="histgrp" style="border-top:none;margin-top:0;padding-top:0">${moreHtml}${logHtml}</div>`:''].join('');
 
   // --- zone D (rightmost): PLAN checklist + quick-tap specialty chips + quick-add footer.
   const askingRes=edit && edit.f==='res' && edit.pid===p.id;
@@ -2760,6 +2772,7 @@ on($('#cards'),'click', async e=>{
       const chip = list[idx];
       if(chip){
         addEntry(p, chip.k, chip.text, { pending: !!chip.pending });
+        if(/sign(ing)? off/i.test(chip.text)) p.signedOff = todayISO();
         await save(); render();
         toast(`${p.label}: ${chip.text}`);
       }
@@ -7169,7 +7182,7 @@ function rowEl(p){
     isStalePatient(p) ? '<span class="bd stale-badge">Stale</span>' : ''
   ].filter(Boolean).join('');
   const div = document.createElement('div');
-  div.className = 'crow' + (seen ? ' is-seen' : '') + (isNew ? ' is-new' : '');
+  div.className = 'crow' + (seen ? ' is-seen' : '') + (isNew ? ' is-new' : '') + (p.signedOff ? ' signed' : '');
   div.dataset.id = p.id;
   div.innerHTML =
     `<button type="button" class="r-seen${seen ? ' on' : ''}" data-r="seen" title="Mark seen today">${seen ? '✓' : ''}</button>` +
@@ -7455,7 +7468,8 @@ function svOverview(p){
     `<button type="button" class="sv-pill" data-act="cycle-team" title="Tap to change owner">${own ? `<i style="background:${esc(own.color)}"></i>${esc(own.name)}` : '<i class="none"></i>Unassigned'}</button>` +
     `<button type="button" class="sv-pill${isSeen ? ' ok' : ''}" data-act="toggleseen" title="Tap to mark seen / not seen">${isSeen ? 'Seen' : 'Not seen'}</button>` +
     `<button type="button" class="sv-pill${isNew ? ' new' : ''}" data-act="togglenew" title="New consult or established">${isNew ? 'New' : 'Established'}</button>` +
-    `<button type="button" class="sv-pill${p.office ? ' off' : ''}" data-svoffice="1" title="Tap: from the office or inpatient">${p.office ? 'Office' : 'Inpatient'}</button>`;
+    `<button type="button" class="sv-pill${p.office ? ' off' : ''}" data-svoffice="1" title="Tap: from the office or inpatient">${p.office ? 'Office' : 'Inpatient'}</button>` +
+    `<button type="button" class="sv-pill${p.signedOff ? ' signed' : ''}" data-svsign="1" title="${p.signedOff ? 'Tap to undo sign-off' : 'Sign off: moves to the bottom, crossed out'}">${p.signedOff ? 'Signed off ✕' : 'Sign off'}</button>`;
   return el;
 }
 
@@ -7480,7 +7494,7 @@ function renderSplit(cb, ps){
       const tags = [/^dnr/i.test(p.code || '') ? `<span class="sv-t dnr">${esc(p.code)}</span>` : '', isNewConsult(p) ? '<span class="sv-t new">New</span>' : '', p.office ? '<span class="sv-t off">Office</span>' : ''].join('');
       const own = svOwner(p);
       const ownHtml = own ? `<span class="sv-own" style="background:${esc(own.color)}" title="${esc(own.name)}">${esc(own.initial || own.name.charAt(0).toUpperCase())}</span>` : '';
-      return `<button type="button" class="sv-it${p.id === sel ? ' sel' : ''}" data-svsel="${esc(p.id)}" aria-current="${p.id === sel}">
+      return `<button type="button" class="sv-it${p.id === sel ? ' sel' : ''}${p.signedOff ? ' signed' : ''}" data-svsel="${esc(p.id)}" aria-current="${p.id === sel}">
         <span class="sv-ring${isSeen ? ' on' : ''}" title="${isSeen ? 'Seen today' : 'Not seen yet'}">${isSeen ? svIcon('check') : ''}</span>
         <span><span class="sv-l1"><span class="sv-room">${esc(p.label)}</span><span class="sv-init">${esc(p.name || '')}</span>${ownHtml}${p.ageSex ? `<span class="sv-who">${esc(p.ageSex)}</span>` : ''}${tags}</span>
         <span class="sv-cons">${esc(p.consult || 'No consult reason')}</span>
@@ -7503,6 +7517,7 @@ function renderSplit(cb, ps){
   if(_svOpen) cb.classList.add('sv-open'); else cb.classList.remove('sv-open');
   // show the latest days first: scroll the course strip to today (after the detail is visible)
   const strip = detail.querySelector('.sv-strip'); if(strip) strip.scrollLeft = strip.scrollWidth;
+  const za = detail.querySelector('.z-act'); if(za) za.scrollTop = za.scrollHeight;
 }
 var _svOpen = false;
 
@@ -7516,6 +7531,8 @@ function svSyncHeaderHeight(){ const h = $('#hd'); if(h) document.documentElemen
 
 (function wireSplit(){
   on($('#cards'), 'click', e => {
+    const sg = e.target.closest('[data-svsign]');
+    if(sg){ e.stopPropagation(); const el = sg.closest('[data-id]'); const q = el && byId(el.dataset.id); if(q){ if(q.signedOff){ q.signedOff = ''; touchPatient(q); } else { addEntry(q, 'done', 'Cardiology signing off'); q.signedOff = todayISO(); } save(); render(); } return; }
     const of = e.target.closest('[data-svoffice]');
     if(of){ e.stopPropagation(); const el = of.closest('[data-id]'); const q = el && byId(el.dataset.id); if(q){ q.office = !q.office; touchPatient(q); save(); render(); } return; }
     const ck = e.target.closest('[data-svchk]');
