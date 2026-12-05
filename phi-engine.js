@@ -379,10 +379,14 @@
     // mask: 0 = free, 1 = covered by an earlier span or placeholder
     const mask = new Uint8Array(n + 1);
     const nameSpanAt = new Uint8Array(n + 1); // 1 where an earlier PERSON-ish span sits
+    const placeSpanAt = new Uint8Array(n + 1); // 1 where an earlier LOCATION/ADDRESS/FACILITY span sits
     spans.forEach(sp => {
       for (let i = sp.start; i < sp.end; i++) mask[i] = 1;
       if (/^(?:PATIENT|PERSON|CLINICIAN|CUSTOM|NAME)$/.test(sp.type)) {
         for (let i = sp.start; i < sp.end; i++) nameSpanAt[i] = 1;
+      }
+      if (/^(?:LOCATION|ADDRESS|FACILITY)$/.test(sp.type)) {
+        for (let i = sp.start; i < sp.end; i++) placeSpanAt[i] = 1;
       }
     });
     let pm;
@@ -814,10 +818,15 @@
       if (first < 0 || !qualifies) continue;
       while (first < i && /^(?:of|the|de|del|la)$/.test(toks[first].raw)) first++;
       const s = toks[first].s, e = tail.e;
-      let blocked = false;
-      for (let k = s; k < e; k++) if (mask[k] && !nameSpanAt[k]) { blocked = true; break; }
+      let blocked = false, absorbs = false;
+      for (let k = s; k < e; k++) {
+        if (placeSpanAt[k]) absorbs = true;
+        if (mask[k] && !nameSpanAt[k] && !placeSpanAt[k]) { blocked = true; break; }
+      }
       if (blocked) continue;
-      out.push({ start: s, end: e, type: 'FACILITY', priority: 62, reason: 'residual-facility-tail', text: text.slice(s, e), entityKey: 'FACILITY:' + fold(text.slice(s, e)) });
+      // a facility name that swallows a partial place match ("Coral" in "Coral Way Manor") must win,
+      // or the rest of the name leaks
+      out.push({ start: s, end: e, type: 'FACILITY', priority: absorbs ? 99 : 62, reason: 'residual-facility-tail', text: text.slice(s, e), entityKey: 'FACILITY:' + fold(text.slice(s, e)) });
       for (let k = first; k <= i; k++) toks[k].free = false;
       for (let k = s; k < e; k++) mask[k] = 1;
     }

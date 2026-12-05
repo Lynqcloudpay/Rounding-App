@@ -597,7 +597,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
   box-shadow:0 12px 30px rgba(15,23,42,.15);padding:5px;
   display:flex;flex-direction:column;gap:2px;
 }
-#batchModal,#archiveModal,#phiModal,#syncModal{
+#batchModal,#archiveModal,#phiModal,#syncModal,#auditModal{
   position:fixed;inset:0;background:rgba(15,23,42,.48);
   backdrop-filter:blur(3px);z-index:74;display:flex;align-items:flex-start;justify-content:center;padding-top:4vh;
 }
@@ -669,7 +669,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 
 /* ---------- print: condensed paper rounding sheet ---------- */
 @media print{
-  #hd,#demoBar,#toast,#modal,#empty,#fabAdd,.tools,.ft,.dayx,.undo,.btn-back-plan,.btn-back-arrow,.more,.pmadd,.seen-btn,.qchips,.td-pend,.stale-badge,#phiPill,#syncPill,#wipePcBtn,#phiModal,#syncModal,#copyMenuDrop,#batchModal,#archiveModal,#pastemodal,#aiKeyModal,#teamModal,#kbdModal,#presentModal,#teamFilterModal,#moreMenuBtn,#moreMenuDrop{display:none!important}
+  #hd,#demoBar,#toast,#modal,#empty,#fabAdd,.tools,.ft,.dayx,.undo,.btn-back-plan,.btn-back-arrow,.more,.pmadd,.seen-btn,.qchips,.td-pend,.stale-badge,#phiPill,#syncPill,#wipePcBtn,#phiModal,#syncModal,#auditModal,#copyMenuDrop,#batchModal,#archiveModal,#pastemodal,#aiKeyModal,#teamModal,#kbdModal,#presentModal,#teamFilterModal,#moreMenuBtn,#moreMenuDrop{display:none!important}
   body{background:#fff;font-size:8.5pt}
   #cards{gap:4pt;padding:0;max-width:none}
   .card{grid-template-columns:100pt minmax(0,1.3fr) minmax(0,1fr) 130pt;grid-template-areas:"id info act todo";gap:2pt 10pt;border:.75pt solid #999;border-radius:0;box-shadow:none;page-break-inside:avoid;padding:4pt 6pt}
@@ -1190,6 +1190,31 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 </div>
 
 <!-- ================= LOCAL PHI ENGINE & HOSPITAL PRIVACY MODAL ================= -->
+<div id="auditModal" hidden>
+  <div class="m-card" style="width:min(760px,96vw);max-height:92vh;overflow:auto">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <h3 style="margin:0;color:var(--acc)">&#128269; Privacy Audit <span style="font-size:11px;color:var(--mut);font-weight:500">(testing &mdash; use FAKE patients only)</span></h3>
+      <button id="auditCloseX" type="button" style="border:none;background:none;font-size:18px;cursor:pointer;color:var(--mut)">&times;</button>
+    </div>
+    <div style="font-size:11px;color:var(--mut);line-height:1.5;margin-bottom:8px">
+      While on, every AI request is recorded here: what you pasted, what the scrubber removed, the exact request sent, and the AI's reply, with an automatic leak check.
+      The trail lives only in this browser tab. It is never synced or uploaded, and it disappears when you close the tab or press <b>Erase audit trail</b>
+      (which also undoes anything the test added to the learned vocabulary).
+    </div>
+    <label class="ckwrap" style="font-weight:600"><input type="checkbox" id="audit_on_ck" class="ck"> <span>Record AI requests in this tab</span></label>
+    <div style="margin:8px 0">
+      <label for="audit_planted" style="font-size:11px;font-weight:700;display:block;margin-bottom:3px">Planted fake identifiers (optional): every name, phone, date, MRN or place you put in the fake notes, comma-separated. Any of these reaching the AI is flagged as a LEAK.</label>
+      <textarea id="audit_planted" class="inp" rows="2" style="width:100%;font-size:11px" placeholder="e.g. Marisol Quintero-Vega, 305-555-0147, 8812734, Coral Way Manor, 11/28/2026"></textarea>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+      <button type="button" class="btn" id="audit_copy_btn">Copy audit report</button>
+      <button type="button" class="btn" id="audit_erase_btn" style="color:#b91c1c;border-color:#fecaca">Erase audit trail</button>
+      <span id="audit_summary" style="font-size:11.5px;color:var(--ink-2)"></span>
+    </div>
+    <div id="audit_list"></div>
+  </div>
+</div>
+
 <div id="syncModal" hidden>
   <div class="m-card" style="width:min(520px,95vw)">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
@@ -1332,6 +1357,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
   <button type="button" class="mm-item" id="mmArchiveBtn" role="menuitem"><span>7-Day Archive</span><span id="mmArchiveBadge" class="mm-badge">0</span></button>
   <div class="mm-sep"></div>
   <button type="button" class="mm-item" id="mmSyncBtn" role="menuitem"><span>Sync iPad &harr; Computer</span><span id="mmSyncBadge" class="mm-badge">OFF</span></button>
+  <button type="button" class="mm-item" id="mmAuditBtn" role="menuitem"><span>Privacy Audit (testing)</span><span id="mmAuditBadge" class="mm-badge">OFF</span></button>
   <button type="button" class="mm-item" id="mmPhiBtn" role="menuitem"><span>Local PHI Scrubber</span><span id="mmPhiBadge" class="mm-badge ready">ON</span></button>
   <button type="button" class="mm-item" id="mmHospBtn" role="menuitem"><span>Hospital PC Mode</span><span id="mmHospBadge" class="mm-badge">OFF</span></button>
   <button type="button" class="mm-item" id="mmSpecBtn" role="menuitem"><span>Specialty Focus</span><span id="mmSpecBadge" class="mm-badge">Cardiology</span></button>
@@ -1547,6 +1573,11 @@ function updatePhiUI(){
       ? '🛡 PHI Engine OFF'
       : (phiMode === 'pseudonymize' ? '🛡 Token Mode ON' : '🛡 Zero-PHI ON');
     pill.classList.toggle('off', !phiOn);
+    if(typeof isAuditOn === 'function' && isAuditOn()) pill.textContent += ' \u00B7 AUDIT REC';
+  }
+  if($('#mmAuditBadge') && typeof isAuditOn === 'function'){
+    $('#mmAuditBadge').textContent = isAuditOn() ? 'REC' : 'OFF';
+    $('#mmAuditBadge').className = 'mm-badge' + (isAuditOn() ? ' ready' : '');
   }
   const wipe = $('#wipePcBtn');
   if(wipe) wipe.hidden = !hospOn;
@@ -4354,8 +4385,148 @@ function assertOutboundPhiFree(messages){
 var _aiBusy = 0;
 async function callAIChat(args){
   _aiBusy++;
-  try{ return await callAIChatInner(args); } finally { _aiBusy--; }
+  const ctx = _auditCtx; _auditCtx = null;
+  const rec = isAuditOn();
+  try{
+    const res = await callAIChatInner(args);
+    if(rec) auditRecord(ctx, args.messages, res && res.content, null);
+    return res;
+  }catch(e){
+    if(rec) auditRecord(ctx, args.messages, null, e);
+    throw e;
+  }finally{ _aiBusy--; }
 }
+
+// ================= Privacy Audit (testing mode) =================
+// Records, for each AI request: what was pasted, what the scrubber removed, the exact request
+// sent, and the AI reply, with an automatic leak check. Kept ONLY in this tab's sessionStorage:
+// never synced, never uploaded, gone when the tab closes or when "Erase audit trail" is pressed.
+var _auditCtx = null;
+const LS_AUDIT_ON = 'rl_audit_on', LS_AUDIT_LOG = 'rl_audit_log', LS_AUDIT_PLANTED = 'rl_audit_planted', LS_AUDIT_LEARN_SNAP = 'rl_audit_learn_snap';
+function isAuditOn(){ try{ return sessionStorage.getItem(LS_AUDIT_ON) === '1'; }catch(_){ return false; } }
+function auditSetContext(kind, pasted, p, extraNames){
+  if(!isAuditOn()){ _auditCtx = null; return; }
+  _auditCtx = {
+    kind,
+    pasted: String(pasted || ''),
+    patientBefore: p ? JSON.parse(JSON.stringify(p)) : null,
+    names: [].concat(p && p.name ? [p.name] : [], extraNames || [])
+  };
+}
+function auditLog(){ try{ return JSON.parse(sessionStorage.getItem(LS_AUDIT_LOG) || '[]'); }catch(_){ return []; } }
+function auditPlanted(){ try{ return (sessionStorage.getItem(LS_AUDIT_PLANTED) || '').split(/[,\n;]+/).map(x => x.trim()).filter(x => x.length >= 2); }catch(_){ return []; } }
+function setAuditOn(on){
+  try{
+    if(on){
+      sessionStorage.setItem(LS_AUDIT_ON, '1');
+      // remember the learned-vocabulary store so erasing also removes anything the test taught it
+      if(sessionStorage.getItem(LS_AUDIT_LEARN_SNAP) === null) sessionStorage.setItem(LS_AUDIT_LEARN_SNAP, localStorage.getItem(LEARN_KEY) || '');
+    } else sessionStorage.removeItem(LS_AUDIT_ON);
+  }catch(_){}
+  updatePhiUI();
+}
+function auditErase(){
+  try{
+    const snap = sessionStorage.getItem(LS_AUDIT_LEARN_SNAP);
+    if(snap !== null){ if(snap) localStorage.setItem(LEARN_KEY, snap); else localStorage.removeItem(LEARN_KEY); }
+    [LS_AUDIT_ON, LS_AUDIT_LOG, LS_AUDIT_PLANTED, LS_AUDIT_LEARN_SNAP].forEach(k => sessionStorage.removeItem(k));
+  }catch(_){}
+  _auditCtx = null;
+  updatePhiUI();
+}
+function auditHasWord(hay, w){
+  const e = String(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp('(^|[^A-Za-z0-9\\u00C0-\\u024F])' + e + '(?=$|[^A-Za-z0-9\\u00C0-\\u024F])', 'i').test(hay);
+}
+// Leak check on what actually left the device
+function auditAnalyze(entry){
+  const sentAll = (entry.sent || []).map(m => m.content).join('\n');
+  const userText = (entry.sent || []).filter(m => m.role !== 'system').map(m => m.content).join('\n')
+    .replace(/"[A-Za-z_]+"\s*:/g, ' ');               // JSON keys are not patient data
+  const findings = [];
+  auditPlanted().forEach(w => { if(auditHasWord(sentAll, w)) findings.push({ level: 'LEAK', what: w, why: 'planted identifier reached the AI' }); });
+  (entry.names || []).forEach(full => {
+    String(full).split(/[\s,]+/).map(x => x.replace(/^[.'’-]+|[.'’-]+$/g, '')).filter(x => x.length >= 3).forEach(w => {
+      if(window.PhiEngine && !PhiEngine.isSafeWord(w) && auditHasWord(sentAll, w) && !findings.some(f => f.what.toLowerCase() === w.toLowerCase()))
+        findings.push({ level: 'LEAK', what: w, why: 'patient name reached the AI' });
+    });
+  });
+  if(window.PhiEngine && PhiEngine.isReady()){
+    const SUSPECT = /^(?:PATIENT|PERSON|CLINICIAN|NAME|CUSTOM|PHONE|SSN|EMAIL|DOB|MRN|ADDRESS|LOCATION|FACILITY|DATE|AGE|URL|IP)$/;
+    PhiEngine.scan(userText).spans.forEach(sp => {
+      if(SUSPECT.test(sp.type) && !findings.some(f => f.what.toLowerCase() === sp.text.toLowerCase()))
+        findings.push({ level: 'CHECK', what: sp.text, why: 'still looks like ' + sp.type + ' (' + sp.reason + ')' });
+    });
+  }
+  return findings;
+}
+function auditRecord(ctx, messages, reply, err){
+  try{
+    const c = ctx || { kind: 'other', pasted: '', patientBefore: null, names: [] };
+    let scrub = null;
+    if(c.pasted && window.PhiEngine && PhiEngine.isReady()){
+      const r = PhiEngine.scrub(c.pasted, { mode: getPhiMode(), extraNames: c.names, customRedact: getCustomRedactList(), allowList: getAllowList() });
+      scrub = { removed: r.spans.map(sp => ({ type: sp.type, text: sp.text })), summary: r.summary };
+    }
+    const entry = {
+      at: Date.now(), kind: c.kind, mode: isPhiScrubberEnabled() ? getPhiMode() : 'OFF',
+      pasted: c.pasted, patientBefore: c.patientBefore, names: c.names,
+      scrub, sent: (messages || []).map(m => ({ role: m.role, content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content) })),
+      reply: reply == null ? null : String(reply),
+      blocked: err ? (err.code || 'ERROR') + ': ' + String(err.message || '').slice(0, 200) : null
+    };
+    const gateBlocked = !!(err && /^PHI_/.test(err.code || ''));
+    entry.findings = gateBlocked ? [] : auditAnalyze(entry);
+    entry.verdict = gateBlocked ? 'BLOCKED (nothing sent)'
+      : entry.findings.some(f => f.level === 'LEAK') ? 'LEAK'
+      : entry.findings.length ? 'CHECK' : 'CLEAN';
+    if(gateBlocked) entry.sent = [];   // the gate stopped it before the network: nothing left the device
+    const log = auditLog(); log.push(entry); while(log.length > 40) log.shift();
+    sessionStorage.setItem(LS_AUDIT_LOG, JSON.stringify(log));
+    if($('#auditModal') && !$('#auditModal').hidden) renderAudit();
+    toast('Privacy audit: ' + entry.kind + ' — ' + entry.verdict, (entry.verdict === 'CLEAN' || gateBlocked) ? 'ok' : 'err');
+  }catch(e){ console.warn('[Audit] record failed', e); }
+}
+function auditHighlight(text, words){
+  let html = esc(text);
+  words.filter(Boolean).sort((a, b) => b.length - a.length).forEach(w => {
+    const e = esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    html = html.replace(new RegExp(e, 'gi'), m => '<mark style="background:#fecaca;color:#7f1d1d">' + m + '</mark>');
+  });
+  return html;
+}
+function renderAudit(){
+  const log = auditLog();
+  $('#audit_on_ck').checked = isAuditOn();
+  $('#audit_planted').value = (sessionStorage.getItem(LS_AUDIT_PLANTED) || '');
+  const n = (v) => log.filter(e => e.verdict === v).length;
+  $('#audit_summary').textContent = log.length
+    ? log.length + ' AI request' + (log.length === 1 ? '' : 's') + ' recorded: ' + n('LEAK') + ' leak, ' + n('CHECK') + ' to check, ' + n('CLEAN') + ' clean, ' + log.filter(e => /BLOCKED/.test(e.verdict)).length + ' blocked'
+    : (isAuditOn() ? 'Recording. Use the app with FAKE patients; each AI request will appear here.' : 'Audit is off. Turn it on, then use the app with fake patients.');
+  const pre = 'white-space:pre-wrap;font:11px/1.45 ui-monospace,Menlo,monospace;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:6px;max-height:220px;overflow:auto;margin:3px 0 8px';
+  const colors = { 'LEAK': '#b91c1c', 'CHECK': '#b45309', 'CLEAN': '#15803d' };
+  $('#audit_list').innerHTML = log.slice().reverse().map((e, i) => {
+    const bad = e.findings.map(f => f.what);
+    const removed = e.scrub ? (e.scrub.removed.length ? e.scrub.removed.map(r => '<span style="background:#dbeafe;border-radius:3px;padding:0 3px;margin:1px;display:inline-block">' + esc(r.type) + ': ' + esc(r.text) + '</span>').join(' ') : '<i>nothing was detected</i>') : '<i>no pasted text for this request</i>';
+    return '<details style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-bottom:6px"' + (i === 0 ? ' open' : '') + '>' +
+      '<summary style="cursor:pointer;font-size:12px"><b style="color:' + (colors[e.verdict] || '#334155') + '">' + esc(e.verdict) + '</b> &middot; ' + esc(e.kind) + ' &middot; ' + new Date(e.at).toLocaleTimeString() + ' &middot; mode ' + esc(e.mode) + '</summary>' +
+      (e.findings.length ? '<div style="font-size:11.5px;margin:6px 0">' + e.findings.map(f => '<div><b style="color:' + colors[f.level] + '">' + f.level + '</b> ' + esc(f.what) + ' <span style="color:var(--mut)">— ' + esc(f.why) + '</span></div>').join('') + '</div>' : '') +
+      (e.blocked ? '<div style="font-size:11.5px;color:#b45309;margin:6px 0">' + esc(e.blocked) + '</div>' : '') +
+      '<div style="font-size:11px;font-weight:700;margin-top:6px">1. What you pasted</div><div style="' + pre + '">' + esc(e.pasted || '(none — built from the saved patient card)') + (e.patientBefore ? '\n\n--- patient card before scrubbing ---\n' + esc(JSON.stringify(e.patientBefore, null, 1)) : '') + '</div>' +
+      '<div style="font-size:11px;font-weight:700">2. What the scrubber removed from the pasted text</div><div style="font-size:11px;margin:3px 0 8px;line-height:1.7">' + removed + '</div>' +
+      '<div style="font-size:11px;font-weight:700">3. Exactly what was sent to the AI' + (bad.length ? ' <span style="color:#b91c1c">(suspect text in red)</span>' : '') + '</div><div style="' + pre + '">' + (e.sent.length ? e.sent.slice().sort((x, y) => (x.role === 'system') - (y.role === 'system')).map(m => '[' + esc(m.role === 'system' ? 'system \u2014 standard instructions + learned vocabulary' : m.role + ' \u2014 patient data') + ']\n' + auditHighlight(m.content, bad)).join('\n\n') : '(nothing — the privacy gate blocked this request before it left the device)') + '</div>' +
+      (e.reply != null ? '<div style="font-size:11px;font-weight:700">4. What the AI replied (before names were restored on your screen)</div><div style="' + pre + '">' + esc(e.reply) + '</div>' : '') +
+      '</details>';
+  }).join('');
+}
+function openAudit(){
+  if(typeof closeMoreMenu === 'function') closeMoreMenu();
+  renderAudit();
+  $('#auditModal').hidden = false;
+}
+// lets a reviewer read or erase the trail from the browser console during a supervised test
+window.RLAudit = { log: auditLog, erase: auditErase, isOn: isAuditOn };
+
 async function callAIChatInner({ messages, temperature = 0.1, jsonMode = false, timeoutMs = 150000, maxTokens = 4096 }){
   assertOutboundPhiFree(messages);
   const providers = getConfiguredProviders();
@@ -4551,6 +4722,7 @@ async function callAIChatInner({ messages, temperature = 0.1, jsonMode = false, 
 // When p (patient) is provided, uses card-mode prompt with current patient data as context.
 // Integrates the self-learning engine: pre-processes transcript + injects learned corrections.
 async function parseTranscript(text, p){
+  auditSetContext(p ? 'card update' : 'new patient', text, p);
   const cardMode = !!p;
   // Pre-process text with learned text replacements
   const processedText = preProcessTranscript(text);
@@ -5340,6 +5512,7 @@ function parseJsonFromAiResponse(raw){
   throw new Error('AI returned unexpected format — try again or simplify the pasted text');
 }
 async function runBatchParse(){
+  auditSetContext('batch update', ($('#batch_input')?.value || ''), null, (state.patients || []).map(p => p.name).filter(Boolean));
   const raw = ($('#batch_input')?.value || '').trim();
   if(!raw){ toast('Paste morning updates first', 'err'); $('#batch_input')?.focus(); return; }
   const key = await ensureAIKey();
@@ -5868,6 +6041,7 @@ function generatePresentationScript(p){
 }
 
 async function generatePresentationAI(p, mode){
+  auditSetContext('presentation (' + (mode || 'case') + ')', '', p);
   const key = getAIKey();
   if(!key) throw new Error('No AI key. Tap "Set Up AI" in header to set an Anthropic, NVIDIA NIM, OpenRouter, or Ollama key.');
   const phiOn = isPhiScrubberEnabled();
@@ -6561,6 +6735,20 @@ async function syncSendKey(){
   if(r.status === 200) toast('Device linked. It will show your list in a few seconds.', 'ok');
   else toast('Linking failed (' + (r.json && r.json.error || r.status) + ')', 'err');
 }
+
+if($('#mmAuditBtn')) on($('#mmAuditBtn'), 'click', openAudit);
+if($('#auditCloseX')) on($('#auditCloseX'), 'click', () => { $('#auditModal').hidden = true; });
+if($('#audit_on_ck')) on($('#audit_on_ck'), 'change', e => { setAuditOn(e.target.checked); renderAudit(); toast(e.target.checked ? 'Privacy audit recording in this tab (fake patients only)' : 'Privacy audit paused (trail kept until you erase it)', 'ok'); });
+if($('#audit_planted')) on($('#audit_planted'), 'input', e => { try{ sessionStorage.setItem(LS_AUDIT_PLANTED, e.target.value); }catch(_){} });
+if($('#audit_copy_btn')) on($('#audit_copy_btn'), 'click', async () => {
+  const txt = JSON.stringify({ planted: auditPlanted(), requests: auditLog() }, null, 1);
+  try{ await navigator.clipboard.writeText(txt); toast('Audit report copied (fake-patient test data only)', 'ok'); }
+  catch(_){ toast('Copy failed: clipboard blocked by the browser', 'err'); }
+});
+if($('#audit_erase_btn')) on($('#audit_erase_btn'), 'click', () => {
+  if(!confirm('Erase the audit trail?\n\nDeletes every recorded request, the planted list, and anything the test added to learned vocabulary. Patient cards are not touched.')) return;
+  auditErase(); renderAudit(); toast('Audit trail erased. Nothing from the test is stored anymore.', 'ok');
+});
 
 if($('#syncPill')) on($('#syncPill'), 'click', openSyncModal);
 if($('#mmSyncBtn')) on($('#mmSyncBtn'), 'click', openSyncModal);
