@@ -44,7 +44,8 @@ export function normalizePrivateKey(raw) {
   if (/^["']/.test(k) && /["']$/.test(k)) k = k.slice(1, -1);
   if (k.startsWith('{')) { try { k = JSON.parse(k).private_key || k; } catch (_) {} }
   if (!k.includes('BEGIN')) { try { const d = Buffer.from(k, 'base64').toString('utf8'); if (d.includes('BEGIN')) k = d; } catch (_) {} }
-  return k.replace(/\\n/g, '\n');
+  // "\n", "\\n" (double-escaped), and stray backslashes or "\r" all occur in pasted keys
+  return k.replace(/\\+r/g, '').replace(/\\+n/g, '\n').replace(/\r/g, '').replace(/\\/g, '');
 }
 
 // Firestore (firebase-admin). One document per stored path; the etag is the document's update
