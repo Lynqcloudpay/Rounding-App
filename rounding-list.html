@@ -669,7 +669,7 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 
 /* ---------- print: condensed paper rounding sheet ---------- */
 @media print{
-  #hd,#demoBar,#toast,#modal,#empty,#fabAdd,.tools,.ft,.dayx,.undo,.btn-back-plan,.btn-back-arrow,.more,.pmadd,.seen-btn,.qchips,.td-pend,.stale-badge,#phiPill,#syncPill,#wipePcBtn,#phiModal,#syncModal,#auditModal,#copyMenuDrop,#batchModal,#archiveModal,#pastemodal,#aiKeyModal,#teamModal,#kbdModal,#presentModal,#teamFilterModal,#moreMenuBtn,#moreMenuDrop{display:none!important}
+  #hd,#demoBar,#toast,#modal,#empty,#fabAdd,.tools,.ft,.dayx,.undo,.btn-back-plan,.btn-back-arrow,.more,.pmadd,.seen-btn,.qchips,.td-pend,.stale-badge,#phiPill,#syncPill,#wipePcBtn,#phiModal,#syncModal,#auditModal,#todayBar,#timelineModal,.card-bar,#copyMenuDrop,#batchModal,#archiveModal,#pastemodal,#aiKeyModal,#teamModal,#kbdModal,#presentModal,#teamFilterModal,#moreMenuBtn,#moreMenuDrop{display:none!important}
   body{background:#fff;font-size:8.5pt}
   #cards{gap:4pt;padding:0;max-width:none}
   .card{grid-template-columns:100pt minmax(0,1.3fr) minmax(0,1fr) 130pt;grid-template-areas:"id info act todo";gap:2pt 10pt;border:.75pt solid #999;border-radius:0;box-shadow:none;page-break-inside:avoid;padding:4pt 6pt}
@@ -683,6 +683,51 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
   .room{font-size:10pt}
   .nm{font-size:9pt}
   .team-initial-badge{border:1px solid #333}
+}
+/* ===== Today bar, compact list, history timeline ===== */
+#todayBar{max-width:1180px;margin:8px auto 4px;padding:0 10px;display:flex;flex-direction:column;gap:6px}
+#dayBanner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:linear-gradient(90deg,#ecfeff,#f0fdf4);border:1px solid #a5f3fc;border-radius:10px;padding:8px 12px;font-size:12px}
+#dayBanner b{color:#0e7490}
+#dayBanner .sp2{flex:1}
+.tb-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#qe{flex:1;min-width:220px;font:13px/1.3 inherit;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+#qe:focus{outline:2px solid var(--acc);outline-offset:0;border-color:transparent}
+.tchip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 11px;font-size:11.5px;font-weight:600;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.tchip b{margin-left:4px;color:var(--ink)}
+.tchip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tchip.on b{color:#fff}
+.tchip.warn b{color:#b45309}
+#qeHint{font-size:10.5px;color:var(--mut);min-height:14px}
+.crow{display:grid;grid-template-columns:auto 52px minmax(60px,86px) 60px auto 1fr auto 18px;gap:8px;align-items:center;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;cursor:pointer;min-height:44px}
+.crow:hover{border-color:var(--acc);box-shadow:0 1px 6px rgba(15,23,42,.08)}
+.crow.is-seen{background:#f6fffa}
+.crow.is-new{box-shadow:inset 3px 0 0 #22c55e}
+.crow .r-seen{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);cursor:pointer;font-size:13px;line-height:1;color:var(--mut)}
+.crow .r-seen.on{background:#22c55e;border-color:#22c55e;color:#fff}
+.crow .r-room{font-weight:800;font-size:15px;color:#0f172a}
+.crow .r-name{font-weight:600;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow .r-age{font-size:11.5px;color:var(--ink-2)}
+.crow .r-chips{display:flex;gap:4px;flex-wrap:wrap}
+.crow .r-main{min-width:0}
+.crow .r-one{font-size:12.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow .r-sub{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.crow .r-tasks{display:flex;gap:4px;align-items:center;white-space:nowrap}
+.crow .r-hist{border:none;background:none;cursor:pointer;color:var(--mut);font-size:15px;padding:2px 4px;border-radius:6px}
+.crow .r-hist:hover{background:var(--chip);color:var(--acc)}
+.pillc{font-size:10.5px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--chip);color:var(--ink-2)}
+.pillc.open{background:#fee2e2;color:#b91c1c}
+.pillc.pend{background:#fef3c7;color:#b45309}
+.card-bar{display:flex;gap:6px;justify-content:flex-end;margin:-2px 0 4px;grid-column:1/-1}
+.card-bar button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:3px 9px;font-size:11px;font-weight:600;color:var(--ink-2);cursor:pointer}
+.card-bar button:hover{border-color:var(--acc);color:var(--acc)}
+#timelineModal{position:fixed;inset:0;background:rgba(15,23,42,.48);backdrop-filter:blur(3px);z-index:74;display:flex;align-items:flex-start;justify-content:center;padding-top:4vh}
+.tl-day{margin:10px 0 4px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.tl-item{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.4}
+.tl-item .ic{width:20px;text-align:center;flex:none}
+.tl-item.plan{color:var(--mut)}
+@media (max-width:760px){
+  .crow{grid-template-columns:auto 44px 1fr auto 16px}
+  .crow .r-name,.crow .r-age,.crow .r-chips{display:none}
 }
 </style>
 </head>
@@ -728,6 +773,21 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
   <div id="demoBar" hidden>
     <span>Sample patients loaded. Clear them before adding real patients.</span>
     <button id="demoClear" type="button">Clear sample data</button>
+  </div>
+  <div id="todayBar">
+    <div id="dayBanner" hidden>
+      <span>&#9728;&#65039; <b>New day.</b> <span id="dayBannerTxt"></span></span>
+      <span class="sp2"></span>
+      <button type="button" class="btn primary" id="dayStartBtn">Start today&rsquo;s list</button>
+      <button type="button" class="btn" id="dayLaterBtn">Later</button>
+    </div>
+    <div class="tb-row">
+      <input id="qe" type="text" list="qeRooms" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Quick add &mdash; room + what: 718 plan call cards &middot; 718 cr 1.4 &middot; 604 lasix 40 iv given" aria-label="Quick add to a patient">
+      <datalist id="qeRooms"></datalist>
+      <button type="button" class="tchip" id="viewToggle" title="Switch between compact list and full cards">&#9776; List</button>
+    </div>
+    <div id="qeHint"></div>
+    <div class="tb-row" id="todayChips"></div>
   </div>
   <div id="cards"></div>
   <div id="empty" hidden>
@@ -1190,6 +1250,17 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 </div>
 
 <!-- ================= LOCAL PHI ENGINE & HOSPITAL PRIVACY MODAL ================= -->
+<div id="timelineModal" hidden>
+  <div class="m-card" style="width:min(560px,96vw);max-height:90vh;overflow:auto">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <h3 style="margin:0;color:var(--acc)">&#128337; History <span id="tlTitle" style="font-size:12px;color:var(--ink-2);font-weight:600"></span></h3>
+      <button id="tlClose" type="button" style="border:none;background:none;font-size:18px;cursor:pointer;color:var(--mut)">&times;</button>
+    </div>
+    <input id="tlSearch" type="search" class="inp" placeholder="Search this patient&rsquo;s history (e.g. echo, lasix, cr)" autocomplete="off" style="width:100%;font-size:12px">
+    <div id="tlBody"></div>
+  </div>
+</div>
+
 <div id="auditModal" hidden>
   <div class="m-card" style="width:min(760px,96vw);max-height:92vh;overflow:auto">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
@@ -1403,7 +1474,7 @@ const fmtD = iso => {
 const daysAgo = iso => {
   if(!iso) return null;
   const str = String(iso).trim();
-  if(!str) return null;
+  if(!str || /^\d{4}$/.test(str)) return null;   // a bare year (privacy-stripped date) has no age
   const t = new Date(); t.setHours(0,0,0,0);
   let d;
   if(str.includes('-') && str.split('-').length >= 3){
@@ -1451,6 +1522,8 @@ const LS_BACKUP='rl_data_backup_v2';
 const LS_COUNT='rl_pt_count';   // last known patient count (wipe guard)
 let sortMode='room', query='', teamFilter='all', viewFilter='all', storageOK=true;
 let state={patients:[], team:[], archive:[], settings:{timestamps:true}, lastRollover:''};
+var _expanded = new Set();        // list-view rows currently opened into full cards
+var _dayBannerLater = false;      // "New day" banner dismissed for this session
 const histAll=new Set(); // patients whose full history is temporarily expanded
 let edit=null; // {pid, f, lid} — inline click-to-edit field currently open
 
@@ -1725,7 +1798,14 @@ function lockAndWipePC(){
   toast('All patient data wiped from this computer', 'ok');
 }
 
+var _namesReduced = false;
 function save(force){
+  try{
+    // existing cards that still hold a full name are reduced to initials (PHI-free storage)
+    (state.patients || []).forEach(p => {
+      if(p && p.name && !/^(?:[A-Z]\.){1,4}$/.test(p.name)){ const n = toInitials(p.name); if(n !== p.name){ p.name = n; _namesReduced = true; } }
+    });
+  }catch(_){}
   if(!storageOK){ toast('Storage is blocked in this window — nothing is being saved','err'); return; }
   const store = getStore();
   // WIPE GUARD: Never overwrite good data with an empty patient list (unless force=true).
@@ -1841,7 +1921,7 @@ const isoOff = n => { const d=new Date(); d.setDate(d.getDate()-n); return d.get
 
 // --- Hospital Day (HD#) calculation ---
 const calcHD = iso => {
-  if(!iso) return null;
+  if(!iso || /^\s*\d{4}\s*$/.test(String(iso))) return null;   // bare year = date was stripped: no hospital-day count
   const d = new Date(iso + 'T00:00:00');
   if(isNaN(d.getTime())) return null;
   const now = new Date();
@@ -2281,7 +2361,12 @@ function render(){
   $('#empty').hidden=ps.length>0;
   $('#demoBar').hidden=!state.patients.some(p=>p.demo);
   const cb=$('#cards'); cb.innerHTML='';
-  for(const p of ps) cb.appendChild(cardEl(p));
+  renderTodayBar();
+  for(const p of ps){
+    const forceOpen = edit && edit.pid === p.id;
+    if(isListMode() && !_expanded.has(p.id) && !forceOpen) cb.appendChild(rowEl(p));
+    else cb.appendChild(cardWithBar(p));
+  }
   renderTeamFilterOptions();
   updateToolsMenuBadges();
   updatePhiUI();
@@ -2343,7 +2428,7 @@ function saveInline(p, inp){
       }
     }
   }
-  else if(f==='name') p.name=v;
+  else if(f==='name') p.name=toInitials(v);
   else if(f==='ageSex') p.ageSex=v;
   else if(f==='admDate') p.admDate=v;
   else if(f==='oneliner') p.oneliner=v;
@@ -2739,7 +2824,7 @@ on($('#m_save'),'click', async ()=>{
   if(!label){ toast('Room / label is required','err'); $('#f_label').focus(); return; }
   const core={
     label,
-    name:$('#f_name').value.trim(), ageSex:$('#f_ageSex').value.trim(),
+    name:toInitials($('#f_name').value), ageSex:$('#f_ageSex').value.trim(),
     assignee:$('#f_assignee') ? $('#f_assignee').value : '',
     oneliner:$('#f_one').value.trim(), consult:$('#f_consult').value.trim(),
     admDate:$('#f_admd').value, code:$('#f_code').value.trim(),
@@ -4402,13 +4487,22 @@ async function callAIChat(args){
 // sent, and the AI reply, with an automatic leak check. Kept ONLY in this tab's sessionStorage:
 // never synced, never uploaded, gone when the tab closes or when "Erase audit trail" is pressed.
 var _auditCtx = null;
+var _lastRawPaste = '';
+document.addEventListener('paste', e => {
+  try{ const t = e.clipboardData && e.clipboardData.getData('text/plain'); if(t && t.length > 20 && e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) _lastRawPaste = t; }catch(_){}
+}, true);
 const LS_AUDIT_ON = 'rl_audit_on', LS_AUDIT_LOG = 'rl_audit_log', LS_AUDIT_PLANTED = 'rl_audit_planted', LS_AUDIT_LEARN_SNAP = 'rl_audit_learn_snap';
 function isAuditOn(){ try{ return sessionStorage.getItem(LS_AUDIT_ON) === '1'; }catch(_){ return false; } }
 function auditSetContext(kind, pasted, p, extraNames){
   if(!isAuditOn()){ _auditCtx = null; return; }
+  const boxText = String(pasted || '');
+  // If the box no longer holds what was pasted (it was edited or replaced by a scrubbed version), keep the
+  // true original clipboard text as well, so the audit always shows what you really pasted.
+  const orig = (_lastRawPaste && _lastRawPaste.trim() !== boxText.trim()) ? _lastRawPaste : '';
   _auditCtx = {
     kind,
-    pasted: String(pasted || ''),
+    pasted: orig || boxText,
+    sentFromBox: orig ? boxText : '',
     patientBefore: p ? JSON.parse(JSON.stringify(p)) : null,
     names: [].concat(p && p.name ? [p.name] : [], extraNames || [])
   };
@@ -4431,7 +4525,7 @@ function auditErase(){
     if(snap !== null){ if(snap) localStorage.setItem(LEARN_KEY, snap); else localStorage.removeItem(LEARN_KEY); }
     [LS_AUDIT_ON, LS_AUDIT_LOG, LS_AUDIT_PLANTED, LS_AUDIT_LEARN_SNAP].forEach(k => sessionStorage.removeItem(k));
   }catch(_){}
-  _auditCtx = null;
+  _auditCtx = null; _lastRawPaste = '';
   updatePhiUI();
 }
 function auditHasWord(hay, w){
@@ -4470,7 +4564,7 @@ function auditRecord(ctx, messages, reply, err){
     }
     const entry = {
       at: Date.now(), kind: c.kind, mode: isPhiScrubberEnabled() ? getPhiMode() : 'OFF',
-      pasted: c.pasted, patientBefore: c.patientBefore, names: c.names,
+      pasted: c.pasted, sentFromBox: c.sentFromBox || '', patientBefore: c.patientBefore, names: c.names,
       scrub, sent: (messages || []).map(m => ({ role: m.role, content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content) })),
       reply: reply == null ? null : String(reply),
       blocked: err ? (err.code || 'ERROR') + ': ' + String(err.message || '').slice(0, 200) : null
@@ -4512,7 +4606,7 @@ function renderAudit(){
       '<summary style="cursor:pointer;font-size:12px"><b style="color:' + (colors[e.verdict] || '#334155') + '">' + esc(e.verdict) + '</b> &middot; ' + esc(e.kind) + ' &middot; ' + new Date(e.at).toLocaleTimeString() + ' &middot; mode ' + esc(e.mode) + '</summary>' +
       (e.findings.length ? '<div style="font-size:11.5px;margin:6px 0">' + e.findings.map(f => '<div><b style="color:' + colors[f.level] + '">' + f.level + '</b> ' + esc(f.what) + ' <span style="color:var(--mut)">— ' + esc(f.why) + '</span></div>').join('') + '</div>' : '') +
       (e.blocked ? '<div style="font-size:11.5px;color:#b45309;margin:6px 0">' + esc(e.blocked) + '</div>' : '') +
-      '<div style="font-size:11px;font-weight:700;margin-top:6px">1. What you pasted</div><div style="' + pre + '">' + esc(e.pasted || '(none — built from the saved patient card)') + (e.patientBefore ? '\n\n--- patient card before scrubbing ---\n' + esc(JSON.stringify(e.patientBefore, null, 1)) : '') + '</div>' +
+      '<div style="font-size:11px;font-weight:700;margin-top:6px">1. What you pasted (original, as copied)</div><div style="' + pre + '">' + esc(e.pasted || '(none — built from the saved patient card)') + (e.sentFromBox ? '\n\n--- NOTE: the text in the paste box when you pressed Analyze was different (edited or already scrubbed): ---\n' + esc(e.sentFromBox) : '') + (e.patientBefore ? '\n\n--- patient card before scrubbing ---\n' + esc(JSON.stringify(e.patientBefore, null, 1)) : '') + '</div>' +
       '<div style="font-size:11px;font-weight:700">2. What the scrubber removed from the pasted text</div><div style="font-size:11px;margin:3px 0 8px;line-height:1.7">' + removed + '</div>' +
       '<div style="font-size:11px;font-weight:700">3. Exactly what was sent to the AI' + (bad.length ? ' <span style="color:#b91c1c">(suspect text in red)</span>' : '') + '</div><div style="' + pre + '">' + (e.sent.length ? e.sent.slice().sort((x, y) => (x.role === 'system') - (y.role === 'system')).map(m => '[' + esc(m.role === 'system' ? 'system \u2014 standard instructions + learned vocabulary' : m.role + ' \u2014 patient data') + ']\n' + auditHighlight(m.content, bad)).join('\n\n') : '(nothing — the privacy gate blocked this request before it left the device)') + '</div>' +
       (e.reply != null ? '<div style="font-size:11px;font-weight:700">4. What the AI replied (before names were restored on your screen)</div><div style="' + pre + '">' + esc(e.reply) + '</div>' : '') +
@@ -4743,12 +4837,10 @@ async function parseTranscript(text, p){
     textForAI = sc.cleaned;
     _lastScrubSummary = sc.summary;
   }
-  const restoreParsed = (obj) => {
-    const sanitized = sanitizeParsedFields(obj);
-    return (phiOn && phiMode === 'pseudonymize' && phiVault)
-      ? phiVault.restoreObject(sanitized)
-      : sanitized;
-  };
+  // PHI-free storage: what the AI returns is saved as-is WITHOUT putting names/dates back (no restore),
+  // with any privacy tokens or [PLACEHOLDERS] removed. (Token Mode restore is only used for text that is
+  // shown on screen and not saved, such as spoken presentations.)
+  const restoreParsed = (obj) => cleanAiStrings(sanitizeParsedFields(obj));
   // Build system prompt for active clinical specialty with learned context appended
   const specialtyId = getClinicalSpecialty();
   const basePrompt = buildRoundingPrompt(cardMode, specialtyId);
@@ -4984,6 +5076,26 @@ async function sendTranscriptToAI(transcript){
   }
 }
 
+function cleanAiStrings(val){
+  if(typeof val === 'string') return cleanPhiPlaceholders(val);
+  if(Array.isArray(val)) return val.map(cleanAiStrings).filter(x => x !== '');
+  if(val && typeof val === 'object'){
+    const out = {};
+    Object.keys(val).forEach(k => { const v = cleanAiStrings(val[k]); if(!(v === '' || (Array.isArray(v) && !v.length))) out[k] = v; });
+    return out;
+  }
+  return val;
+}
+// Patients are identified by room + initials only. Anything typed or pasted as a full name is reduced.
+function toInitials(name){
+  const raw = String(name || '').trim();
+  if(!raw) return '';
+  if(/^(?:[A-Za-z]\.?\s?){1,4}$/.test(raw)) return raw.replace(/\s+/g, '').replace(/([A-Za-z])\.?/g, (m, c) => c.toUpperCase() + '.');
+  const words = raw.replace(/[(),]/g, ' ').split(/\s+/).filter(w => /[A-Za-z\u00C0-\u024F]/.test(w) && !/^(?:de|del|la|las|los|van|von|der|y|e|jr|sr|ii|iii|iv|md|do|np|pa)\.?$/i.test(w));
+  if(!words.length) return '';
+  const first = words[0][0], last = words.length > 1 ? words[words.length - 1][0] : '';
+  return (first + '.' + (last ? last + '.' : '')).toUpperCase();
+}
 function cleanPhiPlaceholders(s){
   return String(s || '')
     .replace(/\[\[\s*[A-Z0-9_]+\s*\]\]/g, '')
@@ -5277,12 +5389,25 @@ function runTextareaScrubPreview(textareaSel, statusSel){
   const extra = (state.patients || []).map(p => p.name).filter(Boolean);
   let res;
   try{ res = scrubClinicalText(raw, extra); }catch(err){ toast(err.message, 'err'); return; }
-  ta.value = res.cleaned;
+  // NON-DESTRUCTIVE: your pasted text stays untouched. The scrubbed version is shown underneath.
+  let box = ta.parentElement.querySelector('.scrub-preview[data-for="' + textareaSel + '"]');
+  if(!box){
+    box = document.createElement('div');
+    box.className = 'scrub-preview';
+    box.dataset.for = textareaSel;
+    box.style.cssText = 'margin-top:6px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:6px 8px;font-size:11px';
+    ta.insertAdjacentElement('afterend', box);
+  }
+  box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px"><b>Scrubbed preview (what the AI would receive) \u2014 your text above is unchanged</b>' +
+    '<span><button type="button" class="btn sp-use" style="font-size:10.5px;padding:2px 8px">Use scrubbed text instead</button> <button type="button" class="btn sp-x" style="font-size:10.5px;padding:2px 8px">Hide</button></span></div>' +
+    '<div style="white-space:pre-wrap;max-height:160px;overflow:auto;font:11px/1.45 ui-monospace,Menlo,monospace">' + esc(res.cleaned) + '</div>';
+  box.querySelector('.sp-x').onclick = () => box.remove();
+  box.querySelector('.sp-use').onclick = () => { ta.dataset.rawBeforeScrub = raw; ta.value = res.cleaned; box.remove(); toast('Text replaced by the scrubbed version', 'ok'); };
   if(statusSel && $(statusSel)){
-    $(statusSel).textContent = 'Scrubbed locally: ' + res.summary;
+    $(statusSel).textContent = 'Preview: ' + res.summary + ' (your pasted text is unchanged)';
     $(statusSel).style.color = 'var(--ok)';
   }
-  toast('Scrubbed locally: ' + res.summary, 'ok');
+  toast('Scrub preview: ' + res.summary, 'ok');
 }
 if($('#modal_scrub_preview_btn')) on($('#modal_scrub_preview_btn'), 'click', () => runTextareaScrubPreview('#modal_paste_input', '#modal_paste_status'));
 if($('#paste_scrub_preview_btn')) on($('#paste_scrub_preview_btn'), 'click', () => runTextareaScrubPreview('#paste_text', null));
@@ -5575,10 +5700,7 @@ async function runBatchParse(){
       .map(u => {
         const p = byId(u.patientId);
         if(!p || !u.fields) return null;
-        let fields = sanitizeParsedFields(u.fields);
-        if(phiOn && phiMode === 'pseudonymize' && phiVault){
-          fields = phiVault.restoreObject(fields);
-        }
+        let fields = cleanAiStrings(sanitizeParsedFields(u.fields));   // never restore PHI into saved cards
         if(!Object.keys(fields).length) return null;
         return { p, fields, checked: true };
       })
@@ -6563,6 +6685,203 @@ if('serviceWorker' in navigator){
     }).catch(()=>{});
   });
 }
+
+
+// ================= Compact list, Today bar, quick entry, history timeline =================
+const LS_VIEW_MODE = 'rl_view_mode';
+function isListMode(){ try{ return (localStorage.getItem(LS_VIEW_MODE) || 'list') === 'list'; }catch(_){ return true; } }
+function setListMode(on){ try{ localStorage.setItem(LS_VIEW_MODE, on ? 'list' : 'cards'); }catch(_){} render(); }
+
+function rowEl(p){
+  const T0 = todayISO();
+  const seen = p.seenDate === T0;
+  const isNew = isNewConsult(p);
+  const open = openTodos(p);
+  const pend = open.filter(t => t.pending);
+  const hd = calcHD(p.admDate);
+  const tl = todayLog(p);
+  const lastDone = tl && tl.done && tl.done.length ? stripTimestampPrefix(tl.done[tl.done.length - 1]) : '';
+  const nextPlan = open.slice(0, 2).map(t => t.text).join('  ·  ');
+  const sub = [lastDone ? '✓ ' + lastDone : '', nextPlan ? '○ ' + nextPlan : ''].filter(Boolean).join('    ');
+  const chips = [
+    hd ? `<span class="bd ${hd.cls}">HD${hd.num}</span>` : '',
+    p.code ? `<span class="bd${/^dnr/i.test(p.code) ? ' dnr' : ''}">${esc(p.code.replace(/full code/i, 'Full'))}</span>` : '',
+    p.tele ? '<span class="bd tele">tele</span>' : '',
+    isStalePatient(p) ? '<span class="bd stale-badge">Stale</span>' : ''
+  ].filter(Boolean).join('');
+  const div = document.createElement('div');
+  div.className = 'crow' + (seen ? ' is-seen' : '') + (isNew ? ' is-new' : '');
+  div.dataset.id = p.id;
+  div.innerHTML =
+    `<button type="button" class="r-seen${seen ? ' on' : ''}" data-r="seen" title="Mark seen today">${seen ? '✓' : ''}</button>` +
+    `<span class="r-room">${esc(p.label)}</span>` +
+    `<span class="r-name">${esc(p.name || '')}</span>` +
+    `<span class="r-age">${esc(p.ageSex || '')}</span>` +
+    `<span class="r-chips">${chips}</span>` +
+    `<div class="r-main"><div class="r-one">${esc(p.oneliner || p.consult || 'No summary yet')}</div>${sub ? `<div class="r-sub">${esc(sub)}</div>` : ''}</div>` +
+    `<span class="r-tasks">${open.length ? `<span class="pillc open" title="Open plan items">${open.length} open</span>` : ''}${pend.length ? `<span class="pillc pend" title="Pending results">${pend.length} pend</span>` : ''}<button type="button" class="r-hist" data-r="hist" title="History timeline">&#128337;</button></span>` +
+    `<span class="r-chev" style="color:var(--mut)">&rsaquo;</span>`;
+  return div;
+}
+
+function cardWithBar(p){
+  const c = cardEl(p);
+  const bar = document.createElement('div');
+  bar.className = 'card-bar';
+  bar.innerHTML = (isListMode() ? '<button type="button" data-r="collapse">▴ Collapse</button>' : '') + '<button type="button" data-r="hist">&#128337; History</button>';
+  c.insertBefore(bar, c.firstChild);
+  return c;
+}
+
+function renderTodayBar(){
+  const bar = $('#todayBar'); if(!bar) return;
+  const T0 = todayISO();
+  const real = state.patients.filter(p => !p.demo);
+  bar.hidden = !state.patients.length;
+  // new-day banner: one tap to roll the list over
+  const needRoll = real.length > 0 && state.lastRollover !== T0 && !_dayBannerLater;
+  $('#dayBanner').hidden = !needRoll;
+  if(needRoll){
+    const openN = real.reduce((n, p) => n + openTodos(p).length, 0);
+    const doneN = real.reduce((n, p) => n + (p.todos || []).filter(t => t.done).length, 0);
+    $('#dayBannerTxt').textContent = `Resets "seen" on ${real.length} patients, keeps ${openN} open plan item${openN === 1 ? '' : 's'}${doneN ? ', clears ' + doneN + ' checked-off' : ''}.`;
+  }
+  const ps = state.patients;
+  const counts = {
+    all: ps.length,
+    unseen: ps.filter(p => p.seenDate !== T0).length,
+    open: ps.filter(p => openTodos(p).length).length,
+    pending: ps.filter(p => openTodos(p).some(t => t.pending)).length,
+    new: ps.filter(p => isNewConsult(p)).length,
+    stale: ps.filter(p => isStalePatient(p)).length
+  };
+  const defs = [['all', 'All'], ['unseen', 'To see'], ['open', 'Open plan'], ['pending', 'Pending'], ['new', 'New'], ['stale', 'Needs update']];
+  $('#todayChips').innerHTML = defs.map(([k, label]) =>
+    `<button type="button" class="tchip${viewFilter === k ? ' on' : ''}${(k === 'pending' || k === 'stale') && counts[k] ? ' warn' : ''}" data-chip="${k}">${label}<b>${counts[k]}</b></button>`).join('');
+  $('#viewToggle').innerHTML = isListMode() ? '&#9638; Cards' : '&#9776; List';
+  $('#viewToggle').title = isListMode() ? 'Show full cards' : 'Show compact list';
+  const dl = $('#qeRooms');
+  if(dl) dl.innerHTML = ps.map(p => `<option value="${esc(p.label)} ">${esc(p.name || '')}</option>`).join('');
+}
+
+// ---- quick entry: "<room> [plan|done|med|cr|tn|bnp|ekg|echo|ef|cath|one|seen] text" (no AI, nothing leaves the device)
+const QE_PLAN_VERBS = /^(?:call|check|repeat|recheck|order|consult|trend|f\/u|follow|restart|start|hold|stop|obtain|get|schedule|discuss|d\/w|clear|wean|titrate|uptitrate|ask|page|send|arrange|evaluate|review)\b/i;
+function quickEntry(raw){
+  const s = String(raw || '').trim();
+  if(!s) return { ok: false, msg: '' };
+  const m = s.match(/^(\S+)\s+(.+)$/);
+  if(!m) return { ok: false, msg: 'Type the room, then what to add, e.g. "718 plan call cards"' };
+  const key = m[1].toLowerCase();
+  let hits = state.patients.filter(p => String(p.label).toLowerCase() === key);
+  if(!hits.length) hits = state.patients.filter(p => String(p.label).toLowerCase().startsWith(key));
+  if(hits.length !== 1) return { ok: false, msg: hits.length ? 'More than one room matches "' + m[1] + '" — type more of the room number' : 'No patient in room "' + m[1] + '"' };
+  const p = hits[0];
+  let rest = m[2].trim();
+  const kw = (rest.match(/^(plan|todo|p|done|d|log|med|rx|cr|creat|tn|trop|bnp|ekg|ecg|echo|ef|cath|one|1l|oneliner|seen)\b[:\s]*/i) || [])[1];
+  let kind = 'done', msg = '';
+  if(kw){ rest = rest.slice(rest.toLowerCase().indexOf(kw.toLowerCase()) + kw.length).replace(/^[:\s]+/, ''); kind = kw.toLowerCase(); }
+  else kind = QE_PLAN_VERBS.test(rest) ? 'plan' : 'done';
+  if(kind === 'seen'){ p.seenDate = todayISO(); touchPatient(p); msg = 'marked seen'; }
+  else if(!rest) return { ok: false, msg: 'Add some text after "' + kind + '"' };
+  else if(/^(plan|todo|p)$/.test(kind)){ addEntry(p, 'plan', rest); msg = 'plan: ' + rest; }
+  else if(/^(done|d|log)$/.test(kind)){ addEntry(p, 'done', rest); msg = 'done: ' + rest; }
+  else if(/^(med|rx)$/.test(kind)){ addEntry(p, 'med', rest); msg = 'med: ' + rest; }
+  else if(/^(cr|creat)$/.test(kind)){ p.labs = p.labs || {}; p.labs.cr = rest; touchPatient(p); msg = 'Cr ' + rest; }
+  else if(/^(tn|trop)$/.test(kind)){ p.labs = p.labs || {}; p.labs.tn = rest; touchPatient(p); msg = 'Tn ' + rest; }
+  else if(kind === 'bnp'){ p.labs = p.labs || {}; p.labs.bnp = rest; touchPatient(p); msg = 'BNP ' + rest; }
+  else if(/^(ekg|ecg)$/.test(kind)){ p.labs = p.labs || {}; p.labs.ekg = rest; touchPatient(p); msg = 'EKG ' + rest; }
+  else if(/^(echo|ef)$/.test(kind)){
+    const ef = (rest.match(/\d{1,2}(?:\s*[-–]\s*\d{1,2})?\s*%/) || [])[0] || (kind === 'ef' ? (rest.match(/^\d{1,2}(?:\s*[-–]\s*\d{1,2})?/) || [])[0] : '');
+    p.echo = p.echo || { date: '', ef: '', note: '' };
+    if(ef) p.echo.ef = /%/.test(ef) ? ef.replace(/\s+/g, '') : ef.replace(/\s+/g, '') + '%';
+    p.echo.note = rest.replace(ef || '\u0000', '').replace(/^\s*(?:ef|lvef)\b[:\s]*/i, '').replace(/^[,\s]+|[,\s]+$/g, '').replace(/\s{2,}/g, ' ') || p.echo.note;
+    p.echo.date = todayISO(); touchPatient(p); msg = 'echo ' + (p.echo.ef || '') + ' ' + (p.echo.note || '');
+  }
+  else if(kind === 'cath'){ p.cath = p.cath || { date: '', note: '' }; p.cath.note = rest; p.cath.date = todayISO(); touchPatient(p); msg = 'cath: ' + rest; }
+  else if(/^(one|1l|oneliner)$/.test(kind)){ p.oneliner = rest; touchPatient(p); msg = 'one-liner updated'; }
+  return { ok: true, p, msg };
+}
+function runQuickEntry(){
+  const inp = $('#qe'); if(!inp) return;
+  const r = quickEntry(inp.value);
+  if(!r.ok){ $('#qeHint').textContent = r.msg; $('#qeHint').style.color = r.msg ? 'var(--bad)' : 'var(--mut)'; return; }
+  inp.value = '';
+  $('#qeHint').textContent = '';
+  save(); render();
+  toast('Added to ' + r.p.label + ' — ' + String(r.msg).slice(0, 70), 'ok');
+}
+
+// ---- per-patient history timeline
+function tlIcon(t){
+  const x = String(t).toLowerCase();
+  if(/\b(cath|pci|tavr|cabg|ablation|ppm|icd|stent|intubat|extubat|line placed|biopsy)\b/.test(x)) return '🔧';
+  if(/\b(echo|tte|tee|cxr|x-?ray|ct\b|cta|mri|us\b|ultrasound|ekg|ecg|tele)\b/.test(x)) return '🫀';
+  if(/\b(cr|trop|tn|bnp|lactate|hgb|k\b|na\b|mg\b.*level|inr|wbc|bmp|cbc|lab|culture)\b/.test(x)) return '🧪';
+  if(/\b(mg|mcg|iv|po|gtt|drip|start|hold|held|d\/c|titrat|restart|dose|bid|tid|qd|daily|lasix|diurese|diuresis)\b/.test(x)) return '💊';
+  if(/\b(called|spoke|d\/w|discussed|consult|family|daughter|son|wife|husband|signed off|recs)\b/.test(x)) return '📞';
+  return '•';
+}
+function openTimeline(pid){
+  const p = state.patients.find(x => x.id === pid); if(!p) return;
+  $('#tlTitle').textContent = p.label + (p.name ? ' · ' + p.name : '') + (p.ageSex ? ' · ' + p.ageSex : '');
+  $('#tlSearch').value = '';
+  $('#timelineModal').dataset.pid = pid;
+  renderTimeline();
+  $('#timelineModal').hidden = false;
+}
+function renderTimeline(){
+  const p = state.patients.find(x => x.id === $('#timelineModal').dataset.pid); if(!p) return;
+  const q = $('#tlSearch').value.trim().toLowerCase();
+  const match = t => !q || String(t).toLowerCase().includes(q);
+  const open = openTodos(p).filter(t => match(t.text));
+  const days = (p.log || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  let html = '';
+  if(open.length) html += '<div class="tl-day">Open now</div>' + open.map(t => `<div class="tl-item plan"><span class="ic">○</span><span>${esc(t.text)}${t.pending ? ' <span class="pillc pend">pending</span>' : ''}</span></div>`).join('');
+  days.forEach((d, i) => {
+    const items = [].concat((d.done || []).map(t => ({ t, k: 'done' })), (d.plan || []).map(t => ({ t, k: 'plan' }))).filter(x => match(x.t));
+    if(!items.length) return;
+    const rel = daysAgo(d.date);
+    const head = (rel === 0 ? 'Today' : rel === 1 ? 'Yesterday' : (rel !== null ? rel + ' days ago' : '')) + (fmtD(d.date) ? ' · ' + fmtD(d.date) : '');
+    html += `<div class="tl-day">${esc(head || 'Earlier')}</div>` + items.map(x => `<div class="tl-item${x.k === 'plan' ? ' plan' : ''}"><span class="ic">${x.k === 'plan' ? '○' : tlIcon(x.t)}</span><span>${esc(stripTimestampPrefix(x.t) || x.t)}</span></div>`).join('');
+  });
+  if(!html) html = '<div style="color:var(--mut);font-size:12px;padding:14px 0">' + (q ? 'Nothing matches "' + esc(q) + '".' : 'No history yet. Use the quick-add line or the card’s +done to start the log.') + '</div>';
+  $('#tlBody').innerHTML = html;
+}
+
+(function wireLayout(){
+  on($('#cards'), 'click', e => {
+    const rb = e.target.closest('[data-r]');
+    const card = e.target.closest('[data-id]');
+    if(!card) return;
+    const id = card.dataset.id;
+    const p = state.patients.find(x => x.id === id); if(!p) return;
+    if(rb){
+      const r = rb.dataset.r;
+      e.stopPropagation();
+      if(r === 'seen'){ p.seenDate = p.seenDate === todayISO() ? '' : todayISO(); touchPatient(p); save(); render(); }
+      else if(r === 'hist') openTimeline(id);
+      else if(r === 'collapse'){ _expanded.delete(id); render(); }
+      return;
+    }
+    if(card.classList.contains('crow')){ _expanded.add(id); render(); }
+  }, true);
+  on($('#viewToggle'), 'click', () => { _expanded.clear(); setListMode(!isListMode()); });
+  on($('#todayChips'), 'click', e => {
+    const c = e.target.closest('[data-chip]'); if(!c) return;
+    viewFilter = c.dataset.chip;
+    if($('#viewFilter')) $('#viewFilter').value = viewFilter;
+    render();
+  });
+  on($('#qe'), 'keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); runQuickEntry(); } });
+  on($('#qe'), 'input', () => { $('#qeHint').textContent = ''; });
+  on($('#dayStartBtn'), 'click', () => { startNewDayRollover(true); toast('New day started', 'ok'); });
+  on($('#dayLaterBtn'), 'click', () => { _dayBannerLater = true; renderTodayBar(); });
+  on($('#tlClose'), 'click', () => { $('#timelineModal').hidden = true; });
+  on($('#tlSearch'), 'input', renderTimeline);
+  document.addEventListener('keydown', e => {
+    if(e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '') && $('#qe')){ e.preventDefault(); $('#qe').focus(); }
+  });
+})();
 
 // ================= Encrypted iPad <-> computer sync (see docs/superpowers/specs/2026-12-04-encrypted-sync-design.md) =================
 // `var` on purpose: save() can run during load(), before this block executes.

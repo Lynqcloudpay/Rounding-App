@@ -434,7 +434,7 @@
     }
 
     // ---- 5B2. Short labeled numbers: pagers, extensions, callbacks ("pager 2281", "x4521", "Pager A 1177")
-    const reShortNum = /\b(?:pager|pgr|beeper|ext\.?|extension|vocera|spectra|cb|call[ \t]*back|x)[ \t]*[:#]?[ \t]*(?:[A-Za-z][ \t]+)?(\d{3,6})\b/gi;
+    const reShortNum = /\b(?:pager|pgr|beeper|ext\.?|extension|vocera|spectra|cb|call[ \t]*back|x)[ \t]*[:#]*[ \t]*[:#]*[ \t]*(?:[A-Za-z][ \t]+)?(\d{3,6})(?!\d)/gi;
     while ((pm = reShortNum.exec(text)) !== null) {
       const s = pm.index + pm[0].lastIndexOf(pm[1]), e = s + pm[1].length;
       if (!isFree(s, e)) continue;
@@ -449,7 +449,7 @@
       out.push({ start: s, end: e, type: 'PHONE', priority: 70, reason: 'residual-spaced-phone', text: pm[0], entityKey: 'PHONE:' + pm[0].replace(/\D/g, '') });
       for (let i = s; i < e; i++) mask[i] = 1;
     }
-    const reLabeledNum = /\b(?:interpreter|ID|badge|employee|staff|operator|paged|page|beeped|room\s+phone|vocera)[ \t]*(?:ID|#|no\.?|number)?[ \t]*(?:used|is|was)?[ \t]*[:#]?[ \t]*(\d{3,8})\b/gi;
+    const reLabeledNum = /\b(?:interpreter|ID|badge|employee|staff|operator|paged|page|beeped|room\s+phone|vocera)[ \t]*(?:ID|#|no\.?|number)?[ \t]*(?:used|is|was)?[ \t]*[:#]*[ \t]*(\d{3,8})(?!\d)/gi;
     while ((pm = reLabeledNum.exec(text)) !== null) {
       const s = pm.index + pm[0].lastIndexOf(pm[1]), e = s + pm[1].length;
       if (!isFree(s, e)) continue;
@@ -870,9 +870,22 @@
     return out;
   }
 
+  // Meditech/Epic copy-paste often runs fields together ("555-0162Grandson:", "#31904Email /", "5 days.HPI:").
+  // Insert a space at those seams so patterns and word checks see separate tokens. Conservative: only after
+  // a digit run that starts a token, a closing bracket, a sentence period, or before a known field label.
+  const FIELD_LABELS = 'Allergies|Relatives|Address|Phone|Email|Portal|Device|PCP|Author|Findings|Interval History|Chief Complaint|HPI|Exam|Assessment|Plan|Daughter|Son|Grandson|Granddaughter|Sister-in-law|Brother-in-law|Sister|Brother|Mother|Father|Wife|Husband|Spouse|Home Aide|Facility|Department|Encounter Type|Patient Name|DOB|MRN|CSN|FIN|Follow-Up|Course Summary|Discharge Summary|Cardiology Consultation|Nephrology Consultation|Contacts|Medications|Labs|Imaging|Vitals|DAY';
+  const RE_GLUE_LABEL = new RegExp('(?<=[a-z0-9\\)\\]\\.\\u00C0-\\u024F])(?=(?:' + FIELD_LABELS + ')(?::|\\s|\\s*[—-]\\s*\\d))', 'g');
+  function normalizeGlued(str) {
+    return String(str ?? '')
+      .replace(/(?<![A-Za-z])(\d+(?:[.,]\d+)?)(?=[A-Z][a-z]{2,}|[A-Z]{2,}[:\s])/g, '$1 ')   // 0162Grandson, 552019PCP:
+      .replace(/(?<=[\)\]])(?=[A-Z][a-z]{2,}|[A-Z]{2,}:)/g, ' ')                               // ...Female)DOB / Age
+      .replace(/(?<=[a-z])\.(?=[A-Z][A-Za-z]{1,})/g, '. ')                                      // days.HPI:
+      .replace(RE_GLUE_LABEL, ' ');                                                             // MoraAllergies:
+  }
+
   // ---------------- Multi-Pass Deterministic PHI Scanner ----------------
   function scan(rawText, options) {
-    const text = String(rawText ?? '');
+    const text = normalizeGlued(rawText);
     const opts = options || {};
     const extraNames = Array.isArray(opts.extraNames) ? opts.extraNames : (opts.extraNames ? [opts.extraNames] : []);
     const customRedact = Array.isArray(opts.customRedact) ? opts.customRedact : [];
@@ -942,7 +955,7 @@
 
     // 1E. DOB (Priority 96 - emits ONLY the date value so label remains readable)
     const reDob = new RegExp(
-      '\\b(?:DOB|Date\\s+of\\s+Birth|Birthdate|Birth\\s+Date|D\\.O\\.B\\.|Born(?:\\s+on)?)\\s*[:=]?\\s*(' +
+      '\\b(?:DOB|Date\\s+of\\s+Birth|Birthdate|Birth\\s+Date|D\\.O\\.B\\.|Born(?:\\s+on)?)(?:\\s*\\/\\s*Age)?\\s*[:=]?\\s*(' +
       '\\d{1,2}[\\/\\-.]\\d{1,2}[\\/\\-.](?:19|20)?\\d{2}|' +
       '(?:19|20)\\d{2}-\\d{1,2}-\\d{1,2}|' +
       MONTH_MAP + '\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{2,4})?|' +
@@ -970,12 +983,12 @@
 
     // 1G. Phone & Fax Numbers (Priority 94)
     // Formatted US/Intl phones
-    const rePhoneFmt = /(?:\+?1[-.\s]?)?(?:\(\d{3}\)[-.\s]?|\b\d{3}[-.])\d{3}[-.\s]\d{4}(?:\s*(?:ext\.?|x)\s*\d{1,5})?\b/gi;
+    const rePhoneFmt = /(?:\+?1[-.\s]?)?(?:\(\d{3}\)[-.\s]?|\b\d{3}[-.])\d{3}[-.\s]\d{4}(?:\s*(?:ext\.?|x)\s*\d{1,5})?(?!\d)/gi;
     while ((m = rePhoneFmt.exec(text)) !== null) {
       pushSpan(m.index, m.index + m[0].length, 'PHONE', 94, 'phone-formatted');
     }
     // Labeled phones/faxes/pagers/callbacks (catches unformatted 10-digit like Phone: 3055550192 or Callback 3055550192)
-    const rePhoneLabeled = /\b(?:Phone|Tel(?:ephone)?|Cell|Mobile|Home\s+Phone|Work\s+Phone|Fax|Pager|Call\s*back|Callback|Contact\s*(?:#|Number|Phone)?|Emergency\s*(?:#|Phone)|Ph)\s*(?::|#|=|\s)\s*(\+?1?[-.\s]?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}(?:\s*(?:ext\.?|x)\s*\d{1,5})?|\d{10})\b/gi;
+    const rePhoneLabeled = /\b(?:Phone|Tel(?:ephone)?|Cell|Mobile|Home\s+Phone|Work\s+Phone|Fax|Pager|Call\s*back|Callback|Contact\s*(?:#|Number|Phone)?|Emergency\s*(?:#|Phone)|Ph)\s*(?::|#|=|\s)\s*(\+?1?[-.\s]?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}(?:\s*(?:ext\.?|x)\s*\d{1,5})?|\d{10})(?!\d)/gi;
     while ((m = rePhoneLabeled.exec(text)) !== null) {
       const val = m[1];
       const valStart = m.index + m[0].lastIndexOf(val);
@@ -1178,6 +1191,12 @@
       const valEnd = valStart + m[1].length;
       if (isClinicalFractionContext(text, valStart, valEnd)) continue;
       pushSpan(valStart, valEnd, 'DATE', 86, 'date-short-delim', 'DATE:' + m[1]);
+    }
+
+    // 3E2. Clock times that carry a timezone or AM/PM ("03:45 EST", "09:00 AM") are timestamps of care events
+    const reTimeStamp = /\b\d{1,2}:\d{2}(?::\d{2})?[ \t]*(?:[AaPp][Mm][ \t]*)?(?:EST|EDT|CST|CDT|MST|MDT|PST|PDT|UTC|GMT)\b|\b\d{1,2}:\d{2}(?::\d{2})?[ \t]*[AaPp][Mm]\b/g;
+    while ((m = reTimeStamp.exec(text)) !== null) {
+      pushSpan(m.index, m.index + m[0].length, 'DATE', 88, 'timestamp', 'DATE:' + m[0].trim());
     }
 
     // 3F. Holidays used as dates ("on Thanksgiving", "Christmas Eve", "Nochebuena")
@@ -1874,7 +1893,8 @@
   }
 
   return {
-    version: '2.0.0-failclosed',
+    version: '2.1.0-failclosed',
+    normalize: normalizeGlued,
     isSafeWord: function (w) {
       const lex = getLexicon(); if (!lex) return false;
       const f = fold(String(w || '')).replace(/['’]s$/, '');
