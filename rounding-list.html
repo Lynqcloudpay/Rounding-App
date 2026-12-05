@@ -684,6 +684,41 @@ input[type=date].inp{font-family:ui-monospace,Menlo,monospace;font-size:11px}
   .nm{font-size:9pt}
   .team-initial-badge{border:1px solid #333}
 }
+
+/* ===== Tablet / iPad: a header row for room, name and buttons so nothing overlaps ===== */
+@media (min-width:681px) and (max-width:1180px), (pointer:coarse) and (min-width:681px) and (max-width:1400px){
+  .card{
+    grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+    grid-template-rows:auto;
+    grid-template-areas:"id id" "info act" "info todo";
+    gap:8px 18px;padding:12px 14px;border-radius:12px;
+  }
+  .z-act,.z-todo{border-left:1px solid #eef2f6;padding-left:14px}
+  .z-id{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding-bottom:9px;border-bottom:1px solid #eef2f6}
+  .z-id .id-top{flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .z-id .id1{align-items:center;gap:8px;flex-wrap:wrap}
+  .z-id .room{font-size:18px}
+  .z-id .nm{font-size:15px}
+  .z-id .as{font-size:13px}
+  .z-id .tools{gap:6px;flex:none}
+  .z-id .tools button{min-width:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:var(--surface-2)}
+  .z-id .tools button svg{width:15px;height:15px}
+  .z-id .id2,.z-id .idcc,.z-id .idpm{margin-top:0}
+  .z-id .idcc{font-size:12.5px}
+  .z-id .idpm{display:flex;flex-wrap:wrap;gap:4px;flex:1 1 100%}
+  .pm{font-size:11.5px;padding:2px 7px}
+  .bd{font-size:10.5px;padding:2px 6px}
+  .kv{gap:8px}
+  .kv .k{font-size:10.5px;min-width:42px}
+  .kv .v,.log-item,.td span{font-size:13px;line-height:1.4}
+  .z-info > .kv:first-child .v,.z-info .dx{font-size:14px}
+  .td{padding:3px 0}
+  .td input{width:18px;height:18px;margin-top:1px}
+  .card-bar{grid-column:1/-1}
+  .ft input{height:34px;font-size:14px}
+  .ft button{height:34px;font-size:12.5px;padding:0 11px}
+  .qchip{font-size:12px;padding:4px 9px}
+}
 /* ===== Today bar, compact list, history timeline ===== */
 #todayBar{max-width:1180px;margin:8px auto 4px;padding:0 10px;display:flex;flex-direction:column;gap:6px}
 #dayBanner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:linear-gradient(90deg,#ecfeff,#f0fdf4);border:1px solid #a5f3fc;border-radius:10px;padding:8px 12px;font-size:12px}
@@ -1465,6 +1500,8 @@ const fmtD = iso => {
   if(!iso) return '';
   let str = String(iso).replace(/undefined/gi, '').trim();
   if(!str) return '';
+  const ymf = str.match(/^(\d{4})[\/-](\d{1,2})$/);
+  if(ymf) return String(ymf[2]).padStart(2,'0') + '/' + ymf[1];       // month/year, never a fake day
   if(str.includes('/')){
     const parts = str.split('/').filter(Boolean);
     if(parts.length >= 2) return String(parts[0]).padStart(2,'0') + '/' + String(parts[1]).padStart(2,'0');
@@ -1481,7 +1518,10 @@ const daysAgo = iso => {
   if(!str || /^\d{4}$/.test(str)) return null;   // a bare year (privacy-stripped date) has no age
   const t = new Date(); t.setHours(0,0,0,0);
   let d;
-  if(str.includes('-') && str.split('-').length >= 3){
+  const ym = str.match(/^(\d{4})[\/-](\d{1,2})$/);          // "2021-04" or "2021/04": month precision
+  if(ym){
+    d = new Date(Number(ym[1]), Number(ym[2]) - 1, 15);
+  } else if(str.includes('-') && str.split('-').length >= 3){
     d = new Date(str + 'T00:00:00');
   } else if(str.includes('/')){
     const parts = str.split('/');
@@ -1499,7 +1539,8 @@ const dBadge = iso => {
   const n = daysAgo(iso);
   if (n === null || isNaN(n) || n < 0) return '<span class="d">—</span>';
   const cls = n<=1 ? 'g' : n<=7 ? 'a' : 'r';
-  return `<span class="d ${cls}">${n===0?'0d':n+'d'}</span>`;
+  const label = n===0 ? '0d' : n >= 365 ? (Math.round(n/36.5)/10) + 'y' : n >= 60 ? Math.round(n/30) + 'mo' : n + 'd';
+  return `<span class="d ${cls}" title="${n} days ago">${label}</span>`;
 };
 let toastT;
 function toast(msg, cls, undoFn){
@@ -1526,7 +1567,13 @@ const LS_BACKUP='rl_data_backup_v2';
 const LS_COUNT='rl_pt_count';   // last known patient count (wipe guard)
 let sortMode='room', query='', teamFilter='all', viewFilter='all', storageOK=true;
 let state={patients:[], team:[], archive:[], settings:{timestamps:true}, lastRollover:''};
-var _expanded = new Set();        // list-view rows currently opened into full cards
+// Opened rows (list view) are remembered on this device, so a reload keeps them open. Not patient data: just random ids.
+const LS_VIEW_EXPANDED = 'rl_view_expanded';
+// defined up here, before the first render: reading it later in the file made every reload fall back to "list"
+const LS_VIEW_MODE = 'rl_view_mode';
+function loadExpanded(){ try{ return new Set(JSON.parse(localStorage.getItem(LS_VIEW_EXPANDED) || '[]')); }catch(_){ return new Set(); } }
+function saveExpanded(){ try{ localStorage.setItem(LS_VIEW_EXPANDED, JSON.stringify([..._expanded])); }catch(_){} }
+var _expanded = loadExpanded();   // list-view rows currently opened into full cards
 var _dayBannerLater = false;      // "New day" banner dismissed for this session
 const histAll=new Set(); // patients whose full history is temporarily expanded
 let edit=null; // {pid, f, lid} — inline click-to-edit field currently open
@@ -1732,9 +1779,10 @@ function scrubPatientForAI(p, vault, mode){
       ? vault.process(str, { mode: effectiveMode, extraNames: ex, customRedact }).cleaned
       : scrubClinicalText(str, ex, { mode: effectiveMode, customRedact }).cleaned;
   };
-  const admOut = effectiveMode === 'pseudonymize' && vault ? sc(p.admDate) : yearOnlyDate(p.admDate);
-  const echoDate = p.echo ? (effectiveMode === 'pseudonymize' && vault ? sc(p.echo.date) : yearOnlyDate(p.echo.date)) : '';
-  const cathDate = p.cath ? (effectiveMode === 'pseudonymize' && vault ? sc(p.cath.date) : yearOnlyDate(p.cath.date)) : '';
+  // dates go out as chronological [[DATE_n]] tokens (HIPAA Safe Harbor) and come back as exact dates on this device
+  const admOut = vault ? sc(p.admDate) : yearOnlyDate(p.admDate);
+  const echoDate = p.echo ? (vault ? sc(p.echo.date) : yearOnlyDate(p.echo.date)) : '';
+  const cathDate = p.cath ? (vault ? sc(p.cath.date) : yearOnlyDate(p.cath.date)) : '';
   return {
     room: sc(p.label),
     name: (effectiveMode === 'pseudonymize' && vault && p.name) ? vault.registerEntity(p.name, 'PATIENT') : '',
@@ -2366,6 +2414,11 @@ function render(){
   $('#demoBar').hidden=!state.patients.some(p=>p.demo);
   const cb=$('#cards'); cb.innerHTML='';
   renderTodayBar();
+  // forget opened rows whose patient no longer exists
+  const liveIds = new Set(state.patients.map(x => x.id));
+  let pruned = false;
+  [..._expanded].forEach(id => { if(!liveIds.has(id)){ _expanded.delete(id); pruned = true; } });
+  if(pruned) saveExpanded();
   for(const p of ps){
     const forceOpen = edit && edit.pid === p.id;
     if(isListMode() && !_expanded.has(p.id) && !forceOpen) cb.appendChild(rowEl(p));
@@ -3293,10 +3346,11 @@ function buildRoundingPrompt(cardMode, specialtyId){
     '5. "medsAdd": Ultra-compact rounding shorthand: drug + dose + frequency ONLY (omit "PO", "mg", "tablet", "by mouth", "#10", "Rx" prefix; keep route ONLY for IV/SQ/gtt). Example: ' + ex.meds + '. Put specialty-critical meds first. OMIT routine hospital clutter unless clinically active/central: bowel regimen (docusate/senna/MiraLAX), PRN Tylenol/acetaminophen, PRN mild analgesics, routine vitamins/supplements, maintenance IVF (active infusions go in "drips").\n' +
     '6. "drips": Active vasoactive/cardiac/ICU drips only (e.g. ' + ex.drips + '). Omit routine maintenance fluids.\n' +
     '7. "labs": Omit any lab not in the note. Ultra-terse value + trend ONLY ("cr": "1.4 ↑ from 1.35", "tn": "0.04 ↓ from 1.2", "bnp": "1450", "ekg": ' + ex.ekg + '). NEVER write full prose sentences in labs/ekg.\n' +
-    '8. "echo" / "cath": Short date ("YYYY-MM", "YYYY", or "~6mo ago"), crisp "ef" ("EF 30-35%"), concise "note" (<= 10 words of actionable findings only; e.g. ' + ex.echo + ', ' + ex.cath + ').\n' +
+    '8. "echo" / "cath": date = the [[DATE_n]] token for that study copied EXACTLY (or a bare year if only a year is given), crisp "ef" ("EF 30-35%"), concise "note" (<= 10 words of actionable findings only; e.g. ' + ex.echo + ', ' + ex.cath + ').\n' +
     '9. "log": MAX 2-4 terse bullets (<= 10 words each) for decisive procedures, major interventions, or pivotal diagnostic results (e.g. ' + ex.log + '). OMIT administrative/status fluff ("Admitted to unit", "Discharged 15:40", "Afebrile, hemodynamically stable, tolerating diet, ambulating", "EBL 25 mL", "CVS achieved", "Electronically authenticated").\n' +
     '10. "todos": MAX 3-5 crisp, actionable physician plan items (<= 8 words each; e.g. ' + ex.todos + '). OMIT routine nursing/discharge boilerplate ("strict I&O", "daily standing weights", "2g Na / low-fat diet", "fluid restriction", "no heavy lifting", "shower instructions", "continue home insulin" unless actively titrating).\n' +
-    '11. VERBATIM IDENTIFIERS: Keep any [[PATIENT_1]], [[FACILITY_1]], [[DATE_1]], etc. bracketed tokens completely untouched and verbatim (do NOT alter or unwrap brackets) so the local browser privacy vault can restore details accurately.\n';
+    '11. VERBATIM IDENTIFIERS: Keep any [[PATIENT_1]], [[FACILITY_1]], [[DATE_1]], etc. bracketed tokens completely untouched and verbatim (do NOT alter or unwrap brackets) so the local browser privacy vault can restore details accurately.\n' +
+    '12. DATES: every exact date was replaced by a [[DATE_n]] token, numbered in chronological order ([[DATE_1]] is the earliest; a higher number is later; tokens like [[DATE_2_1]] are the same day as [[DATE_2]]). Use the tokens to reason about order and to fill date fields and plan items (e.g. "f/u cardiology [[DATE_5]]"). Never invent calendar dates.\n';
 
   if(cardMode){
     return prof.role + ' A clinician pasted an UPDATE for an existing patient. You will receive CURRENT PATIENT DATA as JSON followed by the update text.\n' +
@@ -3320,7 +3374,7 @@ function buildRoundingPrompt(cardMode, specialtyId){
     '  "drips": string\n' +
     '  "code": string (e.g. "Full code", "DNR", "DNR/DNI")\n' +
     '  "tele": boolean (true only if telemetry explicitly mentioned)\n' +
-    '  "admission": string (ISO YYYY-MM-DD if stated)\n' +
+    '  "admission": string (the [[DATE_n]] token of the admission date, if stated)\n' +
     '  "echo": {"date":string,"ef":string,"note":string}\n' +
     '  "cath": {"date":string,"note":string}\n' +
     '  "labs": {"cr":string,"tn":string,"bnp":string,"ekg":string}\n' +
@@ -4633,6 +4687,8 @@ const LS_AUDIT_FAKE_OK = 'rl_audit_fake_ok';
 const AUDIT_REVIEW_SYSTEM =
   'You are a HIPAA de-identification QA reviewer for a TEST with fictional patients. You are given three texts: (1) the ORIGINAL clinical note, (2) the SCRUBBED text that was actually sent to an AI model, and (3) the AI model\'s REPLY.\n' +
   'Placeholders such as [PATIENT], [PERSON], [CLINICIAN], [FACILITY], [LOCATION], [DATE], [PHONE], [MRN], [REDACTED] or [[PATIENT_1]] mark text the scrubber removed on purpose.\n' +
+  'HIPAA Safe Harbor (45 CFR 164.514(b)(2)) lists 18 identifiers: names; geographic units smaller than a state (street, city, county, ZIP, and here also facility, school, employer and church names); all elements of dates except the year; phone; fax; email; SSN; medical record numbers; health plan numbers; account numbers; certificate/license numbers; vehicle identifiers and plates; DEVICE IDENTIFIERS AND SERIAL/LOT NUMBERS; URLs; IP addresses; biometrics; photos; any other unique code. ' +
+  'ALLOWED and correct: years alone (e.g. 2021), ages written as "90+", [[DATE_n]] tokens (dates replaced on purpose, numbered in time order), states, room/bed numbers, and all clinical content. Removing addresses, facility names, device serial/lot numbers and IDs is CORRECT, never over-redaction.\n' +
   'Judge three things:\n' +
   'A) MISSED identifiers: identifying text that is in the ORIGINAL and still appears in the SCRUBBED text or the REPLY. Identifying means: names (patient, relatives, friends, clinicians, nicknames, initials), places smaller than a state ' +
   '(address, city, ZIP, facility, school, employer, church), any date more specific than a year (including holidays and written-out dates), ages over 89, phone/fax/pager, email, URL, IP, and record/account/insurance/license/plate/device/serial numbers.\n' +
@@ -4682,11 +4738,13 @@ async function auditReviewEntry(at, skipConfirm){
     const low = (s) => String(s || '').toLowerCase();
     const inOrig = low(original), inSent = low(sentText), inReply = low(reply);
     // an AI can hallucinate: every claim is checked against the real texts
+    // HIPAA lets these stay (year alone, 90+, tokens, states): never treat them as leaks or offer to redact them
+    const hipaaAllowed = (t) => /^(?:19|20)\d{2}$/.test(t) || /^9\d\+|^90\+/.test(t) || /^\[\[?[A-Z0-9_]+\]?\]$/.test(t) || /^(?:FL|NY|CA|TX|AL|AK|AZ|AR|CO|CT|DE|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|UT|VT|VA|WA|WV|WI|WY|DC)$/.test(t);
     const missed = (Array.isArray(raw.missed) ? raw.missed : []).map(r => {
       const text = String(r && r.text || '').trim();
       const where = /reply/i.test(String(r && r.where)) ? 'reply' : 'scrubbed';
       return { text, category: String(r && r.category || 'other'), where, confidence: String(r && r.confidence || 'low').toLowerCase(), why: String(r && r.why || '').slice(0, 160),
-        found: text.length >= 2 && (where === 'reply' ? inReply : inSent).includes(low(text)), inOriginal: inOrig.includes(low(text)) };
+        found: text.length >= 2 && (where === 'reply' ? inReply : inSent).includes(low(text)), inOriginal: inOrig.includes(low(text)), allowed: hipaaAllowed(text) };
     }).filter(r => r.text.length >= 2);
     const overRedacted = (Array.isArray(raw.overRedacted) ? raw.overRedacted : []).slice(0, 15).map(o => {
       const orig = String(o && o.original || '').trim();
@@ -4701,7 +4759,7 @@ async function auditReviewEntry(at, skipConfirm){
       summary: String(raw.summary || '').slice(0, 400), missed, overRedacted, replyIssues, provider: (res.provider && res.provider.label) || ''
     };
     // a clean local verdict must never hide a confirmed finding
-    if(missed.some(r => r.found && r.inOriginal && r.confidence !== 'low') && e.verdict === 'CLEAN') e.verdict = 'CHECK';
+    if(missed.some(r => r.found && r.inOriginal && !r.allowed && r.confidence !== 'low') && e.verdict === 'CLEAN') e.verdict = 'CHECK';
   }catch(err){
     e.review = { at: Date.now(), error: String(err && err.message || err).slice(0, 220) };
   }
@@ -4723,8 +4781,8 @@ function auditReviewHtml(e){
   const col = { GOOD: '#15803d', NEEDS_FIXES: '#b45309', BAD: '#b91c1c' }[r.verdict] || '#334155';
   const tag = (x) => '<b style="color:' + (x.found && x.inOriginal ? (x.confidence === 'high' ? '#b91c1c' : '#b45309') : '#64748b') + '">' + esc(String(x.confidence).toUpperCase()) + '</b>';
   const missed = r.missed.map(x => '<div style="margin:2px 0">' + tag(x) + ' <code style="background:#fee2e2;padding:0 3px;border-radius:3px">' + esc(x.text) + '</code> <span style="color:var(--mut)">in ' + esc(x.where) + ' · ' + esc(x.category) + (x.why ? ' — ' + esc(x.why) : '') +
-    (!x.found ? ' — not actually in that text, ignore' : (!x.inOriginal ? ' — not in the original (likely a placeholder or invented), ignore' : '')) + '</span>' +
-    (x.found && x.inOriginal ? ' <button type="button" class="btn" data-aredact="' + esc(x.text) + '" style="font-size:10.5px;padding:1px 7px">Always redact</button>' : '') + '</div>').join('');
+    (x.allowed ? ' — allowed under HIPAA (year, 90+, state or a date token), ignore' : !x.found ? ' — not actually in that text, ignore' : (!x.inOriginal ? ' — not in the original (likely a placeholder or invented), ignore' : '')) + '</span>' +
+    (x.found && x.inOriginal && !x.allowed ? ' <button type="button" class="btn" data-aredact="' + esc(x.text) + '" style="font-size:10.5px;padding:1px 7px">Always redact</button>' : '') + '</div>').join('');
   const over = r.overRedacted.map(o => '<div style="margin:2px 0;color:var(--ink-2)">' + (o.found ? '•' : '◦') + ' <code>' + esc(o.original) + '</code> <span style="color:var(--mut)">' + esc(o.why) + (o.found ? '' : ' — not verified (it is still in the sent text)') + '</span>' +
     (o.found && /^[A-Za-z][A-Za-z0-9'\- ]{2,40}$/.test(o.original) ? ' <button type="button" class="btn" data-akeep="' + esc(o.original) + '" style="font-size:10.5px;padding:1px 7px">Always keep</button>' : '') + '</div>').join('');
   const rep = r.replyIssues.map(o => '<div style="margin:2px 0"><code style="background:#fef3c7;padding:0 3px;border-radius:3px">' + esc(o.text) + '</code> <span style="color:var(--mut)">' + esc(o.why) + (o.found ? '' : ' — not found in the reply, ignore') + '</span></div>').join('');
@@ -4732,7 +4790,59 @@ function auditReviewHtml(e){
     (r.summary ? '<div style="margin:3px 0;color:var(--ink-2)">' + esc(r.summary) + '</div>' : '') +
     (missed ? '<div style="margin-top:4px"><b>Missed by the scrubber:</b>' + missed + '</div>' : '<div style="margin-top:3px;color:#15803d">No missed identifiers found.</div>') +
     (over ? '<div style="margin-top:4px"><b>Clinical content lost by the scrubber:</b>' + over + '</div>' : '') +
-    (rep ? '<div style="margin-top:4px"><b>Problems in the AI’s reply:</b>' + rep + '</div>' : '') + '</div>';
+    (rep ? '<div style="margin-top:4px"><b>Problems in the AI’s reply:</b>' + rep + '</div>' : '') +
+    '<div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" class="btn primary" data-alearn="' + e.at + '" style="font-size:11px;padding:3px 10px">\u2728 Apply fixes &amp; re-test</button>' +
+    '<span style="font-size:10.5px;color:var(--mut)">teaches the scrubber the verified findings (redact list / keep list), then re-scrubs your original to prove it</span></div>' +
+    (r.retest ? '<div style="margin-top:5px;padding:5px 7px;border-radius:6px;background:' + (r.retest.stillLeaking.length ? '#fef2f2' : '#f0fdf4') + '"><b>Re-test after learning:</b> ' + esc(r.retest.summary) +
+      (r.retest.stillLeaking.length ? '<br><span style="color:#b91c1c">Still leaking: ' + r.retest.stillLeaking.map(esc).join(', ') + '</span>' : '') +
+      (r.retest.skippedKeep.length ? '<br><span style="color:var(--mut)">Not added to the keep list (could hide an identifier): ' + r.retest.skippedKeep.map(esc).join(', ') + '</span>' : '') + '</div>' : '') + '</div>';
+}
+// The scrubber learns from a review: verified misses go on Always-Redact, safe wrongly-removed words go on
+// Always-Keep. It learns DATA (word lists), never code. Then the original is re-scrubbed to check the result.
+function auditApplyFixes(at){
+  const log = auditLog();
+  const e = log.find(x => x.at === at);
+  if(!e || !e.review || e.review.error) return;
+  const r = e.review;
+  const redactAdd = [], keepAdd = [], skippedKeep = [];
+  r.missed.filter(x => x.found && x.inOriginal && !x.allowed && x.confidence !== 'low').forEach(x => { if(!redactAdd.some(w => w.toLowerCase() === x.text.toLowerCase())) redactAdd.push(x.text); });
+  const original = (e.pasted && e.pasted.trim()) ? e.pasted : '';
+  const before = original ? PhiEngine.scrub(original, { mode: 'strip', customRedact: getCustomRedactList(), allowList: getAllowList() }).cleaned : '';
+  // Words the scrubber removed ON PURPOSE (as a name, place, facility, ID, date...) are never learned as "keep",
+  // whatever the reviewer says. Only words removed as an unknown word ([REDACTED]) can be taught back.
+  const scanned = original ? PhiEngine.scan(original) : { text: '', spans: [] };
+  const removedAs = (w) => {
+    const lw = w.toLowerCase(), types = new Set();
+    const re = new RegExp('(^|[^a-zÀ-ɏ])' + lw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-zÀ-ɏ])');
+    scanned.spans.forEach(sp => { const t = String(sp.text).toLowerCase(); if(t === lw || re.test(t)) types.add(sp.type); });
+    return types;
+  };
+  r.overRedacted.filter(o => o.found).forEach(o => {
+    String(o.original).split(/[\s\/,;:()]+/).map(w => w.replace(/^[^A-Za-zÀ-ɏ]+|[^A-Za-zÀ-ɏ]+$/g, '')).filter(Boolean).forEach(w => {
+      if(before && auditHasWord(before, w)) return;                    // already kept, nothing to learn
+      const types = removedAs(w);
+      const onlyUnknown = types.size > 0 && [...types].every(t => t === 'REDACTED');
+      if(onlyUnknown && PhiEngine.isSafeToKeep(w)){ if(!keepAdd.some(k => k.toLowerCase() === w.toLowerCase())) keepAdd.push(w); }
+      else if(!skippedKeep.includes(w)) skippedKeep.push(w);
+    });
+  });
+  const mergeList = (get, set, add) => { const cur = get(); const lc = new Set(cur.map(x => x.toLowerCase())); add.forEach(w => { if(!lc.has(w.toLowerCase())){ cur.push(w); lc.add(w.toLowerCase()); } }); set(cur.join(', ')); };
+  mergeList(getCustomRedactList, setCustomRedactList, redactAdd);
+  mergeList(getAllowList, setAllowList, keepAdd);
+  // re-test on the original paste with the learned lists
+  let stillLeaking = [], recovered = 0;
+  if(original){
+    const after = PhiEngine.scrub(original, { mode: 'strip', customRedact: getCustomRedactList(), allowList: getAllowList() }).cleaned;
+    stillLeaking = r.missed.filter(x => x.found && x.inOriginal && !x.allowed).map(x => x.text).filter(t => auditHasWord(after, t));
+    recovered = keepAdd.filter(w => auditHasWord(after, w)).length;
+  }
+  r.retest = {
+    at: Date.now(), stillLeaking, skippedKeep,
+    summary: 'learned ' + redactAdd.length + ' word' + (redactAdd.length === 1 ? '' : 's') + ' to always redact and ' + keepAdd.length + ' to always keep' +
+      (original ? '; re-scrub of your original: ' + (stillLeaking.length ? stillLeaking.length + ' still leaking' : 'no verified leak left') + ', ' + recovered + ' of ' + keepAdd.length + ' kept words now survive' : '') + '.'
+  };
+  auditSaveLog(log); renderAudit();
+  toast('Scrubber updated from the AI review: ' + r.retest.summary, stillLeaking.length ? 'err' : 'ok');
 }
 function auditAddWord(listGetter, listSetter, word, label){
   const w = String(word || '').trim(); if(!w) return;
@@ -4969,7 +5079,10 @@ async function parseTranscript(text, p){
   // PHI-free storage: what the AI returns is saved as-is WITHOUT putting names/dates back (no restore),
   // with any privacy tokens or [PLACEHOLDERS] removed. (Token Mode restore is only used for text that is
   // shown on screen and not saved, such as spoken presentations.)
-  const restoreParsed = (obj) => cleanAiStrings(sanitizeParsedFields(obj));
+  const restoreParsed = (obj) => {
+    const f = sanitizeParsedFields(obj);
+    return cleanAiStrings(phiOn && phiVault ? phiVault.restoreObject(f, ['DATE']) : f);   // exact dates back, never names
+  };
   // Build system prompt for active clinical specialty with learned context appended
   const specialtyId = getClinicalSpecialty();
   const basePrompt = buildRoundingPrompt(cardMode, specialtyId);
@@ -5243,7 +5356,7 @@ function fillModalFromAI(f){
   }
   if(f.ageSex) setAndAnimateField('#f_ageSex', cleanPhiPlaceholders(f.ageSex));
   if(f.admission){
-    const admVal = phiStripMode ? yearOnlyDate(f.admission) : cleanPhiPlaceholders(f.admission);
+    const admVal = cleanPhiPlaceholders(f.admission);
     if(admVal) setAndAnimateField('#f_admd', admVal);
   }
   if(f.code) setAndAnimateField('#f_code', f.code);
@@ -5276,13 +5389,13 @@ function fillModalFromAI(f){
   }
   if(f.drips) setAndAnimateField('#f_drips', f.drips);
   if(f.echo){
-    const ed = phiStripMode ? yearOnlyDate(f.echo.date) : cleanPhiPlaceholders(f.echo.date);
+    const ed = cleanPhiPlaceholders(f.echo.date);
     if(ed) setAndAnimateField('#f_echod', ed);
     if(f.echo.ef) setAndAnimateField('#f_echoef', f.echo.ef);
     if(f.echo.note) setAndAnimateField('#f_echon', cleanPhiPlaceholders(f.echo.note));
   }
   if(f.cath){
-    const cd = phiStripMode ? yearOnlyDate(f.cath.date) : cleanPhiPlaceholders(f.cath.date);
+    const cd = cleanPhiPlaceholders(f.cath.date);
     if(cd) setAndAnimateField('#f_cathd', cd);
     if(f.cath.note) setAndAnimateField('#f_cathn', cleanPhiPlaceholders(f.cath.note));
   }
@@ -5386,7 +5499,7 @@ function aiApply(p, f){
   if(f.code){ rec('code',p.code,f.code); p.code=f.code; }
   if(f.tele===true) p.tele=true;
   if(f.admission){
-    const admV = phiStripMode ? yearOnlyDate(f.admission) : cleanPhiPlaceholders(f.admission);
+    const admV = cleanPhiPlaceholders(f.admission);
     if(admV){ rec('admDate',p.admDate,admV); p.admDate=admV; }
   }
   if(f.oneliner){ rec('oneliner',p.oneliner,f.oneliner); p.oneliner=f.oneliner; }
@@ -5402,8 +5515,8 @@ function aiApply(p, f){
     if(add.length) p.meds=p.meds?`${p.meds} · ${add.join(' · ')}`:add.join(' · ');
   }
   if(f.drips){ rec('drips',p.drips,f.drips); p.drips=f.drips; }
-  if(f.echo){ p.echo=p.echo||{date:'',ef:'',note:''}; ['date','ef','note'].forEach(k=>{ if(f.echo[k]!==undefined){ const val = (k==='date' && phiStripMode) ? yearOnlyDate(f.echo[k]) : cleanPhiPlaceholders(f.echo[k]); rec('echo.'+k,p.echo[k],val); p.echo[k]=val; } }); }
-  if(f.cath){ p.cath=p.cath||{date:'',note:''}; ['date','note'].forEach(k=>{ if(f.cath[k]!==undefined){ const val = (k==='date' && phiStripMode) ? yearOnlyDate(f.cath[k]) : cleanPhiPlaceholders(f.cath[k]); rec('cath.'+k,p.cath[k],val); p.cath[k]=val; } }); }
+  if(f.echo){ p.echo=p.echo||{date:'',ef:'',note:''}; ['date','ef','note'].forEach(k=>{ if(f.echo[k]!==undefined){ const val = cleanPhiPlaceholders(f.echo[k]); rec('echo.'+k,p.echo[k],val); p.echo[k]=val; } }); }
+  if(f.cath){ p.cath=p.cath||{date:'',note:''}; ['date','note'].forEach(k=>{ if(f.cath[k]!==undefined){ const val = cleanPhiPlaceholders(f.cath[k]); rec('cath.'+k,p.cath[k],val); p.cath[k]=val; } }); }
   if(f.labs){ p.labs=p.labs||{cr:'',tn:'',bnp:'',ekg:''}; ['cr','tn','bnp','ekg'].forEach(k=>{ if(f.labs[k]!==undefined){ rec('labs.'+k,p.labs[k],f.labs[k]); p.labs[k]=f.labs[k]; } }); }
   if(Array.isArray(f.todos) && f.todos.length){
     p.todos = p.todos || [];
@@ -5829,7 +5942,9 @@ async function runBatchParse(){
       .map(u => {
         const p = byId(u.patientId);
         if(!p || !u.fields) return null;
-        let fields = cleanAiStrings(sanitizeParsedFields(u.fields));   // never restore PHI into saved cards
+        let fields = sanitizeParsedFields(u.fields);
+        if(phiOn && phiVault) fields = phiVault.restoreObject(fields, ['DATE']);   // exact dates back, never names
+        fields = cleanAiStrings(fields);
         if(!Object.keys(fields).length) return null;
         return { p, fields, checked: true };
       })
@@ -6817,7 +6932,6 @@ if('serviceWorker' in navigator){
 
 
 // ================= Compact list, Today bar, quick entry, history timeline =================
-const LS_VIEW_MODE = 'rl_view_mode';
 function isListMode(){ try{ return (localStorage.getItem(LS_VIEW_MODE) || 'list') === 'list'; }catch(_){ return true; } }
 function setListMode(on){ try{ localStorage.setItem(LS_VIEW_MODE, on ? 'list' : 'cards'); }catch(_){} render(); }
 
@@ -6989,12 +7103,12 @@ function renderTimeline(){
       e.stopPropagation();
       if(r === 'seen'){ p.seenDate = p.seenDate === todayISO() ? '' : todayISO(); touchPatient(p); save(); render(); }
       else if(r === 'hist') openTimeline(id);
-      else if(r === 'collapse'){ _expanded.delete(id); render(); }
+      else if(r === 'collapse'){ _expanded.delete(id); saveExpanded(); render(); }
       return;
     }
-    if(card.classList.contains('crow')){ _expanded.add(id); render(); }
+    if(card.classList.contains('crow')){ _expanded.add(id); saveExpanded(); render(); }
   }, true);
-  on($('#viewToggle'), 'click', () => { _expanded.clear(); setListMode(!isListMode()); });
+  on($('#viewToggle'), 'click', () => { setListMode(!isListMode()); });   // keeps opened rows for when you switch back
   on($('#todayChips'), 'click', e => {
     const c = e.target.closest('[data-chip]'); if(!c) return;
     viewFilter = c.dataset.chip;
@@ -7191,7 +7305,8 @@ if($('#audit_review_all_btn')) on($('#audit_review_all_btn'), 'click', () => aud
 if($('#audit_list')) on($('#audit_list'), 'click', e => {
   const r = e.target.closest('[data-areview]'); if(r){ e.preventDefault(); auditReviewEntry(Number(r.dataset.areview)); return; }
   const a = e.target.closest('[data-aredact]'); if(a){ auditAddWord(getCustomRedactList, setCustomRedactList, a.dataset.aredact, 'Always-Redact'); return; }
-  const k = e.target.closest('[data-akeep]'); if(k){ auditAddWord(getAllowList, setAllowList, k.dataset.akeep, 'Always-Keep'); }
+  const k = e.target.closest('[data-akeep]'); if(k){ if(PhiEngine.isSafeToKeep(k.dataset.akeep)) auditAddWord(getAllowList, setAllowList, k.dataset.akeep, 'Always-Keep'); else toast('"' + k.dataset.akeep + '" looks like it could be a name or place, so it was not added to the keep list', 'err'); return; }
+  const l = e.target.closest('[data-alearn]'); if(l){ auditApplyFixes(Number(l.dataset.alearn)); }
 });
 if($('#audit_planted')) on($('#audit_planted'), 'input', e => { try{ sessionStorage.setItem(LS_AUDIT_PLANTED, e.target.value); }catch(_){} });
 if($('#audit_copy_btn')) on($('#audit_copy_btn'), 'click', async () => {

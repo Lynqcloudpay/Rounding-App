@@ -13,7 +13,7 @@ for(const c of cases){
   const r=E.scrub(c.text,{mode:'strip'});
   const v=E.createVault();const p=v.process(c.text,{mode:'pseudonymize'});
   ms+=Date.now()-t0;
-  if(v.restoreText(p.cleaned)!==c.text){rtFail++; if(verbose) console.log('ROUNDTRIP FAIL',c.id);}
+  if(v.restoreText(p.cleaned)!==(E.normalize?E.normalize(c.text):c.text)){rtFail++; if(verbose) console.log('ROUNDTRIP FAIL',c.id);}
   for(const s of c.phi||[]){phiN++; if(survives(s,r.cleaned.replace(/90\+/g,''))||survives(s,p.cleaned)){leak++;leaks.push([c.id,s,r.cleaned]);}}
   for(const s of c.keep||[]){keepN++; if(!r.cleaned.includes(s)){lost++;losts.push([c.id,s,r.cleaned]);}}
 }
